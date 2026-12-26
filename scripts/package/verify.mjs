@@ -521,16 +521,28 @@ export async function verifyArtifacts(target, artifactDir, files, entry) {
     }
     await withWindowsInstallState({ productName, manufacturer, websiteImport: true }, async () => {
       try {
-        // Simulate an overlay install with files absent from the new engine inventory.
+        // Simulate an overlay install over an older LilyPond distribution.
         const engine = path.join(root, 'engine');
         fs.mkdirSync(path.join(engine, 'bin'), { recursive: true });
         fs.writeFileSync(path.join(engine, 'resources.json'), '{}');
         fs.writeFileSync(path.join(engine, 'bin/lilypond.exe'), '');
-        const obsolete = path.join(engine, 'share/lilypond/old/obsolete.ly');
-        fs.mkdirSync(path.dirname(obsolete), { recursive: true });
-        fs.writeFileSync(obsolete, '');
+        const obsolete = [
+          'engine/share/lilypond/old/obsolete.ly',
+          'docs/lilypond/old/index.sqlite',
+          'licenses/engine/lilypond-old.COPYING',
+          'licenses/engine/ossia-patches/obsolete.patch',
+        ];
+        for (const relative of obsolete) {
+          const file = path.join(root, relative);
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, '');
+        }
         await installWindows(installer, root);
-        if (fs.existsSync(obsolete)) throw new Error('Windows installer left stale engine files');
+        for (const relative of obsolete) {
+          if (fs.existsSync(path.join(root, relative))) {
+            throw new Error(`Windows installer left a stale file: ${relative}`);
+          }
+        }
         await verifyPayload(root, 'Windows installer', entry);
       } finally {
         await uninstallWindows(root);
