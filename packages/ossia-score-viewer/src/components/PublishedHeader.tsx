@@ -123,6 +123,7 @@ export function PublishedHeader({
         />
       </header>
       <ExportPreview
+        scoreReverb={reverb.value}
         score={score}
         open={exportOpen}
         strokes={strokes}

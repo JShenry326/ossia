@@ -305,7 +305,24 @@ async fn native_wav_export_renders_the_saved_instrument_and_measure_range() {
     let scheduler = tokio::spawn(runtime.clone().schedule());
     let violin_job = runtime.output(make_args("violin.wav", false)).unwrap();
     let range_job = runtime.output(make_args("range.wav", true)).unwrap();
-    for job in [guitar_job, violin_job, range_job] {
+    let with_room = |file: &str, range: bool, room: &str| {
+        let mut args = serde_json::to_value(make_args(file, range)).unwrap();
+        args["reverb"] = serde_json::json!(room);
+        runtime
+            .output(serde_json::from_value(args).unwrap())
+            .unwrap()
+    };
+    let dry_job = with_room("dry.wav", false, "off");
+    let church_job = with_room("church.wav", false, "church");
+    let dry_range_job = with_room("dry-range.wav", true, "off");
+    for job in [
+        guitar_job,
+        violin_job,
+        range_job,
+        dry_job,
+        church_job,
+        dry_range_job,
+    ] {
         let mut terminal = None;
         for _ in 0..500 {
             let current = runtime.library.get_job(job.job_id).unwrap();
@@ -325,6 +342,21 @@ async fn native_wav_export_renders_the_saved_instrument_and_measure_range() {
         guitar.starts_with(b"RIFF") && violin.starts_with(b"RIFF") && range.starts_with(b"RIFF")
     );
     assert_ne!(guitar, violin);
+    let dry = std::fs::read(root.path().join("dry.wav")).unwrap();
+    let church = std::fs::read(root.path().join("church.wav")).unwrap();
+    let dry_range = std::fs::read(root.path().join("dry-range.wav")).unwrap();
+    assert_eq!(violin.len() - dry.len(), 44100 * 4 * 12 / 10);
+    assert_eq!(church.len() - dry.len(), 44100 * 4 * 32 / 10);
+    assert_eq!(range.len(), dry_range.len());
+    assert_ne!(range, dry_range);
+    assert_eq!(
+        runtime
+            .library
+            .score_settings(document.document_id)
+            .unwrap()
+            .reverb,
+        Some(Reverb::RecitalHall)
+    );
     scheduler.abort();
 }
 

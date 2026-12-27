@@ -49,6 +49,15 @@ pub enum OutputCrop {
     },
 }
 
+/// Per-export choice for the WAV mix.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum WavReverb {
+    Off,
+    #[serde(untagged)]
+    Preset(Reverb),
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OutputArgs {
@@ -94,6 +103,10 @@ pub struct OutputArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub omit_unpaired_slurs: Option<bool>,
+    /// WAV only. Override the score’s reverb for this export. Omit to follow the score.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reverb: Option<WavReverb>,
     /// MIDI/WAV only. Inclusive measures with 1 <= start <= end. Requires stable measure
     /// numbers without pickups or partial measures. MIDI uses the original repeat structure.
     #[schemars(extend("properties" = {"start": {"minimum": 1}, "end": {"minimum": 1}}))]

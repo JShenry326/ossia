@@ -70,6 +70,9 @@ pub(super) fn output_destination(
     args: &OutputArgs,
     document: DocumentId,
 ) -> Result<OutputDestination> {
+    if args.reverb.is_some() && args.format != OutputFormat::Wav {
+        return Err(invalid("reverb supports only WAV"));
+    }
     let pages = match &args.pages {
         Some(pages) if pages.is_empty() => {
             return Err(invalid("pages must contain at least one page"));

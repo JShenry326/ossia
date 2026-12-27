@@ -1,13 +1,14 @@
 import { ScoreExportButton } from '@ossia/viewer/components/ScoreExportButton.tsx';
 import { useState } from 'react';
 
-import type { RenderReference, Version } from '../../generated/protocol.ts';
+import type { RenderReference, Reverb, Version } from '../../generated/protocol.ts';
 import type { DrawingController } from '../hooks/useDrawing.ts';
 import type { Api } from '../utils/api.ts';
 import { ExportDialog } from './ExportDialog.tsx';
 
 export function ScoreToolbar({
   api,
+  scoreReverb,
   versions,
   viewingVersionId,
   documentTitle,
@@ -17,6 +18,7 @@ export function ScoreToolbar({
   documentId,
 }: {
   api: Api;
+  scoreReverb: Reverb | null | undefined;
   versions: Version[];
   viewingVersionId: string | null;
   documentTitle: string;
@@ -32,6 +34,7 @@ export function ScoreToolbar({
       <ScoreExportButton disabled={!exportVersionId} onClick={() => setExportOpen(true)} />
       <ExportDialog
         api={api}
+        scoreReverb={scoreReverb}
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         documentTitle={documentTitle}

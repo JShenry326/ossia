@@ -354,6 +354,11 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
     await expect(dialog.locator('.export-settings :disabled')).toHaveCount(0);
     await expect(dialog.locator('.export-submit')).toBeDisabled();
   }
+  await dialog.locator('.export-format').filter({ hasText: 'WAV' }).click();
+  await expect(dialog.getByLabel('混响').locator('option:checked')).toHaveText(
+    '跟随乐谱（小型音乐厅）',
+  );
+  await dialog.getByLabel('混响').selectOption('off');
   await page.keyboard.press('Escape');
   await page.locator('.topbar-qr').click();
   await expect(page.locator('.score-qr-panel')).toContainText('扫码在移动设备上打开这份乐谱。');

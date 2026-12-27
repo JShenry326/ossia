@@ -67,6 +67,7 @@ async fn visual_output_captures_drawing_when_queued() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             wait_ms: None,
         })
@@ -278,6 +279,7 @@ async fn output_and_render_keys_enforce_version_ownership_and_do_not_overwrite()
         padding_staff_spaces: None,
         expand_repeats: None,
         omit_unpaired_slurs: None,
+        reverb: None,
         audio_range: None,
         include_drawing: None,
         wait_ms: None,
@@ -347,6 +349,7 @@ async fn crop_requests_accept_page_and_single_file_destinations() {
         padding_staff_spaces: None,
         expand_repeats: None,
         omit_unpaired_slurs: None,
+        reverb: None,
         audio_range: None,
         include_drawing: None,
         wait_ms: None,
@@ -445,6 +448,7 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -475,6 +479,7 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -508,6 +513,7 @@ async fn page_outputs_validate_page_lists_and_batch_errors() {
         padding_staff_spaces: None,
         expand_repeats: None,
         omit_unpaired_slurs: None,
+        reverb: None,
         audio_range: None,
         include_drawing: None,
         wait_ms: None,
@@ -558,6 +564,13 @@ async fn page_outputs_validate_page_lists_and_batch_errors() {
     let mut invalid = base.clone();
     invalid.format = OutputFormat::Pdf;
     invalid.audio_range = Some(MeasureRange { start: 1, end: 1 });
+    assert_eq!(
+        f.runtime.output(invalid).unwrap_err().code,
+        ErrorCode::InvalidRequest
+    );
+    let mut invalid = base.clone();
+    invalid.format = OutputFormat::Midi;
+    invalid.reverb = Some(WavReverb::Off);
     assert_eq!(
         f.runtime.output(invalid).unwrap_err().code,
         ErrorCode::InvalidRequest
@@ -618,6 +631,7 @@ async fn job_outputs_use_the_captured_snapshot_and_validate_pages() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -643,6 +657,7 @@ async fn job_outputs_use_the_captured_snapshot_and_validate_pages() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -668,6 +683,7 @@ async fn job_outputs_use_the_captured_snapshot_and_validate_pages() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -774,6 +790,7 @@ async fn running_import_restore_output_cancellation_finishes_before_publishing()
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -901,6 +918,7 @@ async fn reveal_only_resolves_intact_completed_output_results() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             include_drawing: None,
             wait_ms: None,
@@ -940,6 +958,7 @@ async fn output_progress_is_live_and_cleared_after_cancellation() {
             padding_staff_spaces: None,
             expand_repeats: None,
             omit_unpaired_slurs: None,
+            reverb: None,
             audio_range: None,
             wait_ms: None,
         })

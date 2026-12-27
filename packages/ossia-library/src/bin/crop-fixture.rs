@@ -61,6 +61,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         padding_staff_spaces: Some(2.0),
         expand_repeats: None,
         omit_unpaired_slurs: None,
+        reverb: None,
         audio_range: None,
         wait_ms: None,
     };

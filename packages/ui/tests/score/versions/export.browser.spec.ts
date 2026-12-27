@@ -191,11 +191,13 @@ test('MIDI and WAV exports accept validated measure ranges', async ({ context, p
   await dialog.getByRole('button', { name: /WAV/ }).click();
   await expect(range).toBeEnabled();
   await expect(range).toBeChecked();
+  await dialog.getByLabel('混响').selectOption('church');
   const wavDownload = page.waitForEvent('download');
   await dialog.getByRole('button', { name: '导出', exact: true }).click();
   await wavDownload;
   expect(h.outputs[1]).toMatchObject({
     format: 'wav',
+    reverb: 'church',
     audioRange: { start: 2, end: 3 },
   });
   await dialog.getByRole('button', { name: /PDF/ }).click();
@@ -203,6 +205,7 @@ test('MIDI and WAV exports accept validated measure ranges', async ({ context, p
   await dialog.getByRole('button', { name: '导出', exact: true }).click();
   await pdfDownload;
   expect(h.outputs[2]).toMatchObject({ format: 'pdf', audioRange: null });
+  expect(h.outputs[2]).not.toHaveProperty('reverb');
   await dialog.getByRole('button', { name: /WAV/ }).click();
   await expect(range).toBeChecked();
   await page.reload();
@@ -499,4 +502,37 @@ test('MusicXML reports conversion warnings and clears them after a clean export'
   await expect(dialog.getByText(/line 2, column 4/)).toHaveCount(0);
   await expect(dialog.getByText('技术详情')).toHaveCount(0);
   await expect(dialog.getByText(/连奏线不完整/)).toHaveCount(0);
+});
+
+test('WAV follows the score by default and keeps a dry override local to the dialog', async ({
+  context,
+  page,
+}) => {
+  const h = await mockScoreRuntime(context);
+  h.scoreSettings.set(firstId, { revision: 2, instruments: {}, reverb: 'concertHall' });
+  await page.goto(`/scores?documentId=${firstId}`);
+  const open = page.getByRole('button', { name: '导出', exact: true });
+  await open.click();
+  const dialog = page.locator('.export-dialog');
+  const room = dialog.getByLabel('混响');
+  await expect(room).toHaveCount(0);
+  await dialog.getByRole('button', { name: /WAV/ }).click();
+  await expect(room.locator('option:checked')).toHaveText('跟随乐谱（音乐厅）');
+  await expect(room.locator('option')).toHaveCount(6);
+  await expect(dialog.locator('.export-preview-page img').first()).toBeVisible();
+  const download = async () => {
+    const file = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: '导出', exact: true }).click();
+    await file;
+  };
+  await download();
+  expect(h.outputs[0]).not.toHaveProperty('reverb');
+  await room.selectOption('off');
+  await download();
+  expect(h.outputs[1]).toMatchObject({ format: 'wav', reverb: 'off' });
+  expect(h.scoreSettings.get(firstId)?.reverb).toBe('concertHall');
+  await dialog.getByRole('button', { name: '关闭' }).click();
+  await expect(dialog).not.toBeVisible();
+  await open.click();
+  await expect(room.locator('option:checked')).toHaveText('跟随乐谱（音乐厅）');
 });

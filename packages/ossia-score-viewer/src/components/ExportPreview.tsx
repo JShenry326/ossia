@@ -2,7 +2,7 @@ import { Check, CircleHelp, Eye, EyeOff, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { describe } from '../errors.ts';
-import type { DrawingStroke } from '../generated/protocol.ts';
+import type { DrawingStroke, Reverb, WavReverb } from '../generated/protocol.ts';
 import { useI18n } from '../i18n.tsx';
 import { cancelDialog, closeDialog, registerDialogFallback } from '../lib/dialog.ts';
 import type { ViewerScore } from '../source.ts';
@@ -12,6 +12,7 @@ import {
   ExportHeader,
   ExportPages,
   ExportPngFields,
+  ExportReverb,
   type ExportFormat,
 } from './ExportParts.tsx';
 import { Button } from './ui/button.tsx';
@@ -105,8 +106,10 @@ export function ExportPreview({
   downloadHref,
   strokes,
   maxMeasure,
+  scoreReverb,
 }: {
   score: ViewerScore;
+  scoreReverb: Reverb | undefined;
   open: boolean;
   onClose: () => void;
   downloadHref: string;
@@ -121,6 +124,7 @@ export function ExportPreview({
   const [attempt, retry] = useState(0);
   const title = language === 'zh-CN' ? score.title.zh : score.title.en;
   const [fileName, setFileName] = useState<string>();
+  const [reverb, setReverb] = useState<WavReverb>();
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [png, setPng] = useState({ width: 1600, pngQuality: 90 });
@@ -135,7 +139,10 @@ export function ExportPreview({
     const element = dialog.current;
     if (!element) return;
     registerDialogFallback(element);
-    if (open && !element.open) element.showModal();
+    if (open && !element.open) {
+      setReverb(undefined);
+      element.showModal();
+    }
     if (!open && element.open) void closeDialog(element);
   }, [open]);
 
@@ -289,6 +296,9 @@ export function ExportPreview({
             ) : (
               <p className="hint">{t('measureRangeUnavailable')}</p>
             ))}
+          {format === 'wav' && (
+            <ExportReverb room={scoreReverb} value={reverb} onChange={setReverb} />
+          )}
           {format === 'musicxml' && (
             <div className="export-musicxml-warning" role="status">
               <TriangleAlert aria-hidden="true" size={18} />

@@ -3373,6 +3373,30 @@
               "type": "object"
             }
           ]
+        },
+        "Reverb": {
+          "description": "Acoustic spaces for the late stereo return.",
+          "enum": [
+            "practiceRoom",
+            "recitalHall",
+            "concertHall",
+            "church"
+          ],
+          "type": "string"
+        },
+        "WavReverb": {
+          "anyOf": [
+            {
+              "enum": [
+                "off"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Reverb"
+            }
+          ],
+          "description": "Per-export choice for the WAV mix."
         }
       },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3498,6 +3522,17 @@
             "boolean",
             "null"
           ]
+        },
+        "reverb": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WavReverb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "WAV only. Override the score’s reverb for this export. Omit to follow the score."
         },
         "source": {
           "$ref": "#/$defs/OutputSource"

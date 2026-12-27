@@ -18,6 +18,7 @@ fn main() {
         SampleInstrument,
         ScoreSettings,
         Reverb,
+        WavReverb,
         AnalysisStatus,
         MeasureRange,
         DocumentId,

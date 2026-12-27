@@ -58,14 +58,19 @@ impl Library {
         engine: &dyn EngineBackend,
         snapshot: &SourceSnapshot,
         render: &RenderManifest,
-        range: Option<MeasureRange>,
+        request: &OutputArgs,
         settings: Option<&ScoreSettings>,
         context: &RunContext,
     ) -> Result<Vec<u8>> {
+        let range = request.audio_range;
         let playback = self.audio_playback(snapshot, render, range, settings)?;
         let mut context = context.clone();
         context.audio_excerpt = range.is_some();
-        context.reverb = settings.and_then(|s| s.reverb);
+        context.reverb = match request.reverb {
+            None => settings.and_then(|s| s.reverb),
+            Some(WavReverb::Off) => None,
+            Some(WavReverb::Preset(room)) => Some(room),
+        };
         engine.render_wav(&playback, &context)
     }
 

@@ -3,6 +3,7 @@ import {
   ExportFormats,
   ExportPages,
   ExportPngFields,
+  ExportReverb,
   PNG_QUALITY_MIN,
   PNG_QUALITY_MAX,
 } from '@ossia/viewer/components/ExportParts.tsx';
@@ -27,6 +28,8 @@ import type {
   OutputOutcome,
   MusicXmlDiagnostic,
   RenderReference,
+  Reverb,
+  WavReverb,
   Version,
 } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
@@ -75,6 +78,7 @@ function triggerUrlDownload(url: string, fileName: string) {
 
 export function ExportDialog({
   api,
+  scoreReverb,
   open,
   onClose,
   documentTitle,
@@ -85,6 +89,7 @@ export function ExportDialog({
   documentId,
 }: {
   api: Api;
+  scoreReverb: Reverb | null | undefined;
   open: boolean;
   onClose: () => void;
   documentTitle: string;
@@ -119,6 +124,7 @@ export function ExportDialog({
     setMemory({ documentId, settings: next });
     rememberExportSettings(documentId, next);
   }
+  const [reverb, setReverb] = useState<WavReverb>();
   const [pdfPassword, setPdfPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [versionRender, setVersionRender] = useState<RenderReference | null>(null);
@@ -187,6 +193,7 @@ export function ExportDialog({
       setVersionRender(null);
       return;
     }
+    setReverb(undefined);
     setPdfPassword('');
     setPasswordVisible(false);
     setMeasureResult(undefined);
@@ -327,6 +334,7 @@ export function ExportDialog({
         outputDirectory: null,
         crop: null,
         paddingStaffSpaces: null,
+        ...(format === 'wav' && reverb ? { reverb } : {}),
         ...(format === 'musicxml' ? { omitUnpairedSlurs: true } : {}),
         ...(format === 'midi' && !measureRangeEnabled ? { expandRepeats } : {}),
         audioRange:
@@ -580,6 +588,14 @@ export function ExportDialog({
                 </div>
               )}
             </div>
+          )}
+          {format === 'wav' && (
+            <ExportReverb
+              room={scoreReverb}
+              value={reverb}
+              onChange={setReverb}
+              disabled={exporting}
+            />
           )}
           {format === 'pdf' && (
             <div className="export-field">

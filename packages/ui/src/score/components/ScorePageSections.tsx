@@ -129,6 +129,7 @@ export function ScorePageHeader({
       ? [
           <ScoreToolbar
             key="export"
+            scoreReverb={scoreSettings.settings ? scoreSettings.settings.reverb : null}
             api={api}
             versions={versions}
             viewingVersionId={historyVersion}

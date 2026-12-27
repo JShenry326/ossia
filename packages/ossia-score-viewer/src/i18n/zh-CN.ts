@@ -145,6 +145,8 @@ export const zhCN: Record<MessageKey, string> = {
   pixelWidth: '像素宽度',
   pngQuality: '图片质量',
   pngTransparent: '透明背景',
+  exportFollowScore: '跟随乐谱',
+  exportScoreReverb: '跟随乐谱（{room}）',
   exportMeasureRange: '导出指定小节',
   pdfDescription: '适合打印与分享',
   exportExpandRepeats: '展开反复记号',

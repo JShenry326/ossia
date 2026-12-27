@@ -138,6 +138,12 @@
   font-size: 0.82rem;
   font-weight: 600;
 }
+.export-field .settings-select {
+  color: var(--ink);
+  font-weight: 400;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
 .export-quality-slider {
   display: flex;
   align-items: center;

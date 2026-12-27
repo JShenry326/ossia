@@ -10,7 +10,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { DrawingStroke } from '../generated/protocol.ts';
+import {
+  reverbPresets,
+  type DrawingStroke,
+  type Reverb,
+  type WavReverb,
+} from '../generated/protocol.ts';
 import { useI18n } from '../i18n.tsx';
 import { DrawingLayer } from './DrawingLayer.tsx';
 import { Button } from './ui/button.tsx';
@@ -29,6 +34,47 @@ const FORMATS = [
 ] as const;
 
 export type ExportFormat = (typeof FORMATS)[number]['value'];
+
+/** The empty choice follows the room captured when the export is submitted. */
+export function ExportReverb({
+  room,
+  value,
+  onChange,
+  disabled,
+}: {
+  room: Reverb | undefined | null;
+  value: WavReverb | undefined;
+  onChange: (value: WavReverb | undefined) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <label className="export-field">
+      <span>{t('reverb')}</span>
+      <select
+        className="settings-select"
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(event) => {
+          const choice = event.currentTarget.value;
+          onChange(choice === 'off' ? 'off' : reverbPresets.find(([id]) => id === choice)?.[0]);
+        }}
+      >
+        <option value="">
+          {room === null
+            ? t('exportFollowScore')
+            : t('exportScoreReverb', { room: t(room ?? 'reverbOff') })}
+        </option>
+        <option value="off">{t('reverbOff')}</option>
+        {reverbPresets.map(([id]) => (
+          <option key={id} value={id}>
+            {t(id)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /** Common format selector for the exporter and the read-only preview. */
 export function ExportFormats({

@@ -145,6 +145,8 @@ export const enUS = {
   pixelWidth: 'Pixel width',
   pngQuality: 'Image quality',
   pngTransparent: 'Transparent background',
+  exportFollowScore: 'Follow score',
+  exportScoreReverb: 'Follow score ({room})',
   exportMeasureRange: 'Export selected measures',
   pdfDescription: 'For printing and sharing',
   exportExpandRepeats: 'Expand repeats',

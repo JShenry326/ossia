@@ -267,6 +267,9 @@ impl Library {
                 "PDF password must contain 1..128 characters",
             ));
         }
+        if request.reverb.is_some() && request.format != OutputFormat::Wav {
+            return Err(AppError::invalid("reverb supports only WAV"));
+        }
         if request.audio_range.is_some()
             && !matches!(request.format, OutputFormat::Midi | OutputFormat::Wav)
         {
@@ -428,14 +431,7 @@ impl Library {
             }
             OutputFormat::Wav => {
                 let render = self.audio_render(engine, &snapshot, checked, context)?;
-                self.render_audio_output(
-                    engine,
-                    &snapshot,
-                    &render,
-                    request.audio_range,
-                    settings,
-                    context,
-                )?
+                self.render_audio_output(engine, &snapshot, &render, request, settings, context)?
             }
         };
         context.report_progress("writing", None);

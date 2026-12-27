@@ -29,6 +29,7 @@ fn page_output_batches_selected_pages_into_one_directory() {
                 padding_staff_spaces: None,
                 expand_repeats: None,
                 omit_unpaired_slurs: None,
+                reverb: None,
                 audio_range: None,
                 include_drawing: None,
                 wait_ms: None,
@@ -74,6 +75,7 @@ fn page_batch_uses_the_drawing_snapshot_for_each_page() {
         padding_staff_spaces: None,
         expand_repeats: None,
         omit_unpaired_slurs: None,
+        reverb: None,
         audio_range: None,
         wait_ms: None,
     };
