@@ -85,7 +85,7 @@ function websiteHtml() {
           response.end();
           return;
         }
-        if (directories.has(path)) {
+        if (path !== '/' && directories.has(path)) {
           response.writeHead(308, { Location: path + '/' + request.url.slice(path.length) });
           response.end();
           return;
