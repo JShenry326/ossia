@@ -119,7 +119,7 @@ test('export input remains visible in light and dark themes', async ({ context, 
   expect(colors[0]).not.toBe(colors[1]);
 });
 
-for (const name of ['导出', '乐谱设置', '帮助']) {
+for (const name of ['导出', '帮助']) {
   test(`${name} fades before leaving the top layer without overlay transitions`, async ({
     context,
     page,
@@ -156,8 +156,7 @@ for (const name of ['导出', '乐谱设置', '帮助']) {
       requestAnimationFrame(sample);
       return state;
     }, name === '导出');
-    if (name === '乐谱设置') await page.keyboard.press('Escape');
-    else await dialog.getByRole('button', { name: '关闭' }).click();
+    await dialog.getByRole('button', { name: '关闭' }).click();
     await expect(dialog).toBeHidden();
     expect(runtime.outputs).toHaveLength(0);
     expect(await fade.jsonValue()).toEqual({ faded: true });

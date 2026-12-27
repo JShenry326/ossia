@@ -461,13 +461,20 @@ test('English appearance labels, descriptions and controls fit on a narrow scree
   await page.goto('/scores?documentId=' + firstId);
   await page.getByRole('button', { name: 'Score settings' }).click();
   await page.setViewportSize({ width: 360, height: 740 });
-  const dialog = page.getByRole('dialog');
+  await expect(page.locator('.score-header-actions-popover')).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Score settings' });
   await expect(dialog.getByLabel('Interface language')).toHaveAccessibleDescription(
     /main window and the score page/,
   );
   await expect(dialog.getByRole('switch')).toHaveAccessibleDescription(/minimap.*score page/);
-  const rows = dialog.locator('.score-appearance-row');
+  const rows = dialog
+    .locator('section')
+    .filter({ has: page.getByRole('switch') })
+    .locator('.score-appearance-row');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await dialog.getByRole('button', { name: 'Setting descriptions' }).click();
   await expect(rows).toHaveCount(2);
+
   expect(
     await rows.evaluateAll((nodes) => nodes.every((row) => row.scrollWidth <= row.clientWidth)),
   ).toBe(true);

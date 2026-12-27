@@ -12,6 +12,7 @@ import { ScoreAppearance, useScoreAppearance } from './hooks/ScoreAppearance.tsx
 import { useDrawingTools } from './hooks/useDrawingTools.ts';
 import { useLocalAnnotations } from './hooks/useLocalAnnotations.ts';
 import { useLocalDrawing } from './hooks/useLocalDrawing.ts';
+import { usePublishedReverb } from './hooks/usePublishedReverb.ts';
 import { useScoreFullscreen } from './hooks/useScoreFullscreen.ts';
 import { useScorePlayback } from './hooks/useScorePlayback.ts';
 import { useScoreShortcuts } from './hooks/useScoreShortcuts.ts';
@@ -108,6 +109,7 @@ function Player({
   const fullscreen = useScoreFullscreen();
   const button = useRef<HTMLButtonElement>(null);
   const [audio] = useState(() => new ScoreAudio(score.audioBase));
+  const reverb = usePublishedReverb(id);
   const playback = useScorePlayback(
     score,
     score.render,
@@ -115,7 +117,7 @@ function Player({
     viewKey,
     true,
     onError,
-    null,
+    { revision: 0, instruments: {}, reverb: reverb.value },
     undefined,
     audio,
   );
@@ -222,6 +224,7 @@ function Player({
         score={score}
         strokes={controller.drawing.strokes}
         systems={playback.timeline?.systems}
+        reverb={reverb}
         parts={playback.timeline?.parts ?? (playback.phase === 'loading' ? null : [])}
         onError={onError}
       >

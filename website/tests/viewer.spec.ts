@@ -364,9 +364,11 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
   await expect(dialog).toContainText('仅保存在当前浏览器');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '乐谱设置' }).click();
-  await expect(dialog.locator('select').last()).toBeDisabled();
-  await dialog.getByRole('switch').click();
-  await dialog.locator('select').first().selectOption('en-US');
+  const settings = page.getByRole('dialog', { name: '乐谱设置' });
+  await expect(settings.locator('.score-settings-parts select').first()).toBeDisabled();
+  await expect(settings.getByLabel('混响')).toHaveValue('recitalHall');
+  await settings.getByRole('switch').click();
+  await settings.getByLabel('界面语言').selectOption('en-US');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.reload();
   await expect(page.locator('.score-title-trigger')).toHaveText(title.en);
@@ -698,4 +700,87 @@ test('display one source citation in both languages and distinguish the edition 
   await page.reload();
   await expect(page.locator('.score-playback-toggle')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copyright information' })).toHaveCount(0);
+});
+
+test('published reverb follows each score locally while instrument sounds stay read-only', async ({
+  page,
+}) => {
+  const open = async (path: string) => {
+    await page.goto(path);
+    await page.getByRole('button', { name: '乐谱设置' }).click();
+  };
+  const panel = page.getByRole('dialog', { name: '乐谱设置' });
+  const room = panel.getByLabel('混响');
+  await open(score);
+  await expect(room).toHaveValue('recitalHall');
+  const instrument = panel.locator('.score-settings-parts select').first();
+  const install = panel.getByText(/安装 Ossia 后即可更改/);
+  const hints = panel.getByRole('button', { name: '设置说明' });
+  await expect(instrument).toBeDisabled();
+  await expect(instrument).toHaveAccessibleDescription(/安装 Ossia 后即可更改/);
+  await expect(install).toBeHidden();
+  await expect(room).toHaveAccessibleDescription('当前浏览器会记住这首乐谱的混响。');
+  const rows = panel.locator('.score-appearance-row');
+  const offsets = () =>
+    rows.evaluateAll((items) =>
+      items.map((row) => {
+        const control = row.querySelector('select, [role="switch"]')!;
+        return control.getBoundingClientRect().top - row.getBoundingClientRect().top;
+      }),
+    );
+  const original = await offsets();
+  const first = await room.boundingBox();
+  await hints.click();
+  await expect(install).toBeVisible();
+  await expect(hints).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(hints).toBeFocused();
+  await expect(hints).not.toHaveCSS('box-shadow', 'none');
+  expect(await offsets()).toEqual(original);
+  expect(await room.boundingBox()).toEqual(first);
+  await hints.click();
+  await expect(install).toBeHidden();
+  expect(await offsets()).toEqual(original);
+  await room.selectOption('off');
+  await open('/zh/scores/' + scores[1]!.slug + '/');
+  await expect(room).toHaveValue('recitalHall');
+  await room.selectOption('church');
+  await open(score);
+  await expect(room).toHaveValue('off');
+  await open('/zh/scores/' + scores[1]!.slug + '/');
+  await expect(room).toHaveValue('church');
+  await panel.getByRole('button', { name: '设置说明' }).click();
+});
+
+test('published reverb changes during playback even when storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    const proto = ConvolverNode.prototype;
+    const buffer = Object.getOwnPropertyDescriptor(proto, 'buffer')!;
+    Object.defineProperty(proto, 'buffer', {
+      ...buffer,
+      set(value: AudioBuffer | null) {
+        buffer.set!.call(this, value);
+        if (value) document.body.dataset.room = String(value.duration);
+      },
+    });
+    for (const method of ['getItem', 'setItem'] as const) {
+      const original = Object.getOwnPropertyDescriptor(Storage.prototype, method)!.value;
+      Storage.prototype[method] = function (key: string, ...args: string[]) {
+        if (key.startsWith('ossia:reverb:')) throw new DOMException('Blocked', 'SecurityError');
+        return original.call(this, key, ...args);
+      };
+    }
+  });
+  await page.goto(score);
+  const play = page.locator('.score-playback-toggle');
+  await play.click();
+  const duration = () => page.evaluate(() => Number(document.body.dataset.room));
+  await expect.poll(duration).toBeCloseTo(1.2);
+  await page.getByRole('button', { name: '乐谱设置' }).click();
+  const room = page.getByLabel('混响');
+  await room.selectOption('church');
+  await expect.poll(duration).toBeCloseTo(3.2);
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await expect(room).toHaveValue('church');
 });

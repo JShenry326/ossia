@@ -6,6 +6,7 @@ import type {
   ScorePlayback,
   UiLanguage,
 } from '../generated/protocol.ts';
+import type { PublishedReverb } from '../hooks/usePublishedReverb.ts';
 import { useI18n } from '../i18n.tsx';
 import type { ViewerScore } from '../source.ts';
 import { ExportPreview } from './ExportPreview.tsx';
@@ -14,7 +15,7 @@ import { ScoreHeaderActions } from './ScoreHeaderActions.tsx';
 import { ScoreHelpDialog } from './ScoreHelpDialog.tsx';
 import { ScoreInfoDialog } from './ScoreInfoDialog.tsx';
 import { ScoreQrCode } from './ScoreQrCode.tsx';
-import { ScoreSettingsDialog } from './ScoreSettingsDialog.tsx';
+import { ScoreSettingsPanel } from './ScoreSettingsPanel.tsx';
 import { ScoreTitleSelector } from './ScoreTitleSelector.tsx';
 import { ScoreVersionSelector } from './ScoreVersionSelector.tsx';
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from './ui/dropdown-menu.tsx';
@@ -34,6 +35,7 @@ export function PublishedHeader({
   downloadHref = 'https://ossia.apporz.com/download/',
   onLanguageChange,
   parts,
+  reverb,
   strokes,
   systems,
   onError,
@@ -41,6 +43,7 @@ export function PublishedHeader({
   score: ViewerScore;
   children: ReactNode;
   parts: PlaybackPart[] | null;
+  reverb: PublishedReverb;
   strokes: DrawingStroke[];
   systems?: ScorePlayback['systems'];
   onError: (error: unknown) => void;
@@ -79,9 +82,10 @@ export function PublishedHeader({
       open={qrOpen}
       onOpenChange={setQrOpen}
     />,
-    <ScoreSettingsDialog
+    <ScoreSettingsPanel
       key="settings"
       onLanguageChange={onLanguageChange}
+      publishedReverb={reverb}
       parts={parts}
       onError={onError}
     />,

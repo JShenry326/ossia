@@ -4,7 +4,7 @@ import { ScoreHeaderActions } from '@ossia/viewer/components/ScoreHeaderActions.
 import { ScoreHelpDialog } from '@ossia/viewer/components/ScoreHelpDialog.tsx';
 import { ScoreLoading } from '@ossia/viewer/components/ScoreLoading.tsx';
 import { ScoreQrCode } from '@ossia/viewer/components/ScoreQrCode.tsx';
-import { ScoreSettingsDialog } from '@ossia/viewer/components/ScoreSettingsDialog.tsx';
+import { ScoreSettingsPanel } from '@ossia/viewer/components/ScoreSettingsPanel.tsx';
 import { ScoreView } from '@ossia/viewer/components/ScoreView.tsx';
 import { Button } from '@ossia/viewer/components/ui/button.tsx';
 import { TooltipHint } from '@ossia/viewer/components/ui/tooltip.tsx';
@@ -139,7 +139,7 @@ export function ScorePageHeader({
             documentId={doc.documentId}
           />,
           <ScoreQrCode key="qr" url={qrUrl} open={qrOpen} onOpenChange={setQrOpen} />,
-          <ScoreSettingsDialog
+          <ScoreSettingsPanel
             key="settings"
             onLanguageChange={api.setLanguage}
             settings={scoreSettings}

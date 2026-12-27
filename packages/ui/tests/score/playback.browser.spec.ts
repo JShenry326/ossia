@@ -43,6 +43,7 @@ test('score settings remember each part and apply its sample during playback', a
   context,
 }) => {
   const timeline = playback([system(1, 0, 2)]);
+  timeline.durationSeconds = 12;
   timeline.parts = [
     { id: 'part', name: 'Melody', instrument: 'violin' },
     { id: 'part-b', name: 'Accompaniment', instrument: 'piano' },
@@ -51,10 +52,11 @@ test('score settings remember each part and apply its sample during playback', a
     { partId: 'part', instrument: 'violin', pitch: 60, startSeconds: 0, durationSeconds: 0.8 },
     { partId: 'part-b', instrument: 'piano', pitch: 67, startSeconds: 1, durationSeconds: 0.8 },
   ];
+  for (let i = 1; i < 12; i++) timeline.notes.push({ ...timeline.notes[0]!, startSeconds: i });
   const { runtime, page } = await pageWithPlayback(context, timeline);
   await page.getByRole('button', { name: '乐谱设置' }).click();
   const dialog = page.getByRole('dialog', { name: '乐谱设置' });
-  await expect(dialog.getByText('播放音色')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: '声音', exact: true })).toBeVisible();
   await expect(dialog.getByRole('columnheader', { name: '声部' })).toBeVisible();
   await expect(dialog.getByRole('columnheader', { name: '音色' })).toBeVisible();
   const melody = dialog.getByLabel('Melody');
@@ -71,8 +73,15 @@ test('score settings remember each part and apply its sample during playback', a
   await page.getByRole('button', { name: '播放', exact: true }).click();
   await expect.poll(() => sampleRequests.some((url) => url.includes('/audio/guitar/'))).toBe(true);
   await page.getByRole('button', { name: '乐谱设置' }).click();
+  await dialog.getByLabel('混响').selectOption('concertHall');
+  const pause = page.getByRole('button', { name: '暂停', exact: true });
+  await expect(pause).toBeVisible();
+  await expect(dialog).toBeVisible();
   await dialog.getByLabel('Melody').selectOption('ukulele');
-  await expect(page.getByRole('button', { name: '播放', exact: true })).toBeVisible();
+  await expect.poll(() => sampleRequests.some((url) => url.includes('/audio/ukulele/'))).toBe(true);
+  await expect(pause).toBeVisible();
+  await pause.click();
+  await expect(dialog).toBeHidden();
   await expect.poll(() => runtime.scoreSettings.get(firstId)?.instruments.part).toBe('ukulele');
   await page.reload();
   await page.getByRole('button', { name: '乐谱设置' }).click();
@@ -81,6 +90,62 @@ test('score settings remember each part and apply its sample during playback', a
   );
   await page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('Melody').selectOption('auto');
   await expect.poll(() => runtime.scoreSettings.get(firstId)?.instruments.part).toBeUndefined();
+});
+
+test('reverb defaults to recital hall and remembers presets and off per score', async ({
+  context,
+}) => {
+  const { page } = await pageWithPlayback(context, playback([system(1, 0, 2)]));
+  const open = page.getByRole('button', { name: '乐谱设置' });
+  const dialog = page.getByRole('dialog', { name: '乐谱设置' });
+  const reverb = dialog.getByRole('combobox', { name: '混响' });
+  await open.click();
+  await expect(reverb).toBeEnabled();
+  await expect(reverb).toHaveValue('recitalHall');
+  await expect(dialog.getByRole('columnheader')).toHaveCount(0);
+  const edges = await dialog
+    .getByRole('combobox')
+    .evaluateAll((fields) => fields.map((field) => field.getBoundingClientRect().left));
+  expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+  const description = dialog.getByText(/WAV 导出/);
+  await expect(description).toBeHidden();
+  const hints = dialog.getByRole('button', { name: '设置说明' });
+  await hints.click();
+  await expect(description).toBeVisible();
+  const textBox = (await description.boundingBox())!;
+  const field = (await reverb.boundingBox())!;
+  expect(textBox.y).toBeGreaterThanOrEqual(field.y + field.height);
+  expect(textBox.width).toBeGreaterThan(field.width * 1.8);
+  const track = (await dialog.getByRole('switch').locator('.switch').boundingBox())!;
+  const hint = (await dialog.getByText(/乐谱页右下角显示排版/).boundingBox())!;
+  const gap = hint.y - track.y - track.height;
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(gap - (textBox.y - field.y - field.height))).toBeLessThan(2);
+  await hints.click();
+  await expect(description).toBeHidden();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  const anchor = (await open.boundingBox())!;
+  const bounds = (await dialog.boundingBox())!;
+  expect(bounds.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
+  expect(Math.abs(bounds.x + bounds.width - anchor.x - anchor.width)).toBeLessThanOrEqual(1);
+  await reverb.selectOption('concertHall');
+  await expect(reverb).toHaveValue('concertHall');
+  await page.reload();
+  await open.click();
+  await expect(reverb).toHaveValue('concertHall');
+  await page.goto(`/scores?documentId=${secondId}`);
+  await open.click();
+  await expect(reverb).toBeEnabled();
+  await expect(reverb).toHaveValue('recitalHall');
+  await page.goto(`/scores?documentId=${firstId}`);
+  await open.click();
+  await expect(reverb).toHaveValue('concertHall');
+  await reverb.selectOption('off');
+  await expect(reverb).toHaveValue('off');
+  await page.reload();
+  await open.click();
+  await expect(reverb).toBeEnabled();
+  await expect(reverb).toHaveValue('off');
 });
 
 test('score settings synchronize across tabs and remain isolated between scores', async ({
@@ -93,15 +158,15 @@ test('score settings synchronize across tabs and remain isolated between scores'
   await expect(secondPage.locator('.score-image')).toHaveCount(2);
   await page.getByRole('button', { name: '乐谱设置' }).click();
   await secondPage.getByRole('button', { name: '乐谱设置' }).click();
-  const firstSelect = page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('钢琴');
-  const secondSelect = secondPage.getByRole('dialog', { name: '乐谱设置' }).getByLabel('钢琴');
+  const firstSelect = page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('音色');
+  const secondSelect = secondPage.getByRole('dialog', { name: '乐谱设置' }).getByLabel('音色');
   await firstSelect.selectOption('violin');
   await expect(secondSelect).toHaveValue('violin', { timeout: 6000 });
   await secondSelect.selectOption('guitar');
   await expect(firstSelect).toHaveValue('guitar', { timeout: 6000 });
   await secondPage.goto(`/scores?documentId=${secondId}`);
   await secondPage.getByRole('button', { name: '乐谱设置' }).click();
-  await expect(secondPage.getByRole('dialog', { name: '乐谱设置' }).getByLabel('钢琴')).toHaveValue(
+  await expect(secondPage.getByRole('dialog', { name: '乐谱设置' }).getByLabel('音色')).toHaveValue(
     'auto',
   );
   expect(runtime.scoreSettings.get(firstId)?.instruments.part).toBe('guitar');
@@ -158,7 +223,7 @@ test('score settings remain usable on a narrow screen and return keyboard focus 
   const trigger = page.getByRole('button', { name: '乐谱设置' });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: '乐谱设置' });
-  const select = dialog.getByLabel('钢琴');
+  const select = dialog.getByLabel('音色');
   await expect(select).toBeVisible();
   const bounds = (await select.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -338,8 +403,8 @@ test('historical versions expose playback, audition and restore controls', async
   timeline.durationSeconds = 30;
   const { page } = await pageWithPlayback(context, timeline);
   await page.getByRole('button', { name: '乐谱设置' }).click();
-  await page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('钢琴').selectOption('violin');
-  await expect(page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('钢琴')).toHaveValue(
+  await page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('音色').selectOption('violin');
+  await expect(page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('音色')).toHaveValue(
     'violin',
   );
   await page
@@ -352,7 +417,7 @@ test('historical versions expose playback, audition and restore controls', async
   await expect(page.getByRole('button', { name: '打开标注' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '恢复至此版本' })).toBeVisible();
   await page.getByRole('button', { name: '乐谱设置' }).click();
-  await expect(page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('钢琴')).toHaveValue(
+  await expect(page.getByRole('dialog', { name: '乐谱设置' }).getByLabel('音色')).toHaveValue(
     'violin',
   );
   await page
