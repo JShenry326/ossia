@@ -75,7 +75,8 @@ test('manages historical versions with confirmation and retry', async ({ context
   const confirm = confirmation.getByRole('button', { name: '永久删除' });
   await page.keyboard.press('Tab');
   await expect(confirm).toBeFocused();
-  await expect(confirm).toHaveCSS('outline-style', 'solid');
+  expect(await confirm.evaluate((button) => button.matches(':focus-visible'))).toBe(true);
+  await expect(confirm).toHaveCSS('box-shadow', /0px 0px 0px 2px/);
   await confirm.click();
   await expect(confirmation).toBeVisible();
   await expect(confirmation.getByRole('alert')).toHaveText('删除失败，请重试。');
