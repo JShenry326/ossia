@@ -154,5 +154,9 @@ name = "trash"
 path = "tests/trash.rs"
 
 [[test]]
+name = "native_watcher"
+path = "tests/native_watcher.rs"
+
+[[test]]
 name = "watch"
 path = "tests/watch.rs"
