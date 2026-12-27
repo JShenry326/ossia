@@ -193,6 +193,8 @@ test('library grid fits more scores on wider screens and keeps filtered cards th
 });
 
 test('library shows errors and retries, including empty results', async ({ page }) => {
+  // Keep the instance ID unset so discovery cannot reload the list before the click.
+  await page.route('**/api/v1/library/instance', (route) => route.fulfill({ status: 503 }));
   let available = false;
   await page.route('**/api/v1/library/scores?*', async (route) => {
     if (!available) await route.fulfill({ status: 500 });
