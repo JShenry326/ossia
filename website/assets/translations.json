@@ -200,12 +200,12 @@
     "zh": "查看全部版本"
   },
   "guide.landmarkLabel": {
-    "en": "Getting started",
-    "zh": "上手指南"
+    "en": "Installation guide",
+    "zh": "安装指引"
   },
   "guide.title": {
-    "en": "Getting started",
-    "zh": "上手指南"
+    "en": "Installation guide",
+    "zh": "安装指引"
   },
   "guide.screenshotNote": {
     "en": "Screenshots below may show a Chinese UI and evolve across releases. Click any image to view it full size.",
@@ -220,12 +220,12 @@
     "zh": "当前 macOS 安装包尚未进行 Apple Developer ID 签名与公证，Windows 安装包也未进行代码签名，系统首次打开时可能出现安全拦截。请确认从官方渠道下载，并按下方步骤放行（仅首次安装时需要）。"
   },
   "guide.navigationLabel": {
-    "en": "In this guide",
-    "zh": "指南目录"
+    "en": "Installation steps",
+    "zh": "安装步骤"
   },
   "guide.navigationTitle": {
-    "en": "In this guide",
-    "zh": "指南目录"
+    "en": "Installation steps",
+    "zh": "安装步骤"
   },
   "guide.macLink": {
     "en": "Install on macOS",
@@ -238,18 +238,6 @@
   "guide.agentLink": {
     "en": "Connect an AI agent",
     "zh": "接入 AI Agent"
-  },
-  "guide.updatesLink": {
-    "en": "Updates",
-    "zh": "检查与获取更新"
-  },
-  "guide.omrLink": {
-    "en": "Recognize images & PDFs",
-    "zh": "识别图片与 PDF"
-  },
-  "guide.audioLink": {
-    "en": "Transcribe audio",
-    "zh": "音频转谱"
   },
   "guide.faqLink": {
     "en": "FAQ",
@@ -459,14 +447,6 @@
     "en": "Self-check result",
     "zh": "自检结果"
   },
-  "updates.title": {
-    "en": "Updates",
-    "zh": "检查与获取更新"
-  },
-  "updates.description": {
-    "en": "Check for updates and pick a download source under Settings → About for updates and model services (Ossia is optimized for mainland China; the official source is the default). After an update downloads, click Update to install it—quitting Ossia beforehand discards an uninstalled download. Beta and stable releases use separate update channels.",
-    "zh": "在“设置 → 关于”中可以检查更新，并选择更新和模型服务的下载源（Ossia 源为中国大陆优化，默认使用官方源）。自动下载完成后仍需点击“更新”执行安装；若在安装前退出 Ossia，尚未安装的下载包会被丢弃。Beta 与稳定版使用独立更新通道。"
-  },
   "updates.settingsImageLink": {
     "en": "View full image: Update settings",
     "zh": "查看大图：更新设置"
@@ -474,18 +454,6 @@
   "updates.settingsImageAlt": {
     "en": "Update settings",
     "zh": "更新设置"
-  },
-  "updates.settingsImageCaption": {
-    "en": "Update settings",
-    "zh": "更新设置"
-  },
-  "omr.title": {
-    "en": "Recognize images & PDFs",
-    "zh": "识别图片与 PDF"
-  },
-  "omr.description": {
-    "en": "Under Model services → Score transcription, enable local services or download models to help your agent recognize images and PDFs. You can configure multiple options. Online services upload the original file. Without a configured service or model, your agent may still recognize the score using its own capabilities. Check the result against the original.",
-    "zh": "在“模型服务 → 乐谱识别”中启用本地服务或下载模型，可以帮助 Agent 识别图片和 PDF 乐谱，并可同时配置多个选项。在线服务会上传原文件。没有配置时，Agent 仍可能使用自身能力识别乐谱。请对照原谱检查结果。"
   },
   "omr.selfHostingLink": {
     "en": "Ossia API self-hosting guide",
@@ -499,18 +467,6 @@
     "en": "Score transcription settings",
     "zh": "乐谱识别设置"
   },
-  "omr.settingsImageCaption": {
-    "en": "Score transcription settings",
-    "zh": "乐谱识别设置"
-  },
-  "audio.title": {
-    "en": "Audio transcription (experimental)",
-    "zh": "音频转谱（实验性）"
-  },
-  "audio.description": {
-    "en": "Under Model services → Audio transcription, choose a service suited to your recording. Review its license and terms before enabling it. Ask your agent to turn a WAV recording into a draft score. If the service can distinguish instruments in an ensemble, you can keep all recognized parts or extract individual ones.",
-    "zh": "在“模型服务 → 音频转谱”中选择适合录音的服务，查看许可和使用条件后再启用。请 Agent 将 WAV 录音转成乐谱草稿。如果服务能区分合奏中的不同乐器，你可以保留全部已识别的声部，也可以只提取其中的分谱。"
-  },
   "audio.settingsImageLink": {
     "en": "View full image: Audio transcription settings",
     "zh": "查看大图：音频转谱设置"
@@ -519,33 +475,29 @@
     "en": "Audio transcription settings",
     "zh": "音频转谱设置"
   },
-  "audio.settingsImageCaption": {
-    "en": "Audio transcription settings",
-    "zh": "音频转谱设置"
-  },
   "audio.example": {
     "en": "/ossia Turn audio.wav into a score and flag passages I should check against the recording.",
     "zh": "/ossia 把 audio.wav 转成乐谱，标出需要我对照录音确认的地方。"
   },
   "faq.title": {
-    "en": "Frequently asked questions",
-    "zh": "常见问题"
+    "en": "Ossia Help",
+    "zh": "使用帮助"
   },
   "faq.importQuestion": {
-    "en": "Can Ossia import scores from PDFs or images?",
-    "zh": "Ossia 支持导入 PDF、图片乐谱吗？"
+    "zh": "如何识别图片和 PDF 乐谱？",
+    "en": "How do I transcribe sheet music from images and PDFs?"
   },
   "faq.importAnswer": {
-    "en": "Yes. Under Model services → Score transcription, enable a local service or configure online OMR. Without a service, an agent with vision capabilities may still be able to read the score. Check the result against the original.",
-    "zh": "支持。你可以在“模型服务 → 乐谱识别”中启用本地服务或配置在线 OMR 服务。未配置时，具备图像识别能力的 Agent 也可以尝试读谱。请对照原谱检查结果。"
+    "zh": "在“模型服务 → 乐谱识别”中启用本地服务、下载模型或配置在线识谱服务。可以同时配置多个选项。在线服务会上传原文件。未配置服务时，具备图像识别能力的 Agent 也可以尝试读谱。请对照原谱检查结果。",
+    "en": "Under Model services → Score transcription, enable a local service, download a model or configure online recognition. You can set up multiple options. Online services upload the original file. Without a service, an agent with vision capabilities may still be able to read the score. Check the result against the original."
   },
   "faq.audioQuestion": {
-    "en": "Can Ossia transcribe audio?",
-    "zh": "Ossia 支持音频转谱吗？"
+    "zh": "如何将音频转成乐谱？",
+    "en": "How do I turn an audio recording into sheet music?"
   },
   "faq.audioAnswer": {
-    "en": "Audio transcription is experimental. Enable a compatible service under Model services → Audio transcription. Each service recognizes a different range of instruments. Check pitches, rhythms, and parts against the recording.",
-    "zh": "音频转谱处于实验阶段，需要先在“模型服务 → 音频转谱”中启用合适的服务。能识别哪些乐器取决于所选服务。请对照录音核对音高、节奏和声部。"
+    "zh": "音频转谱处于实验阶段。在“模型服务 → 音频转谱”中选择适合录音的服务，查看许可和使用条件后再启用。请 Agent 将 WAV 录音转成乐谱草稿。如果服务能区分合奏中的不同乐器，可以保留全部声部或只提取分谱。请对照录音核对音高、节奏和声部。",
+    "en": "Audio transcription is experimental. Under Model services → Audio transcription, choose a service suited to your recording. Review its license and terms before enabling it. Ask your agent to turn a WAV recording into a draft score. If the service can distinguish instruments, you can keep all recognized parts or extract individual ones. Check pitches, rhythms and parts against the recording."
   },
   "faq.resultsQuestion": {
     "en": "Why didn’t my agent produce the result I expected?",
@@ -560,8 +512,8 @@
     "zh": "macOS 提示“应用已损坏”怎么办？"
   },
   "faq.damagedAppAnswer": {
-    "en": "Verify that the installer came from an official source and Ossia.app is in Applications, then run the quarantine-removal command in the macOS section above.",
-    "zh": "请先确认安装包来自官方渠道，并已将 Ossia.app 放入“应用程序”，随后按上方 macOS 安装步骤移除隔离标记即可。"
+    "en": "Check that the installer came from an official source and Ossia.app is in Applications. Follow the first-launch instructions for macOS in the installation guide.",
+    "zh": "请确认安装包来自官方渠道，并已将 Ossia.app 放入「应用程序」文件夹。然后按安装指引中的 macOS 首次启动说明操作。"
   },
   "faq.runAnywayQuestion": {
     "en": "Why doesn’t Windows show “Run anyway”?",
@@ -604,8 +556,8 @@
     "zh": "导航菜单"
   },
   "navigation.intro": {
-    "en": "Overview",
-    "zh": "介绍"
+    "en": "Home",
+    "zh": "首页"
   },
   "navigation.scores": {
     "en": "Scores",
@@ -630,6 +582,214 @@
   "footer.license": {
     "en": "Open source license",
     "zh": "开源许可证"
+  },
+  "navigation.cases": {
+    "en": "Examples",
+    "zh": "案例"
+  },
+  "features.connect": {
+    "en": "Connect",
+    "zh": "接入"
+  },
+  "features.write": {
+    "en": "Write",
+    "zh": "写谱"
+  },
+  "features.practice": {
+    "en": "Practice",
+    "zh": "练习"
+  },
+  "features.share": {
+    "en": "Share",
+    "zh": "分享"
+  },
+  "downloadCta.title": {
+    "en": "Get started with Ossia",
+    "zh": "开始使用 Ossia"
+  },
+  "navigation.faq": {
+    "en": "Help",
+    "zh": "帮助"
+  },
+  "guide.verify": {
+    "en": "Test the connection",
+    "zh": "验证连接"
+  },
+  "guide.try": {
+    "en": "Send this to your agent in a new conversation. Check that it can reach Ossia and open your library.",
+    "zh": "在新对话中发送这条提示词，确认 Agent 能连接 Ossia 并打开曲库。"
+  },
+  "guide.test": {
+    "en": "Check the connection to Ossia and open my score library. Do not change any scores.",
+    "zh": "请检查 Ossia 的连接状态，打开我的乐谱库，不要修改任何乐谱。"
+  },
+  "guide.browse": {
+    "en": "Explore examples →",
+    "zh": "浏览案例 →"
+  },
+  "faq.install": {
+    "en": "Installation & Updates",
+    "zh": "安装与更新"
+  },
+  "faq.use": {
+    "en": "AI Agents",
+    "zh": "AI Agent"
+  },
+  "faq.installUpdateQuestion": {
+    "zh": "如何检查并安装更新？",
+    "en": "How do I check for and install updates?"
+  },
+  "faq.installUpdateAnswer": {
+    "en": "Check for updates and pick a download source under Settings → About for updates and model services (Ossia is optimized for mainland China; the official source is the default). After an update downloads, click Update to install it—quitting Ossia beforehand discards an uninstalled download. Beta and stable releases use separate update channels.",
+    "zh": "在“设置 → 关于”中可以检查更新，并选择更新和模型服务的下载源（Ossia 源为中国大陆优化，默认使用官方源）。自动下载完成后仍需点击“更新”执行安装；若在安装前退出 Ossia，尚未安装的下载包会被丢弃。Beta 与稳定版使用独立更新通道。"
+  },
+  "faq.transcription": {
+    "en": "Import & Transcription",
+    "zh": "导入与转谱"
+  },
+  "faq.library": {
+    "en": "Score Library",
+    "zh": "乐谱管理"
+  },
+  "faq.practice": {
+    "en": "Playback & Practice",
+    "zh": "播放与练习"
+  },
+  "faq.privacy": {
+    "en": "Models & Privacy",
+    "zh": "模型与隐私"
+  },
+  "faq.supportedAgentsQuestion": {
+    "en": "Which AI agents work with Ossia?",
+    "zh": "Ossia 支持哪些 AI Agent？"
+  },
+  "faq.supportedAgentsAnswer": {
+    "en": "Ossia can detect and connect to Codex, Claude Code, WorkBuddy, Kimi Code and other supported apps. For other MCP clients, follow the manual setup guide.",
+    "zh": "Ossia 可以检测并连接 Codex、Claude Code、WorkBuddy、Kimi Code 等客户端。其他支持 MCP 的 Agent 可以按“手动接入指引”配置连接。"
+  },
+  "faq.agentsLink": {
+    "en": "See supported agents and setup instructions",
+    "zh": "查看支持的 Agent 和接入步骤"
+  },
+  "faq.withoutAgentQuestion": {
+    "en": "Can I use Ossia without an agent?",
+    "zh": "不接入 Agent 可以用 Ossia 吗？"
+  },
+  "faq.withoutAgentAnswer": {
+    "en": "Yes. You can browse your library, play scores, loop passages, add annotations and export files. Connect an agent to create or arrange music through conversation.",
+    "zh": "可以。你可以浏览乐谱库、播放乐谱、循环练习、添加标注和导出文件。想通过对话创建或改编乐谱时，再接入 Agent。"
+  },
+  "faq.connectAgentQuestion": {
+    "en": "How do I connect my agent to Ossia?",
+    "zh": "如何让 Agent 调用 Ossia？"
+  },
+  "faq.connectAgentAnswer": {
+    "en": "Open Ossia and check that the service is running in the upper right. Go to Integrations → Agent and connect your app. Start a new chat in that app and try “/ossia List my scores”.",
+    "zh": "打开 Ossia，确认右上角显示服务正在运行。进入“接入 → Agent”，连接你使用的客户端。然后在客户端新建对话，试着发送“/ossia 列出我的乐谱”。"
+  },
+  "faq.formatsQuestion": {
+    "en": "Which score formats can I import?",
+    "zh": "可以导入哪些格式的乐谱？"
+  },
+  "faq.formatsAnswer": {
+    "en": "Ask your agent to import a MusicXML or MIDI file. For paper scores, take a photo or scan the pages into a PDF. If you only have a recording, try audio transcription with a WAV file.",
+    "zh": "有 MusicXML 或 MIDI 文件时，可以直接交给 Agent 导入。纸质乐谱可以拍照或扫描成 PDF 后识别。只有录音时，可以用 WAV 文件尝试音频转谱。"
+  },
+  "faq.midiQuestion": {
+    "en": "How do I turn a MIDI file into sheet music?",
+    "zh": "如何把 MIDI 转成五线谱？"
+  },
+  "faq.midiAnswer": {
+    "en": "Send the MIDI file to your agent and ask it to import it into Ossia as staff notation. For a live performance, include the meter and tempo if known. Check barlines and note lengths before refining the split between hands for piano.",
+    "zh": "把 MIDI 文件发给 Agent，请它用 Ossia 导入并生成五线谱。如果是现场演奏录制的 MIDI，最好同时说明拍号和速度。生成后先检查小节线和音符时值，再调整左右手分谱。"
+  },
+  "faq.storageQuestion": {
+    "en": "Where are my scores stored?",
+    "zh": "我的乐谱保存在哪里？"
+  },
+  "faq.storageAnswer": {
+    "en": "The desktop app stores your library, imported originals and version history locally. Open the data directory from the management window. It defaults to ~/.ossia on macOS and %USERPROFILE%\\.ossia on Windows.",
+    "zh": "桌面版将乐谱库、导入的原件和版本历史保存在本机。可以从管理窗口打开数据目录。默认位置为 macOS 的 ~/.ossia 或 Windows 的 %USERPROFILE%\\.ossia。"
+  },
+  "faq.exportQuestion": {
+    "en": "How do I export PDF, MIDI or MusicXML?",
+    "zh": "如何导出 PDF、MIDI 或 MusicXML？"
+  },
+  "faq.exportAnswer": {
+    "en": "Open the score in the desktop app and choose Export. Use PDF for printing, MusicXML for editing in another notation app, MIDI for performance data or WAV to save the sound of playback.",
+    "zh": "在桌面版打开乐谱，点击“导出”并选择格式。打印选 PDF，在其他制谱软件中继续编辑选 MusicXML，保留演奏数据选 MIDI。要保存听到的声音，选 WAV。"
+  },
+  "faq.versionsQuestion": {
+    "en": "How do I restore an earlier version?",
+    "zh": "如何恢复之前的乐谱版本？"
+  },
+  "faq.versionsAnswer": {
+    "en": "Save any edits you want to keep first. Restoring ends the current edit and discards uncommitted drafts. In the score’s version history, select an earlier version, choose Restore and confirm. Ossia adds the restored score as a new version.",
+    "zh": "在乐谱的版本历史中选中要恢复的版本，点击“恢复”并确认。Ossia 会追加一个恢复版本。恢复会结束当前编辑并丢弃未提交的草稿，请先保存需要保留的修改。"
+  },
+  "faq.websiteImportQuestion": {
+    "en": "How do I add a website score to my library?",
+    "zh": "如何把官网乐谱导入桌面版？"
+  },
+  "faq.websiteImportAnswer": {
+    "en": "When a score offers Open in Ossia, click it and allow your browser to launch the desktop app. If it doesn’t open, download the .ossia file from the dialog and open it with Ossia.",
+    "zh": "如果乐谱页显示“在 Ossia 中打开”，点击后允许浏览器启动桌面版。若无法启动，可以在提示窗口下载 .ossia 文件，再用 Ossia 打开。"
+  },
+  "faq.catalogLink": {
+    "en": "Browse scores",
+    "zh": "浏览官网乐谱"
+  },
+  "faq.onlineQuestion": {
+    "en": "Can I play scores online without installing Ossia?",
+    "zh": "不安装 Ossia 可以在线听谱吗？"
+  },
+  "faq.onlineAnswer": {
+    "en": "Yes. Choose a piece from Scores on the website and press Play to follow along. You can also click a note to hear it on its own.",
+    "zh": "可以。打开官网的“乐谱”页面，选择一首曲子，点击播放即可跟着乐谱听。也可以点击单个音符试听。"
+  },
+  "faq.playLink": {
+    "en": "Try Für Elise",
+    "zh": "体验《致爱丽丝》"
+  },
+  "faq.loopQuestion": {
+    "en": "How do I slow down and loop a passage?",
+    "zh": "怎么放慢速度，反复练习一段？"
+  },
+  "faq.loopAnswer": {
+    "en": "Drag across the measures you want to practice, enable looping and lower the playback speed. Turn on the metronome for a steady beat as you practice.",
+    "zh": "在谱面上框选要练习的小节，开启循环播放，再调低播放速度。跟不上节拍时，可以打开节拍器，从较慢的速度开始练习。"
+  },
+  "faq.annotationsQuestion": {
+    "en": "How do I mark fingerings and keep my notes?",
+    "zh": "怎么标注指法？下次打开还在吗？"
+  },
+  "faq.annotationsAnswer": {
+    "en": "Use the drawing tool to write fingerings beside notes. The website saves annotations in the current browser. Clearing site data removes them. The desktop app saves annotations with the score in your local library.",
+    "zh": "用手绘工具在音符旁写下指法。官网的标注保存在当前浏览器里，清除网站数据会丢失标注。桌面版的标注随乐谱保存在本地乐谱库中。"
+  },
+  "faq.offlineQuestion": {
+    "en": "Can I use Ossia offline?",
+    "zh": "断网后还能使用 Ossia 吗？"
+  },
+  "faq.offlineAnswer": {
+    "en": "You can open local scores, play, practice and export in the desktop app. Download and enable a local recognition model before going offline. If you use an agent, check whether it can also run offline.",
+    "zh": "可以在桌面版打开本地乐谱、播放、练习和导出。需要离线识谱时，请提前下载并启用本地模型。通过 Agent 操作时，还要确认 Agent 本身能否离线运行。"
+  },
+  "faq.uploadsQuestion": {
+    "en": "Will my original files be uploaded?",
+    "zh": "我的原始文件会被上传吗？"
+  },
+  "faq.uploadsAnswer": {
+    "en": "Local recognition processes files on your device. Online recognition sends the original image or PDF to the configured service. Your agent app may also upload chat attachments, so check its data settings before sharing files.",
+    "zh": "本地识谱在设备上处理文件。选择在线识谱时，原始图片或 PDF 会发送到配置的服务。把文件作为附件发给 Agent 时，客户端也可能上传文件，请先检查它的数据处理设置。"
+  },
+  "faq.modelChoiceQuestion": {
+    "en": "Should I use a local model or an online recognition service?",
+    "zh": "如何选择本地模型或在线识谱服务？"
+  },
+  "faq.modelChoiceAnswer": {
+    "en": "Go to Model services → Score transcription. Download and enable a local model for offline processing or to keep originals on your device. If you have a trusted online service, configure it there. Try one page first and check rhythms, voices and accidentals.",
+    "zh": "在“模型服务 → 乐谱识别”中选择。希望离线处理或让原件留在设备上，可以下载并启用本地模型。如果已有可信的识谱服务，可以配置在线服务。建议先用一页试识别，核对节奏、声部和临时记号。"
   },
   "cases.title": {
     "en": "See what you can create",
@@ -755,10 +915,6 @@
     "en": "View full image: Arrange for guitar tablature",
     "zh": "查看大图：改编吉他六线谱"
   },
-  "navigation.cases": {
-    "en": "Use cases",
-    "zh": "案例"
-  },
   "cases.group.create": {
     "en": "Create",
     "zh": "创建"
@@ -818,25 +974,5 @@
   "cases.harmony-analysis.prompt": {
     "en": "Analyze and mark the harmony in Bach’s Prelude in C major, BWV 846.",
     "zh": "分析并标记巴赫《C 大调前奏曲》BWV 846 的和声。"
-  },
-  "features.connect": {
-    "en": "Connect",
-    "zh": "接入"
-  },
-  "features.write": {
-    "en": "Write",
-    "zh": "写谱"
-  },
-  "features.practice": {
-    "en": "Practice",
-    "zh": "练习"
-  },
-  "features.share": {
-    "en": "Share",
-    "zh": "分享"
-  },
-  "downloadCta.title": {
-    "en": "Get started with Ossia",
-    "zh": "开始使用 Ossia"
   }
 }

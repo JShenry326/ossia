@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta property="og:image" content="../assets/cover-en.png" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- metadata -->
+    <link rel="icon" href="../assets/ossia-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/site.css" />
+    <link rel="stylesheet" href="../faq/style.css" />
+  </head>
+  <body>
+    <!-- header -->
+    <main class="manual wrap faq" id="main">
+      <h1 id="help-title"><span data-i18n="faq.title">Ossia Help</span></h1>
+      <div class="manual-layout">
+        <nav class="manual-nav" aria-labelledby="help-title">
+          <a href="#install"><span data-i18n="faq.install">Installation &amp; Updates</span></a
+          ><a href="#use"><span data-i18n="faq.use">AI Agents</span></a
+          ><a href="#transcription"
+            ><span data-i18n="faq.transcription">Import &amp; Transcription</span></a
+          ><a href="#library"><span data-i18n="faq.library">Score Library</span></a
+          ><a href="#practice"><span data-i18n="faq.practice">Playback &amp; Practice</span></a
+          ><a href="#privacy"><span data-i18n="faq.privacy">Models &amp; Privacy</span></a>
+        </nav>
+        <div class="manual-body">
+          <section id="install">
+            <h2><span data-i18n="faq.install">Installation &amp; Updates</span></h2>
+            <details id="macos-damaged-app">
+              <summary>
+                <span data-i18n="faq.damagedAppQuestion">
+                  macOS says the app is damaged—what should I do?
+                </span>
+              </summary>
+              <p>
+                <span data-i18n="faq.damagedAppAnswer"
+                  >Check that the installer came from an official source and Ossia.app is in
+                  Applications. Follow the first-launch instructions for macOS in the installation
+                  guide.</span
+                >
+              </p>
+              <a href="../download/#mac-install"
+                ><span data-i18n="guide.macLink">Install on macOS</span> →</a
+              >
+            </details>
+            <details id="windows-run-anyway">
+              <summary>
+                <span data-i18n="faq.runAnywayQuestion">
+                  Why doesn’t Windows show “Run anyway”?
+                </span>
+              </summary>
+              <p>
+                <span data-i18n="faq.runAnywayAnswer">
+                  Click More info in the SmartScreen prompt first to reveal the button. If it still
+                  does not appear, check your organization’s device policies or security software.
+                </span>
+              </p>
+              <a href="../download/#win"
+                ><span data-i18n="guide.windowsLink">Install on Windows</span> →</a
+              >
+            </details>
+            <details id="updates">
+              <summary>
+                <span data-i18n="faq.installUpdateQuestion"
+                  >How do I check for and install updates?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.installUpdateAnswer"
+                  >Check for updates and pick a download source under Settings → About for updates
+                  and model services (Ossia is optimized for mainland China; the official source is
+                  the default). After an update downloads, click Update to install it—quitting Ossia
+                  beforehand discards an uninstalled download. Beta and stable releases use separate
+                  update channels.</span
+                >
+              </p>
+              <div class="figures figures-single">
+                <figure>
+                  <a
+                    href="../assets/screenshots/13-update-settings-en.png"
+                    data-lightbox=""
+                    aria-label="View full image: Update settings"
+                    data-i18n-aria-label="updates.settingsImageLink"
+                    ><img
+                      src="../assets/screenshots/13-update-settings-en.png"
+                      data-locale-image="updates"
+                      width="2384"
+                      height="1706"
+                      alt="Update settings"
+                      loading="lazy"
+                      decoding="async"
+                      data-i18n-alt="updates.settingsImageAlt"
+                  /></a>
+                </figure>
+              </div>
+            </details>
+            <details id="no-update">
+              <summary>
+                <span data-i18n="faq.updateQuestion">Why is no update showing up?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.updateAnswer">
+                  Check both the update source and channel under Settings → About. The stable
+                  channel does not receive beta releases.
+                </span>
+              </p>
+            </details>
+            <details id="background">
+              <summary>
+                <span data-i18n="faq.backgroundQuestion">
+                  Does Ossia keep running after I close its window?
+                </span>
+              </summary>
+              <p>
+                <span data-i18n="faq.backgroundAnswer">
+                  Yes—Ossia stays running in the system tray by default so your AI agent can keep
+                  working with it. To stop it completely, choose Quit Ossia from the tray menu.
+                </span>
+              </p>
+            </details>
+          </section>
+          <section id="use">
+            <h2><span data-i18n="faq.use">AI Agents</span></h2>
+            <details id="supported-agents">
+              <summary>
+                <span data-i18n="faq.supportedAgentsQuestion"
+                  >Which AI agents work with Ossia?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.supportedAgentsAnswer"
+                  >Ossia can detect and connect to Codex, Claude Code, WorkBuddy, Kimi Code and
+                  other supported apps. For other MCP clients, follow the manual setup guide.</span
+                >
+              </p>
+              <a href="../download/#agent"
+                ><span data-i18n="faq.agentsLink">See supported agents and setup instructions</span>
+                →</a
+              >
+            </details>
+            <details id="without-agent">
+              <summary>
+                <span data-i18n="faq.withoutAgentQuestion">Can I use Ossia without an agent?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.withoutAgentAnswer"
+                  >Yes. You can browse your library, play scores, loop passages, add annotations and
+                  export files. Connect an agent to create or arrange music through
+                  conversation.</span
+                >
+              </p>
+            </details>
+            <details id="connect-agent">
+              <summary>
+                <span data-i18n="faq.connectAgentQuestion"
+                  >How do I connect my agent to Ossia?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.connectAgentAnswer"
+                  >Open Ossia and check that the service is running in the upper right. Go to
+                  Integrations → Agent and connect your app. Start a new chat in that app and try
+                  “/ossia List my scores”.</span
+                >
+              </p>
+            </details>
+            <details id="agent-not-detected">
+              <summary>
+                <span data-i18n="faq.agentDetectionQuestion">
+                  Why isn’t my AI agent detected?
+                </span>
+              </summary>
+              <p>
+                <span data-i18n="faq.agentDetectionAnswer">
+                  Install and launch the agent app at least once, then return to Ossia to connect
+                  it. Start a fresh conversation afterward so the integration loads.
+                </span>
+              </p>
+              <a href="../download/#agent"
+                ><span data-i18n="guide.agentLink">Connect an AI agent</span> →</a
+              >
+            </details>
+            <details id="agent-results">
+              <summary>
+                <span data-i18n="faq.resultsQuestion"
+                  >Why didn’t my agent produce the result I expected?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.resultsAnswer"
+                  >Ossia is optimized for common requests, but an agent may take a longer path or be
+                  unable to complete an untested task. Try a more capable model, or open an issue
+                  describing your use case so we can improve it.</span
+                >
+              </p>
+              <a href="../cases/"><span data-i18n="navigation.cases">Examples</span> →</a>
+            </details>
+          </section>
+          <section id="transcription">
+            <h2><span data-i18n="faq.transcription">Import &amp; Transcription</span></h2>
+            <details id="formats">
+              <summary>
+                <span data-i18n="faq.formatsQuestion">Which score formats can I import?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.formatsAnswer"
+                  >Ask your agent to import a MusicXML or MIDI file. For paper scores, take a photo
+                  or scan the pages into a PDF. If you only have a recording, try audio
+                  transcription with a WAV file.</span
+                >
+              </p>
+            </details>
+            <details id="omr">
+              <summary id="pdf-images">
+                <span data-i18n="faq.importQuestion"
+                  >How do I transcribe sheet music from images and PDFs?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.importAnswer"
+                  >Under Model services → Score transcription, enable a local service, download a
+                  model or configure online recognition. You can set up multiple options. Online
+                  services upload the original file. Without a service, an agent with vision
+                  capabilities may still be able to read the score. Check the result against the
+                  original.</span
+                >
+              </p>
+              <p>
+                <a
+                  href="https://github.com/micooz/ossia/blob/main/packages/ossia-api/deploy/README.md"
+                  data-i18n="omr.selfHostingLink"
+                  >Ossia API self-hosting guide</a
+                >
+              </p>
+              <div class="figures figures-single">
+                <figure>
+                  <a
+                    href="../assets/screenshots/model-score-en.webp"
+                    data-lightbox=""
+                    aria-label="View full image: Score transcription settings"
+                    data-i18n-aria-label="omr.settingsImageLink"
+                    ><img
+                      src="../assets/screenshots/model-score-en.webp"
+                      data-locale-image="omr"
+                      alt="Score transcription settings"
+                      width="2384"
+                      height="1756"
+                      loading="lazy"
+                      decoding="async"
+                      data-i18n-alt="omr.settingsImageAlt"
+                  /></a>
+                </figure>
+              </div>
+            </details>
+            <details id="audio-transcription">
+              <summary id="audio">
+                <span data-i18n="faq.audioQuestion"
+                  >How do I turn an audio recording into sheet music?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.audioAnswer"
+                  >Audio transcription is experimental. Under Model services → Audio transcription,
+                  choose a service suited to your recording. Review its license and terms before
+                  enabling it. Ask your agent to turn a WAV recording into a draft score. If the
+                  service can distinguish instruments, you can keep all recognized parts or extract
+                  individual ones. Check pitches, rhythms and parts against the recording.</span
+                >
+              </p>
+              <p>
+                <code data-i18n="audio.example"
+                  >/ossia Turn audio.wav into a score and flag passages I should check against the
+                  recording.</code
+                >
+              </p>
+              <div class="figures figures-single">
+                <figure>
+                  <a
+                    href="../assets/screenshots/model-audio-en.webp"
+                    data-lightbox=""
+                    aria-label="View full image: Audio transcription settings"
+                    data-i18n-aria-label="audio.settingsImageLink"
+                    ><img
+                      src="../assets/screenshots/model-audio-en.webp"
+                      data-locale-image="audio"
+                      alt="Audio transcription settings"
+                      width="2384"
+                      height="1660"
+                      loading="lazy"
+                      decoding="async"
+                      data-i18n-alt="audio.settingsImageAlt"
+                  /></a>
+                </figure>
+              </div>
+            </details>
+            <details id="midi">
+              <summary>
+                <span data-i18n="faq.midiQuestion"
+                  >How do I turn a MIDI file into sheet music?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.midiAnswer"
+                  >Send the MIDI file to your agent and ask it to import it into Ossia as staff
+                  notation. For a live performance, include the meter and tempo if known. Check
+                  barlines and note lengths before refining the split between hands for piano.</span
+                >
+              </p>
+            </details>
+          </section>
+          <section id="library">
+            <h2><span data-i18n="faq.library">Score Library</span></h2>
+            <details id="storage">
+              <summary>
+                <span data-i18n="faq.storageQuestion">Where are my scores stored?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.storageAnswer"
+                  >The desktop app stores your library, imported originals and version history
+                  locally. Open the data directory from the management window. It defaults to
+                  ~/.ossia on macOS and %USERPROFILE%\.ossia on Windows.</span
+                >
+              </p>
+            </details>
+            <details id="export">
+              <summary>
+                <span data-i18n="faq.exportQuestion">How do I export PDF, MIDI or MusicXML?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.exportAnswer"
+                  >Open the score in the desktop app and choose Export. Use PDF for printing,
+                  MusicXML for editing in another notation app, MIDI for performance data or WAV to
+                  save the sound of playback.</span
+                >
+              </p>
+            </details>
+            <details id="versions">
+              <summary>
+                <span data-i18n="faq.versionsQuestion">How do I restore an earlier version?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.versionsAnswer"
+                  >Save any edits you want to keep first. Restoring ends the current edit and
+                  discards uncommitted drafts. In the score’s version history, select an earlier
+                  version, choose Restore and confirm. Ossia adds the restored score as a new
+                  version.</span
+                >
+              </p>
+            </details>
+            <details id="website-import">
+              <summary>
+                <span data-i18n="faq.websiteImportQuestion"
+                  >How do I add a website score to my library?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.websiteImportAnswer"
+                  >When a score offers Open in Ossia, click it and allow your browser to launch the
+                  desktop app. If it doesn’t open, download the .ossia file from the dialog and open
+                  it with Ossia.</span
+                >
+              </p>
+              <a href="../scores/"><span data-i18n="faq.catalogLink">Browse scores</span> →</a>
+            </details>
+          </section>
+          <section id="practice">
+            <h2><span data-i18n="faq.practice">Playback &amp; Practice</span></h2>
+            <details id="online">
+              <summary>
+                <span data-i18n="faq.onlineQuestion"
+                  >Can I play scores online without installing Ossia?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.onlineAnswer"
+                  >Yes. Choose a piece from Scores on the website and press Play to follow along.
+                  You can also click a note to hear it on its own.</span
+                >
+              </p>
+              <a href="../scores/fur-elise/"
+                ><span data-i18n="faq.playLink">Try Für Elise</span> →</a
+              >
+            </details>
+            <details id="loop">
+              <summary>
+                <span data-i18n="faq.loopQuestion">How do I slow down and loop a passage?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.loopAnswer"
+                  >Drag across the measures you want to practice, enable looping and lower the
+                  playback speed. Turn on the metronome for a steady beat as you practice.</span
+                >
+              </p>
+            </details>
+            <details id="annotations">
+              <summary>
+                <span data-i18n="faq.annotationsQuestion"
+                  >How do I mark fingerings and keep my notes?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.annotationsAnswer"
+                  >Use the drawing tool to write fingerings beside notes. The website saves
+                  annotations in the current browser. Clearing site data removes them. The desktop
+                  app saves annotations with the score in your local library.</span
+                >
+              </p>
+            </details>
+          </section>
+          <section id="privacy">
+            <h2><span data-i18n="faq.privacy">Models &amp; Privacy</span></h2>
+            <details id="offline">
+              <summary>
+                <span data-i18n="faq.offlineQuestion">Can I use Ossia offline?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.offlineAnswer"
+                  >You can open local scores, play, practice and export in the desktop app. Download
+                  and enable a local recognition model before going offline. If you use an agent,
+                  check whether it can also run offline.</span
+                >
+              </p>
+            </details>
+            <details id="uploads">
+              <summary>
+                <span data-i18n="faq.uploadsQuestion">Will my original files be uploaded?</span>
+              </summary>
+              <p>
+                <span data-i18n="faq.uploadsAnswer"
+                  >Local recognition processes files on your device. Online recognition sends the
+                  original image or PDF to the configured service. Your agent app may also upload
+                  chat attachments, so check its data settings before sharing files.</span
+                >
+              </p>
+            </details>
+            <details id="model-choice">
+              <summary>
+                <span data-i18n="faq.modelChoiceQuestion"
+                  >Should I use a local model or an online recognition service?</span
+                >
+              </summary>
+              <p>
+                <span data-i18n="faq.modelChoiceAnswer"
+                  >Go to Model services → Score transcription. Download and enable a local model for
+                  offline processing or to keep originals on your device. If you have a trusted
+                  online service, configure it there. Try one page first and check rhythms, voices
+                  and accidentals.</span
+                >
+              </p>
+            </details>
+          </section>
+        </div>
+      </div>
+    </main>
+    <!-- footer -->
+    <script type="module" src="../assets/site.js"></script>
+    <script type="module" src="./faq.js"></script>
+  </body>
+</html>

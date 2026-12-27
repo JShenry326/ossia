@@ -37,6 +37,7 @@ const pages = [
   'cases/index.html',
   'scores/index.html',
   'download/index.html',
+  'faq/index.html',
   'scores/_viewer/index.html',
 ];
 

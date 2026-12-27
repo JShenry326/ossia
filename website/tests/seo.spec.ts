@@ -75,6 +75,14 @@ test('discover every localized page and read it without scripts', async ({ page,
     if (base === '/') {
       expect(result.data['@type']).toBe('SoftwareApplication');
       expect(result.text).toContain(zh ? '用自然语言' : 'Create scores');
+    } else if (base === '/faq/') {
+      expect(result.data['@type']).toBe('FAQPage');
+      expect(result.data.mainEntity).toHaveLength(24);
+      await expect(page.locator('details')).toHaveCount(24);
+      for (const item of result.data.mainEntity) {
+        await expect(page.getByText(item.name, { exact: true })).toHaveCount(1);
+        await expect(page.getByText(item.acceptedAnswer.text, { exact: true })).toHaveCount(1);
+      }
     } else if (base === '/cases/') {
       await expect(page.locator('.case-group:visible')).toHaveCount(4);
     } else if (base.startsWith('/scores/') && base !== '/scores/') {

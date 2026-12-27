@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-test('navigate the four pages and keep the selected language', async ({ page }) => {
+test('navigate the main pages and keep the selected language', async ({ page }) => {
   await page.goto('/zh/');
   const nav = page.locator('#site-navigation');
-  await expect(nav.locator('a')).toHaveText(['介绍', '案例', '乐谱', '下载']);
+  await expect(nav.locator('a')).toHaveText(['首页', '案例', '乐谱', '下载', '帮助']);
   await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute(
     'href',
     'https://github.com/micooz/ossia',
   );
   await expect(page.locator('.cases,.download')).toHaveCount(0);
-  await expect(nav.locator('[aria-current=page]')).toHaveText('介绍');
+  await expect(nav.locator('[aria-current=page]')).toHaveText('首页');
   await nav.getByText('案例').click();
   await expect(page).toHaveURL(/\/cases\/$/);
   await expect(nav.locator('[aria-current=page]')).toHaveText('案例');
@@ -39,7 +39,7 @@ test('navigate the four pages and keep the selected language', async ({ page }) 
   await page.locator('.guide-link').click();
   await expect(page.locator('#guide')).toBeInViewport();
   await page.locator('.brand').click();
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Overview');
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Home');
 });
 
 test('resolve existing section links on their new pages', async ({ page }) => {
@@ -267,7 +267,7 @@ test('mark the current page in the compact header and mobile menu', async ({ pag
   for (const width of [920, 1360, 375]) {
     await page.setViewportSize({ width, height: 850 });
     const shapes = new Set<string>();
-    for (const path of ['/zh/', '/cases/', '/scores/', '/download/']) {
+    for (const path of ['/zh/', '/cases/', '/scores/', '/faq/', '/download/']) {
       await page.goto(path);
       if (width === 375) await page.locator('.nav-toggle').click();
       const mark = page.locator('#site-navigation [aria-current=page] .nav-mark');
@@ -275,7 +275,7 @@ test('mark the current page in the compact header and mobile menu', async ({ pag
       await expect(page.locator('#site-navigation .nav-mark:visible')).toHaveCount(1);
       shapes.add((await mark.locator('path').getAttribute('d'))!);
     }
-    expect(shapes.size).toBe(4);
+    expect(shapes.size).toBe(5);
     const header = page.locator('.header');
     await expect(header).toHaveCSS('border-bottom-width', '1px');
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);

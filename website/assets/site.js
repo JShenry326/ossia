@@ -69,6 +69,16 @@ function resolveAnchor() {
     ['windows', 'win'],
   ]);
   const id = aliases.get(base) ?? base;
+  if (
+    (page === 'intro' || page === 'download') &&
+    ['updates', 'omr', 'audio-transcription', 'faq'].includes(id)
+  ) {
+    const url = new URL(page === 'intro' ? './faq/' : '../faq/', location.href);
+    url.search = location.search;
+    if (id !== 'faq') url.hash = id;
+    location.replace(url);
+    return;
+  }
   if (page === 'intro') {
     const downloadSections = [
       'download',
@@ -76,10 +86,7 @@ function resolveAnchor() {
       'mac-install',
       'win',
       'agent',
-      'updates',
-      'omr',
-      'audio-transcription',
-      'faq',
+
       'check',
       'xattr',
     ];
@@ -140,10 +147,13 @@ for (const option of options.querySelectorAll('button')) {
   option.addEventListener('click', () => {
     rememberLanguage(option.dataset.language);
     if (option.dataset.language !== document.documentElement.lang) {
-      const prefix = page === 'intro' ? './' : '../';
-      const target = option.dataset.language === 'zh' ? 'zh/' : '../';
-      const path = page === 'intro' ? '' : page + '/';
-      location.assign(prefix + target + path + location.search + location.hash);
+      const home = new URL(document.querySelector('.brand').href);
+      const path = location.pathname.slice(home.pathname.length);
+      const target = new URL(option.dataset.language === 'zh' ? 'zh/' : '../', home);
+      target.pathname += path;
+      target.search = location.search;
+      target.hash = location.hash;
+      location.assign(target);
     }
     toggleLanguage(false);
     languageButton.focus();

@@ -1,0 +1,31 @@
+.faq {
+  padding-top: clamp(2rem, 5vw, 4rem);
+}
+.faq h1 {
+  max-width: none;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+.faq h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.faq .manual-layout {
+  margin-top: 2rem;
+}
+.faq .manual-body section {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.faq details {
+  overflow-wrap: anywhere;
+  scroll-margin-top: 5.5rem;
+}
+.faq details a:not([data-lightbox]) {
+  display: inline-block;
+  margin: 0 1rem 1rem 0;
+  color: var(--amber-ink);
+}
+@media (max-width: 820px) {
+  .faq .manual-nav a.is-active {
+    border-color: var(--amber-ink);
+  }
+}

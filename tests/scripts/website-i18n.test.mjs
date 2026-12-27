@@ -25,6 +25,7 @@ test('every website translation has a binding and both languages', async () => {
   for (const name of [
     'index.html',
     'cases/index.html',
+    'faq/index.html',
     'scores/index.html',
     'download/index.html',
   ]) {

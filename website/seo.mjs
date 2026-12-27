@@ -34,14 +34,24 @@ const pages = {
       '在浏览器中查看和播放钢琴谱、吉他六线谱与简谱，调整速度、循环练习选段或跟随节拍器演奏，无需安装软件。',
     ],
   },
+  '/faq/': {
+    en: [
+      'Ossia Help',
+      'Learn how to install Ossia, connect AI agents, transcribe PDFs and audio, manage scores, practice and choose local or online models.',
+    ],
+    zh: [
+      '使用帮助 | Ossia',
+      '了解如何安装和更新 Ossia、接入 AI Agent、识别 PDF 与音频、管理乐谱和循环练习，以及如何选择模型和保护文件隐私。',
+    ],
+  },
   '/download/': {
     en: [
       'Download Ossia for macOS and Windows | Installation Guide',
-      'Download the free Ossia score editor, follow the installation guide and connect an AI agent. Learn how to set up transcription models.',
+      'Download the free Ossia score editor, follow the installation guide and connect an AI agent. Verify your connection.',
     ],
     zh: [
       '下载 Ossia - macOS 和 Windows 安装与配置指南',
-      '免费下载 Ossia 乐谱制作软件，按指南完成 macOS 或 Windows 安装、接入 AI Agent，并配置乐谱识别和音频转谱模型。',
+      '免费下载 Ossia 乐谱制作软件，按指南完成 macOS 或 Windows 安装、接入 AI Agent 并验证连接。',
     ],
   },
 };
@@ -80,6 +90,34 @@ function head(path, lang, title, description, data) {
     <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data, url, name: data.name ?? title, description, inLanguage: lang }).replaceAll('<', '\\u003c')}</script>`;
 }
 
+function structuredData(path, lang, scores) {
+  const prefix = origin + (lang === 'zh' ? '/zh' : '');
+  if (path === '/')
+    return {
+      '@type': 'SoftwareApplication',
+      name: 'Ossia',
+      '@id': origin + '/#software',
+      operatingSystem: 'macOS, Windows',
+      applicationCategory: 'MultimediaApplication',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      sameAs: ['https://github.com/micooz/ossia'],
+      downloadUrl: prefix + '/download/',
+      isPartOf: { '@type': 'WebSite', name: 'Ossia', url: prefix + '/' },
+    };
+  if (path === '/scores/')
+    return {
+      '@type': 'ItemList',
+      itemListElement: scores.map(({ slug, title }, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: title[lang],
+        url: prefix + '/scores/' + slug + '/',
+      })),
+    };
+  return { '@type': 'WebPage' };
+}
+
 /** Localize the shared HTML before Vite resolves assets for each directory. */
 export function localize(html, filename, lang, scores) {
   const zh = lang === 'zh';
@@ -89,32 +127,20 @@ export function localize(html, filename, lang, scores) {
   );
   if (pages[path]) {
     const [title, description] = pages[path][lang];
-    const prefix = origin + (zh ? '/zh' : '');
-    const data =
-      path === '/'
-        ? {
-            '@type': 'SoftwareApplication',
-            name: 'Ossia',
-            '@id': origin + '/#software',
-            operatingSystem: 'macOS, Windows',
-            applicationCategory: 'MultimediaApplication',
-            isAccessibleForFree: true,
-            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-            sameAs: ['https://github.com/micooz/ossia'],
-            downloadUrl: prefix + '/download/',
-            isPartOf: { '@type': 'WebSite', name: 'Ossia', url: prefix + '/' },
-          }
-        : path === '/scores/'
-          ? {
-              '@type': 'ItemList',
-              itemListElement: scores.map(({ slug, title }, i) => ({
-                '@type': 'ListItem',
-                position: i + 1,
-                name: title[lang],
-                url: prefix + '/scores/' + slug + '/',
-              })),
-            }
-          : { '@type': 'WebPage' };
+    const data = structuredData(path, lang, scores);
+    if (path === '/faq/') {
+      data['@type'] = 'FAQPage';
+      data.mainEntity = Object.keys(messages)
+        .filter((key) => key.startsWith('faq.') && key.endsWith('Question'))
+        .map((key) => ({
+          '@type': 'Question',
+          name: messages[key][lang],
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: messages[key.replace(/Question$/, 'Answer')][lang],
+          },
+        }));
+    }
     html = html.replace('<!-- metadata -->', () => head(path, lang, title, description, data));
   }
   const document = parse(html);
