@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "revision": "af0a0288676d12c8ffa1b3e9d3e539c0b2f431cf309bb390cd45da4e4547f6fb",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "0dba6f8e9a1fca4d9e1ab6a654a4ffe0849909f9ae3a67f286c584ff069719e1",
+    "manifest": {
+      "sourceHash": "820533b0b188db45e6d391019e436d6ffb1764709c385ee46e5296235aa226bc",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "2a9519c61466cf31c45a3da70d0d127ff6f9ff4ea69428ef01ccf8295a7ae327",
+          "bytes": 710904
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "6d558a835c80b9daca8bbe471ce0f3e8dd2d346b4d3a57683652a8c5e67ebae2",
+          "bytes": 745954
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "bach-bwv-846-harmony",
+  "title": {
+    "zh": "C 大调前奏曲 · BWV 846",
+    "en": "Prelude in C major · BWV 846"
+  },
+  "order": 19,
+  "categories": [
+    "piano"
+  ],
+  "subtitle": {
+    "zh": "和声标记版",
+    "en": "With chord symbols"
+  },
+  "author": {
+    "zh": "约翰·塞巴斯蒂安·巴赫",
+    "en": "Johann Sebastian Bach"
+  },
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 5, Prelude in C major, BWV 846",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5",
+    "adaptation": {
+      "zh": "在钢琴谱上方逐小节添加和弦标记。",
+      "en": "Chord symbols are added above the piano staves."
+    }
+  }
+}

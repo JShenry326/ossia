@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "revision": "5252708e9184af9c1f5bf5511f4f766b0cd7be1f1d3ddeb77e0b1065251d6121",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "c76ef4a4c26b3364bd184359577004591bfa1b5dfc6c16997504d8f22ba24344",
+    "manifest": {
+      "sourceHash": "4582447f89b490d2738ddce89e381ac15a3ce480a60f0ade98b4628aac204f7d",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "4caa3e4724d1848a55c472d872b4db9e4c6cd2eeaa01f4653d626c1fa7e7c8ad",
+          "bytes": 881428
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "bbc1cc3ff5865ee6010c438cebbe3fbed813c0a9e27221f690b3fa82c27c48cb",
+          "bytes": 1028728
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "11f958830c5834bd5a44829c99e5e624afacbbdb1e72efff2272fcd704e04c16",
+          "bytes": 974423
+        },
+        {
+          "page": 4,
+          "path": "pages/4.svg",
+          "sha256": "a0397b7ccbee5164c787b2ae02a74ed1cd34171563159af5d0baf072c24779ed",
+          "bytes": 568129
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "bach-bwv-208-duet",
+  "title": {
+    "zh": "羊儿可以安静地吃草",
+    "en": "Sheep May Safely Graze"
+  },
+  "order": 16,
+  "categories": [
+    "piano"
+  ],
+  "subtitle": {
+    "zh": "BWV 208 第九曲 · 钢琴四手连弹",
+    "en": "BWV 208, No. 9 · Piano four hands"
+  },
+  "author": {
+    "zh": "约翰·塞巴斯蒂安·巴赫",
+    "en": "Johann Sebastian Bach"
+  },
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 1794, Breitkopf & Härtel (1881)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1794",
+    "adaptation": {
+      "zh": "将四条声部重新分配给两位钢琴演奏者。",
+      "en": "The four parts are arranged for two players at one piano."
+    }
+  }
+}

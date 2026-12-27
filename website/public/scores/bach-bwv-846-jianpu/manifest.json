@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "revision": "4279890c64baf66dbf3c96d2de0321018db89fd95850d07f455d841229ab55a7",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "f9a02d03908d95f30a3dabe2308765cfdf3b8c127e5f8123e09665bc8e64dbfd",
+    "manifest": {
+      "sourceHash": "ae44b9e172c7d4213d28ed22343c3aac447587aa766131b86e43a4ee8e70bdc6",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "43e657c880e74af349d22ab0d99a1285298dee7b9265d819d50b1887c24fc2b3",
+          "bytes": 461460
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "70ea28e14919f9ad7ea6d582c1547d3125da54fecd39ea042817f18918d96e63",
+          "bytes": 602510
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "bach-bwv-846-jianpu",
+  "title": {
+    "zh": "C 大调前奏曲 · BWV 846",
+    "en": "Prelude in C major · BWV 846"
+  },
+  "order": 14,
+  "categories": [
+    "jianpu"
+  ],
+  "subtitle": {
+    "zh": "双手简谱",
+    "en": "Two-hand numbered notation"
+  },
+  "author": {
+    "zh": "约翰·塞巴斯蒂安·巴赫",
+    "en": "Johann Sebastian Bach"
+  },
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 5, Prelude in C major, BWV 846",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5",
+    "adaptation": {
+      "zh": "保留原有钢琴双手声部，改用简谱排印。",
+      "en": "The two piano parts are typeset in numbered notation."
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "revision": "36e6321401cba8c95ab6cd1a9bf277a007801738002c3ce6a77c9f925eef27d1",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "f55cb8e6fcbd37039ebf2ff62c096d39b8b45d3083f9a8c5c77678295b38603c",
+    "manifest": {
+      "sourceHash": "1ddac59f0cc76f64be059b27282848c6f887bf5acb04ec27eec598aa1eb56c7e",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "ce598a9d56591b1085404cbcbc5a0fc9f86c5bcc3a0bd25dfa3998864735f146",
+          "bytes": 659994
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "light-in-the-window",
+  "title": {
+    "zh": "窗边的灯光",
+    "en": "A Light in the Window"
+  },
+  "order": 18,
+  "categories": [
+    "piano"
+  ],
+  "subtitle": {
+    "zh": "钢琴独奏 · C 小调",
+    "en": "Solo piano in C minor"
+  }
+}

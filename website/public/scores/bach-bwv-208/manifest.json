@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "revision": "c0a2efe6d6fd921e582de7cc352c3c99bd94e69d7b32c1ee3f40b47c50ed125b",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "36bceddba7c7c7868b01df756e13f195207b05ea46bb120742d051b6e43b2b19",
+    "manifest": {
+      "sourceHash": "63bbb1dad5907f5b942519e830991e15271f5021d1b2c39f3b4dd41ddf94ddb9",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "1bcf01ec3e4d1b57af14e5c8ee96443a5db11748eb6d1eecac2919e3cdf8a2ac",
+          "bytes": 846845
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "404eb8b1893664eb810391d70e9e6fd7a6019a58234e7cd58df7c909cf596893",
+          "bytes": 855788
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "0c1ca3922577aab416dae262cd6b5e981e4e157090ef97fd248db90636201960",
+          "bytes": 712287
+        },
+        {
+          "page": 4,
+          "path": "pages/4.svg",
+          "sha256": "70675868856dc355d42b61f4adf7381fa62ad7ad018de681ddf4f04ae38940bf",
+          "bytes": 860790
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "bach-bwv-208",
+  "title": {
+    "zh": "羊儿可以安静地吃草",
+    "en": "Sheep May Safely Graze"
+  },
+  "order": 15,
+  "categories": [
+    "ensemble"
+  ],
+  "subtitle": {
+    "zh": "BWV 208 第九曲 · 总谱",
+    "en": "BWV 208, No. 9 · Full score"
+  },
+  "author": {
+    "zh": "约翰·塞巴斯蒂安·巴赫",
+    "en": "Johann Sebastian Bach"
+  },
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 1794, Breitkopf & Härtel (1881)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1794",
+    "adaptation": {
+      "zh": "整理标题与谱面，保留两支笛子、女高音、通奏低音和德文歌词。",
+      "en": "Retitled and formatted for two flutes, soprano and continuo with the German text."
+    }
+  }
+}
