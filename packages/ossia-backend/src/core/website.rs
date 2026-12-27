@@ -197,7 +197,7 @@ impl Runtime {
         let Request {
             slug,
             revision,
-            snapshot,
+            mut snapshot,
             embedded,
         } = request;
         check_slug(&slug)?;
@@ -207,6 +207,15 @@ impl Runtime {
         if let Some(id) = self.website_existing(&slug)? {
             return Ok(json!({"documentId":id,"existing":true}));
         }
+        // v1 clients reject unknown snapshot keys but allow new playback preferences.
+        // Persist the room with instrument settings, outside practice memory.
+        let reverb = snapshot
+            .get_mut("tempo")
+            .and_then(Value::as_object_mut)
+            .and_then(|tempo| tempo.remove("reverb"))
+            .map(decode)
+            .transpose()?
+            .unwrap_or_else(|| ScoreSettings::default().reverb);
         Self::validate_import_memory(&snapshot)?;
         let (bytes, title, instruments) = if let Some(file) = embedded {
             let bytes = file.ly.into_bytes();
@@ -276,6 +285,7 @@ impl Runtime {
             snapshot,
             settings: ScoreSettings {
                 instruments,
+                reverb,
                 ..ScoreSettings::default()
             },
         };

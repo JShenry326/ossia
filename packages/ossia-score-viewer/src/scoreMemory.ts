@@ -2,6 +2,7 @@ import type {
   Drawing,
   GeometryBounds,
   RenderGeometry,
+  Reverb,
   SelectionAnnotation,
 } from './generated/protocol.ts';
 import type { StoredScoreView } from './hooks/useScoreViewMemory.ts';
@@ -22,7 +23,8 @@ export interface ScoreMemorySnapshot {
   drawing: Drawing;
   view: StoredScoreView;
   loop: StoredLoop | null;
-  tempo: TempoPreferences;
+  /** v1 accepts optional audio preferences here, but rejects new top-level keys. */
+  tempo: TempoPreferences & { reverb?: Reverb | null };
   minimap: boolean;
 }
 

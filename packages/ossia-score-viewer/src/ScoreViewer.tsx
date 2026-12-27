@@ -135,7 +135,7 @@ function Player({
         drawing: controller.drawing,
         annotations: local.annotations,
         view: view.snapshot(),
-        tempo: playback.preferences,
+        tempo: { ...playback.preferences, reverb: reverb.value ?? null },
         minimap: minimap[0],
       };
       const [geometryHash, clock] = await Promise.all([
@@ -157,6 +157,7 @@ function Player({
     local.annotations,
     view,
     playback.preferences,
+    reverb.value,
     minimap,
     loop,
   ]);

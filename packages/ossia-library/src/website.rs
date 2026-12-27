@@ -75,7 +75,7 @@ pub(super) fn record(tx: &Connection, id: DocumentId, website: &WebsiteImport) -
     if inserted == 0 {
         return Err(conflict("website score already imported"));
     }
-    if !website.settings.instruments.is_empty() {
+    if website.settings != ScoreSettings::default() {
         let mut settings = website.settings.clone();
         settings.revision = 1;
         tx.execute(

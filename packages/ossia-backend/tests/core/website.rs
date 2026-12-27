@@ -86,6 +86,11 @@ async fn imports_once_even_when_browser_and_file_arrive_together() {
     let (a, b) = (a.unwrap(), b.unwrap());
     assert_eq!(a["documentId"], b["documentId"]);
     assert_ne!(a["existing"], b["existing"]);
+    let id: DocumentId = decode(a["documentId"].clone()).unwrap();
+    assert_eq!(
+        f.runtime.library.score_settings(id).unwrap().reverb,
+        Some(Reverb::RecitalHall)
+    );
     let result =
         crate::ipc::dispatch(&f.runtime, "website.lookup", json!({"slug":"air-1"})).unwrap();
     assert_eq!(result["documentId"], a["documentId"]);
@@ -159,11 +164,12 @@ async fn verify_reopened_import(offline: bool) {
     ))
     .unwrap();
     assert_eq!(package.as_object_mut().unwrap().remove("v"), Some(json!(1)));
-    let request: Request = if offline {
+    let mut request: Request = if offline {
         offline_package()
     } else {
         decode(package).unwrap()
     };
+    request.snapshot["tempo"]["reverb"] = json!("concertHall");
     let mut publication = manifest();
     publication["slug"] = json!(request.slug);
     publication["revision"] = json!(request.revision);
@@ -219,6 +225,11 @@ async fn verify_reopened_import(offline: bool) {
         .score_memory(id, render.as_str(), &["tempo", "view", "minimap", "loop"])
         .unwrap();
     assert_eq!(state["tempo"]["rate"], 0.75);
+    assert!(state["tempo"].get("reverb").is_none());
+    assert_eq!(
+        reopened.score_settings(id).unwrap().reverb,
+        Some(Reverb::ConcertHall)
+    );
     assert_eq!(state["minimap"], true);
     assert_eq!(state["view"]["zoom"], 120);
     assert_eq!(state["loop"]["active"], false);
@@ -267,4 +278,38 @@ fn development_publications_only_read_bounded_local_score_assets() {
     assert!(read("air-1", "score.ly", 1).is_err());
     assert!(read("air-1", "private.ly", 65536).is_err());
     assert!(read("../scores/air-1", "score.ly", 65536).is_err());
+}
+
+#[tokio::test]
+async fn unknown_reverb_is_rejected_before_fetching_a_score() {
+    let f = Fixture::new(false).await;
+    let mut import = request();
+    import.snapshot = json!({"tempo":{"rate":1,"accents":[0],"reverb":"unknown"}});
+    let err = f
+        .runtime
+        .import_published(import, |_, _, _| panic!("unexpected fetch"))
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::InvalidRequest);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn import_keeps_reverb_off_without_instrument_overrides() {
+    let f = Fixture::new(true).await;
+    let rt = f.runtime.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let mut import = request();
+        import.snapshot = json!({"tempo":{"rate":1,"accents":[0],"reverb":null}});
+        rt.import_published(import, |_, file, _| {
+            Ok(match file {
+                "manifest.json" => manifest().to_string().into_bytes(),
+                "score.ly" => SOURCE.to_vec(),
+                _ => panic!(),
+            })
+        })
+    })
+    .await
+    .unwrap()
+    .unwrap();
+    let id: DocumentId = decode(result["documentId"].clone()).unwrap();
+    assert_eq!(f.runtime.library.score_settings(id).unwrap().reverb, None);
 }

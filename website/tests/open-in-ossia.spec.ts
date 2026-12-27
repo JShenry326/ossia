@@ -98,6 +98,7 @@ test('desktop negotiates and receives practice state once, subsequent opens skip
         ]),
       );
       localStorage.setItem('ossia:minimap:fur-elise', 'true');
+      localStorage.setItem('ossia:reverb:public:fur-elise', 'church');
       localStorage.setItem(
         'ossia:loop:v1:' + key,
         JSON.stringify({ sourceHash, active: false, first: [0, 1, 1], last: [1, 2, 2] }),
@@ -130,7 +131,7 @@ test('desktop negotiates and receives practice state once, subsequent opens skip
       snapshot: {
         sourceHash: manifest.render.manifest.sourceHash,
         geometryHash: expect.stringMatching(/^[a-f0-9]{64}$/),
-        tempo: { rate: 0.75, bpm: 91, visual: true },
+        tempo: { rate: 0.75, bpm: 91, visual: true, reverb: 'church' },
         minimap: true,
         loop: { active: false, first: [0, 1, 1], last: [1, 2, 2] },
         annotations: [{ text: 'test' }],
@@ -188,7 +189,11 @@ test('untrusted listener receives no practice state, manual download embeds a ve
     v: 1,
     slug,
     embedded: { ly, title: { zh: expect.any(String), en: expect.any(String) }, instruments: {} },
-    snapshot: { minimap: false, sourceHash: createHash('sha256').update(ly).digest('hex') },
+    snapshot: {
+      minimap: false,
+      tempo: { reverb: 'recitalHall' },
+      sourceHash: createHash('sha256').update(ly).digest('hex'),
+    },
   });
   expect(methods).toEqual(['GET']);
   await page.evaluate(() => Reflect.deleteProperty(window, 'CompressionStream'));
@@ -389,4 +394,21 @@ test('installation dialog closes, reopens and retries without native dialog meth
   await expect(page.locator('.import-dialog')).toBeHidden();
   await expect(page.locator('.import-dialog + .backdrop')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('v1 playback preferences distinguish an explicit dry mix from an unset room', async ({
+  page,
+}) => {
+  const posts: unknown[] = [];
+  await page.route(endpoint, async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: hello });
+    posts.push(route.request().postDataJSON().snapshot);
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.addInitScript(() => localStorage.setItem('ossia:reverb:public:fur-elise', 'off'));
+  const button = await open(page);
+  await expect(button).toBeEnabled();
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).not.toHaveProperty('reverb');
+  expect(posts[0]).toHaveProperty('tempo.reverb', null);
 });
