@@ -48,7 +48,6 @@ pub fn synthesize(
             instrument,
             velocity: Some(note.velocity),
             unpitched: identity.unpitched(note.pitch)?,
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,

@@ -29,7 +29,6 @@ fn renders_stereo_pcm_wav_with_audible_piano_samples() {
     let timeline = playback(vec![PlaybackNote {
         unpitched: None,
         velocity: None,
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -75,7 +74,6 @@ fn renders_each_melodic_instrument_with_its_own_samples() {
         let timeline = playback(vec![PlaybackNote {
             unpitched: None,
             velocity: None,
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
@@ -124,7 +122,6 @@ fn orchestral_samples_sustain_transposed_notes_and_release_after_note_off() {
         let note = PlaybackNote {
             unpitched: None,
             velocity: Some(velocity),
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
@@ -164,7 +161,6 @@ fn catalog_gain_scales_rendered_samples() {
             &playback(vec![PlaybackNote {
                 unpitched: None,
                 velocity: None,
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -252,7 +248,6 @@ fn honours_cancellation_while_mixing() {
         &playback(vec![PlaybackNote {
             unpitched: None,
             velocity: None,
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
@@ -277,7 +272,6 @@ fn reports_missing_catalog_and_corrupt_sample_paths() {
     let timeline = playback(vec![PlaybackNote {
         unpitched: None,
         velocity: None,
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -306,7 +300,6 @@ fn stroke(pitch: u8, velocity: u8, start_seconds: f64) -> PlaybackNote {
     PlaybackNote {
         unpitched: ossia_types::DrumSound::from_midi(pitch).map(Into::into),
         velocity: Some(velocity),
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -633,7 +626,6 @@ fn managed_render_lists_unavailable_banks_and_keeps_piano_independent() {
     let note = |instrument| PlaybackNote {
         unpitched: None,
         velocity: None,
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -803,27 +795,6 @@ fn calibrated_piano_blends_adjacent_layers_at_the_same_transposed_frame() {
 }
 
 #[test]
-fn inferred_piano_sustain_extends_the_export_and_survives_the_release() {
-    let note = PlaybackNote {
-        instrument: SampleInstrument::Piano,
-        unpitched: None,
-        duration_seconds: 0.1,
-        piano_sustain_seconds: Some(0.5),
-        ..stroke(60, 80, 0.)
-    };
-    let sustained = render_strokes(&audio_root(), vec![note.clone()]);
-    let held = render_strokes(
-        &audio_root(),
-        vec![PlaybackNote {
-            duration_seconds: 0.6,
-            piano_sustain_seconds: None,
-            ..note
-        }],
-    );
-    assert!(sustained == held);
-}
-
-#[test]
 fn piano_balance_scales_both_layers_without_changing_other_instruments() {
     let render = |instrument, piano_balance_gain| {
         let note = PlaybackNote {
@@ -895,8 +866,7 @@ fn held_piano_string_responds_to_an_octave_only_while_open() {
     let support = PlaybackNote {
         instrument: SampleInstrument::Piano,
         unpitched: None,
-        duration_seconds: 0.1,
-        piano_sustain_seconds: Some(0.3),
+        duration_seconds: 0.4,
         ..stroke(57, 70, 0.)
     };
     let attack = PlaybackNote {
@@ -919,10 +889,4 @@ fn held_piano_string_responds_to_an_octave_only_while_open() {
         peak = peak.max(difference);
     }
     assert!(peak > 5);
-    let held = PlaybackNote {
-        duration_seconds: 0.4,
-        piano_sustain_seconds: None,
-        ..support
-    };
-    assert!(render_strokes(&root, vec![held, attack]) == duet);
 }

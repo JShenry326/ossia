@@ -116,9 +116,8 @@ export function scorePerformance(
   if (stage) return { gain: 1, ...stage };
 }
 
-/** Resolve pedal tails and slur overlap against the selected bank. */
+/** Resolve slur overlap against the selected bank. */
 export function soundingDuration(note: PlaybackNote, instrument: SampleInstrument) {
-  if (instrument === 'piano') return note.durationSeconds + (note.pianoSustainSeconds ?? 0);
   return (
     note.durationSeconds +
     (note.expression?.legato && !note.ornamentAnchor ? legatoSeconds[instrument] : 0)

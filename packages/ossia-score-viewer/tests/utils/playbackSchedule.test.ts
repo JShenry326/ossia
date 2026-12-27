@@ -68,24 +68,11 @@ test('a late scheduler skips expired onsets and advances past the final chord', 
   expect(scheduleWindow(score.notes, result.nextIndex, 1, 3).notes).toEqual([]);
 });
 
-test('a seek into inferred sustain resumes only the piano recording', () => {
-  const score = playback([]);
-  score.notes[0]!.pianoSustainSeconds = 0.18;
-  const held = prepareWindow(score, null, 0, 0.9, 0.9);
-  expect(held.attacks.map((a) => a.offset)).toEqual([0.9]);
-  expect(held.firstOnset).toBe(1);
-  const strings = { revision: 1, instruments: { part: 'violin' as const } };
-  expect(prepareWindow(score, strings, 0, 0.9, 0.9).attacks).toEqual([]);
-  expect(prepareWindow(score, null, 0, 0.99, 0.99).attacks).toEqual([]);
-  expect(score.notes[0]!.durationSeconds).toBe(0.8);
-});
-
 test('only free piano playback staggers attacks, preserving pedal lifts and seek offsets', () => {
   const note = {
     ...playback([]).notes[0]!,
     startSeconds: 1,
-    durationSeconds: 0.75,
-    pianoSustainSeconds: 0.25,
+    durationSeconds: 1,
     pianoDelaySeconds: 0.015,
   };
   expect(attackTiming(note, 'piano', false)).toEqual({ start: 1.015, duration: 0.985, offset: 0 });
@@ -96,7 +83,7 @@ test('only free piano playback staggers attacks, preserving pedal lifts and seek
     offset: 0.235,
   });
   expect(attackTiming(note, 'piano', true)).toEqual({ start: 1, duration: 1, offset: 0 });
-  expect(attackTiming(note, 'violin', false)).toEqual({ start: 1, duration: 0.75, offset: 0 });
+  expect(attackTiming(note, 'violin', false)).toEqual({ start: 1, duration: 1, offset: 0 });
 });
 
 test('a tempo change between staggered keys requeues only the pending keys', () => {

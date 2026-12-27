@@ -113,11 +113,8 @@ impl Library {
             &midi,
             render_key(snapshot.document_id(), render),
         )?;
-        // The selected bank determines whether an inferred pedal tail
-        // reaches into the excerpt. Resolve it before dropping earlier notes.
-        if let Some(settings) = settings {
-            apply_instruments(&mut playback.notes, settings);
-        }
+        // Resolve slur overlap before clipping notes at the excerpt boundaries.
+        apply_settings(&mut playback.notes, settings);
         let Some(range) = range else {
             return Ok(playback);
         };
@@ -161,7 +158,6 @@ fn clip_playback(
                     expression.legato = false;
                     expression
                 }),
-                piano_sustain_seconds: None,
                 ..note
             })
         })
@@ -179,10 +175,10 @@ fn clip_playback(
     })
 }
 
-fn apply_instruments(notes: &mut [PlaybackNote], settings: &ScoreSettings) {
+fn apply_settings(notes: &mut [PlaybackNote], settings: Option<&ScoreSettings>) {
     // Part IDs can be reused after edits. Preserve the meaning of each key.
     for note in notes {
-        if let Some(&instrument) = settings.instruments.get(&note.part_id) {
+        if let Some(&instrument) = settings.and_then(|s| s.instruments.get(&note.part_id)) {
             if note.instrument.compatible_with(instrument) {
                 note.instrument = instrument;
             }

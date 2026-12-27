@@ -167,10 +167,6 @@ pianoDelaySeconds?: number,
  */
 pianoBalanceGain?: number,
 /**
- * Extra seconds of inferred damper sustain for piano playback only.
- */
-pianoSustainSeconds?: number,
-/**
  * Present only for piano strokes matched to a LilyPond tremolo.
  */
 tremolo?: PianoTremolo,

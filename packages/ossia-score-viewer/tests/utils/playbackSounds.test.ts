@@ -35,12 +35,6 @@ test('a single pedal-extended attack retains its performed duration', () => {
   expect(auditionAttacks(timeline, [timeline.groups[0]!], null)[0]?.duration).toBe(3);
 });
 
-test('a single-key audition omits the inferred pedal tail', () => {
-  const timeline = playback([]);
-  timeline.notes[0]!.pianoSustainSeconds = 0.18;
-  expect(auditionAttacks(timeline, [timeline.groups[0]!], null)[0]?.duration).toBe(0.8);
-});
-
 test('piano performance follows the selected bank and supports older scores', () => {
   const note = playback([]).notes[0]!;
   expect(scorePerformance(note, 'piano')).toEqual({ gain: 1 });
@@ -68,7 +62,7 @@ test('only earlier open piano strings of the same performer excite a shared part
   const key = { ...note, pitch: 57, durationSeconds: 0.1 };
   const attack = { ...note, pitch: 69, startSeconds: 0.2 };
   expect(scoreMix([key, attack], null).size).toBe(0);
-  const sustained = { ...key, pianoSustainSeconds: 0.3 };
+  const sustained = { ...key, durationSeconds: 0.4 };
   const mix = scoreMix([sustained, attack], null);
   expect(scorePerformance(attack, 'piano', mix.get(attack), 2)).toEqual({
     gain: 1,
@@ -79,9 +73,6 @@ test('only earlier open piano strings of the same performer excite a shared part
     string: { hz: 440, time: 0.32 },
   });
   expect(mix.get(attack)).toEqual({ string: { hz: 440, time: 0.2 } });
-  expect(scoreMix([{ ...key, durationSeconds: 0.4 }, attack], null).get(attack)).toEqual(
-    mix.get(attack),
-  );
   expect(scoreMix([{ ...sustained, startSeconds: 0.2 }, attack], null).size).toBe(0);
   expect(
     scoreMix([{ ...sustained, partId: 'other' }, attack], null).get(attack)?.string,

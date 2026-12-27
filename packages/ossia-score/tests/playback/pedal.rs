@@ -20,7 +20,6 @@ fn note(pitch: u8, channel: u8, start: f64, duration: f64) -> Attack {
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
-            piano_sustain_seconds: None,
             unpitched: None,
             velocity: None,
             pitch,

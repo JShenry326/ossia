@@ -13,7 +13,6 @@ fn play(upper: &[&[u8]], lower: &[&[u8]]) -> [Vec<Option<f64>>; 2] {
                 notes.push((
                     PlaybackNote {
                         pitch,
-                        piano_sustain_seconds: None,
                         expression: None,
                         piano_delay_seconds: None,
                         piano_balance_gain: None,

@@ -15,7 +15,6 @@ fn clips_playback_to_overlapping_measure_range() {
             PlaybackNote {
                 unpitched: None,
                 velocity: None,
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -30,7 +29,6 @@ fn clips_playback_to_overlapping_measure_range() {
             PlaybackNote {
                 unpitched: None,
                 velocity: None,
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -45,7 +43,6 @@ fn clips_playback_to_overlapping_measure_range() {
             PlaybackNote {
                 unpitched: None,
                 velocity: None,
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -60,7 +57,6 @@ fn clips_playback_to_overlapping_measure_range() {
             PlaybackNote {
                 unpitched: None,
                 velocity: None,
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -129,7 +125,6 @@ fn excerpt_distinguishes_earlier_hits_and_preserves_compatible_settings() {
             .map(|start_seconds| PlaybackNote {
                 unpitched: DrumSound::from_midi(38).map(Into::into),
                 velocity: Some(98),
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -183,63 +178,8 @@ fn excerpt_distinguishes_earlier_hits_and_preserves_compatible_settings() {
             ..clipped.notes[0].clone()
         });
     }
-    super::apply_instruments(&mut clipped.notes, &settings);
+    super::apply_settings(&mut clipped.notes, Some(&settings));
     assert_eq!(clipped.notes[0].instrument, SampleInstrument::Drums);
     assert_eq!(clipped.notes[3].instrument, SampleInstrument::Piano);
     assert_eq!(clipped.notes[4].instrument, SampleInstrument::Violin);
-}
-
-#[test]
-fn excerpt_clips_inferred_pedal_after_resolving_the_instrument() {
-    let hash = ContentHash::of(b"pedal");
-    let mut playback = ScorePlayback {
-        columns: None,
-        beats: None,
-        render_key: hash.clone(),
-        source_hash: hash,
-        duration_seconds: 3.0,
-        parts: vec![],
-        notes: vec![PlaybackNote {
-            piano_sustain_seconds: Some(0.45),
-            unpitched: None,
-            velocity: Some(69),
-            expression: None,
-            piano_delay_seconds: None,
-            piano_balance_gain: None,
-            tremolo: None,
-            ornament_anchor: None,
-            part_id: "keys".into(),
-            instrument: SampleInstrument::Piano,
-            pitch: 48,
-            start_seconds: 0.5,
-            duration_seconds: 0.4,
-        }],
-        groups: vec![],
-        systems: vec![PlaybackSystemSpan {
-            repeat_passes: None,
-            page: 1,
-            system_index: 0,
-            measure_start: 1,
-            measure_end: 3,
-            start_seconds: 0.0,
-            end_seconds: 3.0,
-            x0: 0.0,
-            x1: 1.0,
-            y0: 0.0,
-            y1: 1.0,
-        }],
-    };
-    let piano = clip_playback(playback.clone(), 1.0..1.25, 2).unwrap();
-    assert_eq!(piano.notes.len(), 1);
-    assert_eq!(piano.notes[0].start_seconds, -0.5);
-    assert_eq!(piano.notes[0].sounding_duration_seconds(), 0.25);
-    let settings = ScoreSettings {
-        instruments: [("keys".into(), SampleInstrument::Violin)].into(),
-        ..ScoreSettings::default()
-    };
-    super::apply_instruments(&mut playback.notes, &settings);
-    assert!(clip_playback(playback, 1.0..1.25, 2)
-        .unwrap()
-        .notes
-        .is_empty());
 }

@@ -720,10 +720,6 @@ pub struct PlaybackNote {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub piano_balance_gain: Option<f64>,
-    /// Extra seconds of inferred damper sustain for piano playback only.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub piano_sustain_seconds: Option<f64>,
     /// Present only for piano strokes matched to a LilyPond tremolo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -748,11 +744,9 @@ pub struct PlaybackNote {
 }
 
 impl PlaybackNote {
-    /// Resolve inferred sustain after the user selects the sample bank.
+    /// Include slur overlap for the selected sample bank.
     pub fn sounding_duration_seconds(&self) -> f64 {
-        if self.instrument == SampleInstrument::Piano {
-            self.duration_seconds + self.piano_sustain_seconds.unwrap_or_default()
-        } else if self.ornament_anchor.is_none() && self.expression.is_some_and(|e| e.legato) {
+        if self.ornament_anchor.is_none() && self.expression.is_some_and(|e| e.legato) {
             self.duration_seconds + self.instrument.legato_seconds()
         } else {
             self.duration_seconds

@@ -2,7 +2,6 @@ use crate::{MidiFile, ScoreIndex, ScoreLayout, SelectionGeometry};
 use ossia_types::{AppError, ContentHash, ErrorCode, MeasureRange, PlaybackNote, ScorePlayback};
 use std::ops::Range;
 
-mod auto_pedal;
 mod balance;
 mod clock;
 mod columns;
@@ -275,7 +274,6 @@ fn build_timeline(
                     expression: None,
                     piano_delay_seconds: None,
                     piano_balance_gain: None,
-                    piano_sustain_seconds: None,
                     unpitched: note.unpitched(),
                     velocity: Some(note.velocity),
                     pitch: note.note,
@@ -506,6 +504,5 @@ fn build_timeline(
             irregular,
         );
     }
-    auto_pedal::apply(index, layout, pages, midi, &mut playback);
     Ok(playback)
 }
