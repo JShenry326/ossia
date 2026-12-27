@@ -337,6 +337,30 @@ test('align text and score columns across full-width cases', async ({ page }) =>
   }
 });
 
+test('return to the same case group and scroll position from a conversation', async ({ page }) => {
+  for (const [width, prefix] of [
+    [390, '/zh'],
+    [1280, ''],
+  ] as const) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(prefix + '/cases/');
+    await page.locator('#tab-cases-arrange').click();
+    const link = page.getByRole('tabpanel').locator('.case-guide').last();
+    for (const browserBack of [false, true]) {
+      await link.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const top = await page.evaluate(() => scrollY);
+      expect(top).toBeGreaterThan(100);
+      await link.click();
+      await expect(page.locator('.guide-back')).toBeVisible();
+      if (browserBack) await page.goBack();
+      else await page.locator('.guide-back').click();
+      await expect(page).toHaveURL(prefix + '/cases/#cases-arrange');
+      await expect(page.locator('#cases-arrange')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+    }
+  }
+});
+
 test('switch groups from the last case and start at the first example', async ({ page }) => {
   for (const width of [1360, 390]) {
     await page.setViewportSize({ width, height: 844 });

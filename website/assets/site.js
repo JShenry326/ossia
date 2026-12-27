@@ -58,8 +58,24 @@ for (const [index, tab] of caseTabs.entries()) {
   });
 }
 
+const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+if (caseTabs.length) {
+  for (const link of document.querySelectorAll('.case-guide')) {
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      history.replaceState({ ...history.state, caseScroll: window.scrollY }, '');
+    });
+  }
+  window.addEventListener('pageshow', (event) => {
+    const top = history.state?.caseScroll;
+    if (top == null || (!event.persisted && !returning)) return;
+    // Cancel any smooth scroll started by the category fragment on traversal.
+    requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }));
+  });
+}
+
 // Preserve links to sections of the original single-page site.
-function resolveAnchor() {
+function resolveAnchor({ restoring = false } = {}) {
   if (!location.hash || document.documentElement.hasAttribute('data-redirecting')) return;
   const raw = location.hash.slice(1);
   const base = raw.replace(/-(en|zh)$/, '');
@@ -103,6 +119,8 @@ function resolveAnchor() {
   }
   if (caseTabs.length && activateCaseTab(id)) {
     if (id !== raw) history.replaceState(null, '', '#' + id);
+    // History traversal restores the viewport after the matching panel is visible.
+    if (restoring) return;
     const casesSection = document.getElementById('cases');
     if (casesSection) requestAnimationFrame(() => casesSection.scrollIntoView());
     return;
@@ -113,8 +131,8 @@ function resolveAnchor() {
     requestAnimationFrame(() => target.scrollIntoView());
   }
 }
-resolveAnchor();
-window.addEventListener('hashchange', resolveAnchor);
+resolveAnchor({ restoring: returning });
+window.addEventListener('hashchange', () => resolveAnchor());
 
 function disclosure(button, panel) {
   function setOpen(open) {
