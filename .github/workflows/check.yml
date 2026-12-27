@@ -449,7 +449,10 @@ jobs:
           key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:ui
-      - run: cargo test --workspace --lib --bins --tests -- --test-threads=1
+      - name: Test Windows workspace
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER: python -S ${{ github.workspace }}/scripts/ci/run-windows-test.py
+        run: cargo test --workspace --lib --bins --tests
       - name: Save check cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
         uses: actions/cache/save@v6.1.0
