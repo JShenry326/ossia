@@ -1,3 +1,20 @@
+/* Match the canvas until the first drawing is ready. Keep errors immediate. */
+.viewer-message:has([role='status']) {
+  background: var(--score-bed);
+}
+.viewer-message:has([role='status']):not(:focus-within) > * {
+  animation: reveal-loading 0s 200ms backwards;
+}
+@keyframes reveal-loading {
+  from {
+    opacity: 0;
+  }
+}
+.page-host:not(:has(.score-drawing > svg, .score-page-error)) {
+  background: transparent;
+  box-shadow: none;
+}
+
 .examples-back {
   display: inline-grid;
   place-items: center;

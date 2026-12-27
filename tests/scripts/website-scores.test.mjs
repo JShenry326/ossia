@@ -16,7 +16,7 @@ function elements(node, tag) {
 test('the home page links to a catalog of self-contained scores', async () => {
   const { output } = await build({ root: 'website', logLevel: 'silent', build: { write: false } });
   const files = new Map(output.map((file) => [file.fileName, file]));
-  const html = (path) => parse(String(files.get(path).source));
+  const html = (path) => parse(String(files.get(path).source), { scriptingEnabled: false });
   const site = new URL('https://example.org/subdirectory/');
   const links = elements(html('index.html'), 'a');
   assert.ok(links.some((link) => link['data-nav'] === 'scores' && link.href === './scores/'));

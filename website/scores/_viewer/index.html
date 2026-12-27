@@ -10,7 +10,19 @@
       body {
         margin: 0;
       }
+      #root {
+        height: 100vh;
+        height: 100dvh;
+        background: var(--score-bed, #e7e8ee);
+      }
+      @media (prefers-color-scheme: dark) {
+        #root {
+          background: var(--score-bed, #151519);
+        }
+      }
       .score-summary {
+        background: white;
+        color: #25252a;
         box-sizing: border-box;
         height: 100%;
         overflow: auto;
@@ -32,15 +44,13 @@
         background: white;
         width: 100%;
       }
-      #root {
-        height: 100vh;
-        height: 100dvh;
-      }
     </style>
   </head>
   <body>
     <!-- score-list -->
-    <div id="root"><!-- score-summary --></div>
+    <div id="root">
+      <noscript><!-- score-summary --></noscript>
+    </div>
     <script type="module" src="../viewer.tsx"></script>
   </body>
 </html>

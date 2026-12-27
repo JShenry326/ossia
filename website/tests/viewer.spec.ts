@@ -373,6 +373,34 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
   await expect(page.locator('.score-controls')).toBeHidden();
 });
 
+test('skip the static summary and blank paper while the viewer starts', async ({ page }) => {
+  let startViewer!: () => void;
+  let showPage!: () => void;
+  const scripts = new Promise<void>((resolve) => {
+    startViewer = resolve;
+  });
+  const drawing = new Promise<void>((resolve) => {
+    showPage = resolve;
+  });
+  await page.route('**/*.js', async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  await page.route('**/pages/1.svg*', async (route) => {
+    await drawing;
+    await route.continue();
+  });
+  await page.goto(score, { waitUntil: 'commit' });
+  await expect(page.locator('#root noscript')).toHaveCount(1);
+  await expect(page.locator('.score-summary')).toHaveCount(0);
+  startViewer();
+  const sheet = page.locator('.page-host').first();
+  await expect(sheet).toHaveCSS('box-shadow', 'none');
+  showPage();
+  await expect(sheet.locator('.score-drawing > svg')).toBeVisible();
+  await expect(sheet).not.toHaveCSS('box-shadow', 'none');
+});
+
 test('load failures are local and can be retried', async ({ page }) => {
   await page.route('**/manifest.json', (route) => route.fulfill({ status: 404 }), { times: 1 });
   await page.goto(score);
