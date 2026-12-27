@@ -82,7 +82,7 @@ export function replayContent(example, lang) {
     if (block.tool) {
       return `<details class="activity ${block.local ? 'local' : 'ossia'}">
         <summary><span>${local(block.label)}</span><code>${escapeHtml(block.tool)}</code></summary>
-        <p>${local(block.detail)}${!block.local ? ` <small>${t('工具调用示意', 'Illustrative tool call')}</small>` : ''}</p>
+        <p>${local(block.detail)}</p>
       </details>`;
     }
     if (block.gallery)

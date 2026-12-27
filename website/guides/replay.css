@@ -288,11 +288,6 @@
   }
 }
 
-.activity small {
-  display: block;
-  color: #646b73;
-  margin-top: 0.35rem;
-}
 .artifact .preview {
   width: 100%;
   padding: 2% 0;
