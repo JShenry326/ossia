@@ -50,7 +50,7 @@ test('resolve existing section links on their new pages', async ({ page }) => {
     ['#windows-zh', '/download/#win'],
   ] as const) {
     await page.goto('/' + legacy, { waitUntil: 'commit' });
-    await page.waitForURL((url) => url.pathname + url.hash === path, { timeout: 5000 });
+    await page.waitForURL((url) => url.pathname + url.hash === '/zh' + path, { timeout: 5000 });
     if (path.includes('#')) await expect(page.locator('#' + path.split('#')[1])).toBeInViewport();
   }
 });
@@ -267,7 +267,7 @@ test('mark the current page in the compact header and mobile menu', async ({ pag
   for (const width of [920, 1360, 375]) {
     await page.setViewportSize({ width, height: 850 });
     const shapes = new Set<string>();
-    for (const path of ['/', '/cases/', '/scores/', '/download/']) {
+    for (const path of ['/zh/', '/cases/', '/scores/', '/download/']) {
       await page.goto(path);
       if (width === 375) await page.locator('.nav-toggle').click();
       const mark = page.locator('#site-navigation [aria-current=page] .nav-mark');
@@ -348,7 +348,7 @@ test('offer the score collection and end both landing pages with a download link
   await expect(actions).toHaveText(['下载 Ossia', '在线乐谱']);
   await actions.last().click();
   await expect(page).toHaveURL(/\/scores\/$/);
-  for (const path of ['/', '/cases/']) {
+  for (const path of ['/zh/', '/cases/']) {
     await page.goto(path);
     const download = page.locator('main > :last-child a[href$="download/"]');
     await expect(download).toHaveCount(1);

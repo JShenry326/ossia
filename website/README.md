@@ -26,8 +26,11 @@ agent prompt in `partials/setup.html`.
 ## Languages and indexing
 
 Each page has an English URL and a Simplified Chinese URL under `/zh/`.
-The URL determines the language even when the browser has a different
-locale. Switching language preserves query parameters and fragments.
+Only direct and external visits to `/` select a language automatically.
+The homepage uses a saved manual choice from the site or viewer, then
+the browser's first language. Chinese visitors go to `/zh/` before
+analytics starts. Internal links and all other paths keep their language.
+Switching language preserves query parameters and fragments.
 Use the `/zh/` addresses when sharing Chinese links.
 
 `seo.mjs` renders translations, social metadata, canonical and alternate

@@ -1,4 +1,5 @@
 import { track } from './analytics.js';
+import { rememberLanguage } from './language.ts';
 import { setupLightbox } from './lightbox.js';
 const language = document.querySelector('.language');
 const languageButton = language.querySelector('.language-trigger');
@@ -59,7 +60,7 @@ for (const [index, tab] of caseTabs.entries()) {
 
 // Preserve links to sections of the original single-page site.
 function resolveAnchor() {
-  if (!location.hash) return;
+  if (!location.hash || document.documentElement.hasAttribute('data-redirecting')) return;
   const raw = location.hash.slice(1);
   const base = raw.replace(/-(en|zh)$/, '');
   const aliases = new Map([
@@ -137,6 +138,7 @@ mobile.addEventListener('change', () => toggleNavigation(false));
 const toggleLanguage = disclosure(languageButton, options);
 for (const option of options.querySelectorAll('button')) {
   option.addEventListener('click', () => {
+    rememberLanguage(option.dataset.language);
     if (option.dataset.language !== document.documentElement.lang) {
       const prefix = page === 'intro' ? './' : '../';
       const target = option.dataset.language === 'zh' ? 'zh/' : '../';

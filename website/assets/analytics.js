@@ -1,5 +1,7 @@
 const measurementId = 'G-60YL68W26M';
-const published = ['ossia.apporz.com', 'micooz.github.io'].includes(location.hostname);
+const published =
+  !document.documentElement.hasAttribute('data-redirecting') &&
+  ['ossia.apporz.com', 'micooz.github.io'].includes(location.hostname);
 
 function gtag() {
   window.dataLayer.push(arguments);

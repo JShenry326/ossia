@@ -10,6 +10,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { rememberLanguage } from '../assets/language.ts';
 import icon from '../assets/ossia-icon.svg';
 import { OpenInOssia } from './OpenInOssia.tsx';
 
@@ -57,6 +58,7 @@ function WebsiteViewer() {
       }
       onLanguageChange={(next) => {
         if (next === locale) return;
+        rememberLanguage(next === 'zh-CN' ? 'zh' : 'en');
         const url = new URL(location.href);
         url.pathname = zh
           ? url.pathname.replace('/zh/scores/', '/scores/')

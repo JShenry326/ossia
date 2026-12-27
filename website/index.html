@@ -2,6 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Run before styles and analytics. Internal links already specify a language.
+      if (location.pathname === '/' && !document.referrer.startsWith(location.origin + '/')) {
+        let language;
+        try {
+          language = localStorage.getItem('ossia-site-language');
+        } catch {
+          // A browser can disable storage.
+        }
+        const preferred = navigator.languages?.[0] || navigator.language;
+        if (language === 'zh' || (language !== 'en' && /^zh(?:-|$)/i.test(preferred))) {
+          document.documentElement.dataset.redirecting = '';
+          location.replace('/zh/' + location.search + location.hash);
+        }
+      }
+    </script>
     <meta property="og:image" content="./assets/cover-en.png" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <!-- metadata -->
