@@ -67,5 +67,10 @@
       "zh": "将四条声部重新分配给两位钢琴演奏者。",
       "en": "The four parts are arranged for two players at one piano."
     }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "4582447f89b490d2738ddce89e381ac15a3ce480a60f0ade98b4628aac204f7d",
+    "instruments": {}
   }
 }

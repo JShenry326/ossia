@@ -36,5 +36,10 @@
   "subtitle": {
     "zh": "钢琴独奏 · C 小调",
     "en": "Solo piano in C minor"
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "1ddac59f0cc76f64be059b27282848c6f887bf5acb04ec27eec598aa1eb56c7e",
+    "instruments": {}
   }
 }

@@ -55,5 +55,10 @@
       "zh": "在钢琴谱上方逐小节添加和弦标记。",
       "en": "Chord symbols are added above the piano staves."
     }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "820533b0b188db45e6d391019e436d6ffb1764709c385ee46e5296235aa226bc",
+    "instruments": {}
   }
 }

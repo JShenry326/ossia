@@ -67,5 +67,10 @@
       "zh": "整理标题与谱面，保留两支笛子、女高音、通奏低音和德文歌词。",
       "en": "Retitled and formatted for two flutes, soprano and continuo with the German text."
     }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "63bbb1dad5907f5b942519e830991e15271f5021d1b2c39f3b4dd41ddf94ddb9",
+    "instruments": {}
   }
 }

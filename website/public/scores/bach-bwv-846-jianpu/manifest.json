@@ -55,5 +55,10 @@
       "zh": "保留原有钢琴双手声部，改用简谱排印。",
       "en": "The two piano parts are typeset in numbered notation."
     }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "ae44b9e172c7d4213d28ed22343c3aac447587aa766131b86e43a4ee8e70bdc6",
+    "instruments": {}
   }
 }
