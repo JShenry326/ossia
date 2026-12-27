@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { audioFiles, readScores, scoreCategories } from '../../scripts/website/scores.mjs';
 import { discoveryFiles, escapeHtml, localize, singlePage } from '../seo.mjs';
+import { scorePreview } from './preview.mjs';
 
 const template = 'scores/_viewer/index.html';
 
@@ -33,7 +34,7 @@ function scoreCard({ slug, categories = [], title, subtitle, source, author, rev
   });
   return `<a class="score" data-categories="${categories.join(' ')}" href="./${slug}/" target="_blank" rel="noopener">
     <div class="preview">
-      <img loading="lazy" src="/scores/${slug}/pages/1.svg?v=${encodeURIComponent(revision)}" alt="" />
+      <img loading="lazy" src="/scores/${slug}/preview.svg?v=${encodeURIComponent(revision)}" alt="" />
     </div>
     <div class="score-body">
       <div class="score-meta">
@@ -56,14 +57,23 @@ export function scorePages() {
     const modified = serving ? statSync(root, { bigint: true }).mtimeNs : undefined;
     if (!snapshot || snapshot.modified !== modified) {
       const scores = readScores(root);
-      const audio = audioFiles(scores);
+      const assets = audioFiles(scores);
+      for (const { slug } of scores) {
+        const page = readFileSync(join(root, slug, 'pages/1.svg'), 'utf8');
+        assets.set('scores/' + slug + '/preview.svg', scorePreview(page));
+      }
       const routes = new Map(scores.map((score) => [`/scores/${score.slug}/`, score]));
-      snapshot = { scores, audio, routes, modified };
+      snapshot = { scores, assets, routes, modified };
     }
     return snapshot;
   }
 
-  const types = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
+  const types = {
+    '.svg': 'image/svg+xml',
+    '.ogg': 'audio/ogg',
+    '.mp3': 'audio/mpeg',
+    '.json': 'application/json',
+  };
   const viewer = fileURLToPath(new URL('./_viewer/index.html', import.meta.url));
   return {
     name: 'ossia-score-pages',
@@ -108,14 +118,14 @@ export function scorePages() {
         const path = zh ? url.slice(3) : url;
         if (!path.startsWith('/scores/') && !path.startsWith('/audio/')) return next();
         try {
-          const { routes, audio } = collection();
+          const { routes, assets } = collection();
           // Match a static host's directory redirects before resolving relative assets.
           if (routes.has(path + '/')) {
             response.writeHead(308, { Location: url + '/' + request.url.slice(url.length) });
             response.end();
             return;
           }
-          const file = audio.get(path.slice(1));
+          const file = assets.get(path.slice(1));
           if (file) {
             response.setHeader('Content-Type', types[extname(path)] ?? 'text/plain');
             response.end(file);
@@ -135,8 +145,8 @@ export function scorePages() {
       });
     },
     generateBundle(_, bundle) {
-      const { routes, audio, scores } = collection();
-      for (const [fileName, source] of audio) {
+      const { routes, assets, scores } = collection();
+      for (const [fileName, source] of assets) {
         this.emitFile({ type: 'asset', fileName, source });
       }
       for (const [fileName, source] of Object.entries(discoveryFiles(scores))) {

@@ -31,8 +31,13 @@ test('the home page links to a catalog of self-contained scores', async () => {
   for (const [i, card] of cards.entries()) {
     const page = new URL(card.href, new URL('scores/', site));
     const preview = new URL(previews[i].src, new URL('scores/', site));
-    assert.equal(preview.pathname, page.pathname + 'pages/1.svg');
+    assert.equal(preview.pathname, page.pathname + 'preview.svg');
     const directory = page.pathname.slice(site.pathname.length);
+    const thumbnail = files.get(directory + 'preview.svg').source;
+    assert.doesNotMatch(thumbnail, /data-ossia-/);
+    assert.ok(
+      thumbnail.length < (await readFile('website/public/' + directory + 'pages/1.svg')).length,
+    );
     const entry = html(directory + 'index.html');
     const manifest = JSON.parse(
       await readFile('website/public/' + directory + 'manifest.json', 'utf8'),

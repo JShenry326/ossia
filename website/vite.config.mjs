@@ -115,7 +115,7 @@ function websiteHtml() {
             const { score } = guides['/cases/' + slug + '/'];
             return type === 'viewport'
               ? openingViewport(score)
-              : '/scores/' + score + '/pages/1.svg';
+              : '/scores/' + score + '/preview.svg';
           });
         } else if (page === 'cases') {
           const path = '/' + file.slice(0, -'index.html'.length);
@@ -158,6 +158,13 @@ function websiteHtml() {
         }
       }
       function visit(node, filename) {
+        // Vite does not rebase generated files outside the public directory.
+        if (node.tagName === 'img') {
+          const src = node.attrs.find((attr) => attr.name === 'src');
+          if (src?.value.startsWith('/scores/') && src.value.includes('/preview.svg')) {
+            src.value = '../'.repeat(filename.split('/').length - 1) + src.value.slice(1);
+          }
+        }
         // Social previews need the public URL of the final hashed image.
         if (node.tagName === 'meta' && node.attrs.some((attr) => attr.value === 'og:image')) {
           const image = node.attrs.find((attr) => attr.name === 'content');

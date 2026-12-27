@@ -105,7 +105,7 @@ test('read localized cases on a narrow phone and reach the corresponding score',
         const src = await preview
           .locator('img')
           .evaluate((el) => new URL((el as HTMLImageElement).src).pathname);
-        expect(src).toBe(href.slice(prefix.length) + 'pages/1.svg');
+        expect(src).toBe(href.slice(prefix.length) + 'preview.svg');
         const activity = page.locator('.activity').first();
         await activity.locator('summary').click();
         await expect(activity.locator('p')).toBeVisible();

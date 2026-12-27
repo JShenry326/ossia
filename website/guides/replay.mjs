@@ -65,7 +65,7 @@ export function replayContent(example, lang) {
     return `<a class="listen" href="../../scores/${example.score}/" target="_blank" rel="noopener">${t('体验完整乐谱', 'Explore the full score')}</a>`;
   }
   function resultPreview() {
-    const src = `/scores/${example.score}/pages/1.svg`;
+    const src = `/scores/${example.score}/preview.svg`;
     return `<div class="artifact">
       <figure class="preview">
         <img class="score-excerpt" style="${openingViewport(example.score)}" loading="lazy" src="${src}" alt="${escapeHtml(example[lang].title)} · ${t('乐谱开头', 'Opening system')}">
