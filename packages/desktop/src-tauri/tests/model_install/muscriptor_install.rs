@@ -276,6 +276,8 @@ async fn different_models_download_at_the_same_time() {
         while streams.len() < 2 && std::time::Instant::now() < deadline {
             match listener.accept() {
                 Ok((mut stream, _)) => {
+                    // Windows inherits the listener's nonblocking mode on accept.
+                    stream.set_nonblocking(false).unwrap();
                     stream
                         .set_read_timeout(Some(Duration::from_secs(2)))
                         .unwrap();
