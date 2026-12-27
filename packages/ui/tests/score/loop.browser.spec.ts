@@ -629,7 +629,7 @@ test('a manual loop uses each printed bar once across repeated visits', async ({
     .toMatchObject({ first: [0, 1, 1], last: [1, 2, 2] });
 });
 
-test('remote loop off stops audio repetition', async ({ context }) => {
+test('remote loop changes apply only on reopening the score', async ({ context }) => {
   const { runtime, page } = await pageWithPlayback(context, score());
   const button = page.locator('.score-loop-toggle');
   await button.click();
@@ -643,10 +643,16 @@ test('remote loop off stops audio repetition', async ({ context }) => {
   const loop = memory.loop;
   if (!loop || typeof loop !== 'object') throw new Error('Expected a saved loop');
   memory.loop = { ...loop, active: false };
+  const refreshed = page.waitForResponse('**/memory/' + hash);
   runtime.emit('score-memory-changed', firstId, { clientId: 'other' });
+  await refreshed;
+  await page.waitForTimeout(100);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(button).toBeEnabled();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
-  await page.keyboard.press('Space');
   const play = page.locator('.score-playback-toggle');
+  await play.click();
   await expect(play).toHaveAttribute('aria-pressed', 'true');
   await expect(play).toHaveAttribute('aria-pressed', 'false', { timeout: 4000 });
 });

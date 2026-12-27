@@ -26,6 +26,14 @@ async fn memory_patches_are_scoped_and_migration_cannot_resurrect_clears() {
         .read_score_memory(id, &key, "version=other")
         .is_err());
     assert_eq!(initial, f.runtime.read_score_memory(id, &key, "").unwrap());
+    let practice = json!({
+        "view": {"x": 0.5, "y": -2.3},
+        "tempo": {"rate": 0.75, "bpm": null, "accents": [0]}
+    });
+    write(practice.clone(), false).unwrap();
+    let saved = f.runtime.read_score_memory(id, &key, "").unwrap();
+    assert_eq!(saved["view"], practice["view"]);
+    assert_eq!(saved["tempo"], practice["tempo"]);
 }
 
 #[tokio::test]

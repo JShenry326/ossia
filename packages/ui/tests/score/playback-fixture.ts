@@ -14,8 +14,10 @@ export const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140
 export async function pageWithPlayback(
   context: Parameters<typeof mockScoreRuntime>[0],
   timeline: ScorePlayback,
+  memories?: Map<string, Record<string, unknown>>,
 ) {
   const runtime = await mockScoreRuntime(context, {
+    memories,
     elements: [note('first', 30, 60), note('second', 60, 67)],
     playback: timeline,
     svg,

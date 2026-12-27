@@ -211,7 +211,8 @@ export function ScoreView({
     layout,
     pageHosts,
     ready,
-    viewKey,
+    // A device without a saved zoom needs the fitted page size to restore its position.
+    viewKey: savedZoom === null ? undefined : viewKey,
     initialPan,
     panEnabled: !annotate,
     twoFingerPanOnly: !!drawingMode && stylusOnly,

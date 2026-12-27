@@ -149,7 +149,7 @@ for (const { width, height, pageCount, mobile } of [
   });
 }
 
-test('migration seeds missing library fields and respects another browser’s preferences', async ({
+test('migration keeps display settings local and respects existing library tempo', async ({
   context,
   page,
 }) => {
@@ -162,11 +162,11 @@ test('migration seeds missing library fields and respects another browser’s pr
   await page.goto('/scores?documentId=' + firstId);
   await expect(page.getByLabel('谱面缩放')).toHaveText('150%');
   const scope = firstId + ':' + runtime.states[0]!.sourceHash;
-  await expect.poll(() => runtime.memories.get(scope)?.view).toMatchObject({ zoom: 150 });
+  await expect.poll(() => runtime.memories.get(scope)?.view).toEqual({ x: 0, y: 0 });
   expect(runtime.memories.get(firstId)).toMatchObject({ minimap: false, tempo: { rate: 0.75 } });
   runtime.memories.get(scope)!.view = { layout: 'vertical', zoom: 120, x: 0, y: 0 };
   await page.reload();
-  await expect(page.getByLabel('谱面缩放')).toHaveText('120%');
+  await expect(page.getByLabel('谱面缩放')).toHaveText('150%');
 });
 
 test('foreign render change during first read does not stall the canvas', async ({
@@ -206,8 +206,9 @@ test('invalid legacy fields do not block migration of a valid view', async ({ co
   await page.goto('/scores?documentId=' + firstId);
   await expect(page.getByLabel('谱面缩放')).toHaveText('150%');
   expect(runtime.memories.get(firstId)?.tempo).toBeUndefined();
-  expect(runtime.memories.get(firstId + ':' + runtime.states[0]!.sourceHash)?.view).toMatchObject({
-    zoom: 150,
+  expect(runtime.memories.get(firstId + ':' + runtime.states[0]!.sourceHash)?.view).toEqual({
+    x: 0,
+    y: 0,
   });
 });
 
@@ -219,10 +220,33 @@ test('failed migration retains preferences already saved in the library', async 
   runtime.memories.set(firstId + ':' + runtime.states[0]!.sourceHash, {
     view: { layout: 'vertical', zoom: 135, x: 0, y: 0 },
   });
-  await page.addInitScript((id) => localStorage.setItem('ossia:minimap:' + id, 'true'), firstId);
+  await page.addInitScript(
+    (id) => localStorage.setItem('ossia:tempo:v1:' + id, '{"rate":0.5}'),
+    firstId,
+  );
   await context.route('**/documents/*/memory/*', (route) =>
     route.request().method() === 'POST' ? route.abort() : route.fallback(),
   );
   await page.goto('/scores?documentId=' + firstId);
   await expect(page.getByLabel('谱面缩放')).toHaveText('135%');
+});
+
+test('a new browser fits the screen before restoring progress from horizontal pages', async ({
+  context,
+  page,
+}) => {
+  const runtime = await mockScoreRuntime(context);
+  const scope = firstId + ':' + runtime.states[0]!.sourceHash;
+  runtime.memories.set(scope, { view: { x: 0, y: -1 } });
+  await page.goto('/scores?documentId=' + firstId);
+  await expect(page.locator('.score-pages.vertical')).toBeVisible();
+  await expect(page.getByLabel('谱面缩放')).not.toHaveText('100%');
+  const host = page.locator('.page-host').nth(1);
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await host.boundingBox())!.y - (await page.locator('.score-scroll').boundingBox())!.y - 32,
+      ),
+    )
+    .toBeLessThan(15);
 });

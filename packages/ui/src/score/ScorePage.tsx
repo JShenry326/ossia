@@ -32,6 +32,7 @@ import { useSelection } from './hooks/useSelection.ts';
 import { useVersionRender } from './hooks/useVersionRender.ts';
 import { makeApi } from './utils/api.ts';
 import { readComparison, rememberComparison } from './utils/comparisonMemory.ts';
+import { panAt } from './utils/deviceMemory.ts';
 import {
   documentIdFromLocation,
   pushDocumentIdToLocation,
@@ -566,7 +567,11 @@ function ScoreApp({
           annotationMode={annotationActive}
           onAnnotationMode={setAnnotationMode}
           viewKey={viewKey}
-          initialPan={initialPan}
+          initialPan={
+            memory?.pendingPosition && zoom !== null
+              ? panAt(memory.pendingPosition, { layout, zoom })
+              : initialPan
+          }
           onPan={savePan}
           showHitBoxes={showHitBoxes}
           debugAgentRing={debugFlags.has('ring')}

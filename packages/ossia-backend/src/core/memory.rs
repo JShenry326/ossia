@@ -27,7 +27,10 @@ fn valid_preference(kind: &str, value: &Value) -> bool {
         }
         "minimap" => value.is_boolean(),
         "view" => {
-            matches!(value["layout"].as_str(), Some("horizontal" | "vertical"))
+            // New clients save only the reading position. Imported snapshots and
+            // older clients also include their display settings.
+            (value.get("layout").is_none()
+                || matches!(value["layout"].as_str(), Some("horizontal" | "vertical")))
                 && (value["zoom"].is_null() || number(&value["zoom"], 0.0, 100000.0))
                 && ["x", "y"].iter().all(|k| number(&value[k], -1e10, 1e10))
         }

@@ -43,6 +43,7 @@ export async function mockScoreRuntime(
   context: BrowserContext,
   options: {
     savedZoom?: number;
+    memories?: Map<string, Record<string, unknown>>;
     languageEvent?: 'en-US';
     language?: UiLanguage;
     title?: string;
@@ -91,7 +92,7 @@ export async function mockScoreRuntime(
   const updatedRenders = new Map<string, string>();
   const selections = new Map<string, Selection | null>();
   const drawings = new Map<string, Drawing>();
-  const memories = new Map<string, Record<string, unknown>>();
+  const memories = options.memories ?? new Map<string, Record<string, unknown>>();
   const scoreSettings = new Map<string, ScoreSettings>();
   const points: { page: number; x: number; y: number }[] = [];
   const restores: unknown[] = [];
@@ -383,7 +384,10 @@ export async function mockScoreRuntime(
         }
         memories.set(documentId, prefs);
         memories.set(key, memory);
-        emit('score-memory-changed', documentId, { clientId: payload.clientId });
+        emit('score-memory-changed', documentId, {
+          clientId: payload.clientId,
+          kinds: Object.keys(payload.values),
+        });
       }
       return reply({ ...prefs, ...memory });
     }

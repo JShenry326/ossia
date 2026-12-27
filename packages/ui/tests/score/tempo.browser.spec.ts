@@ -849,3 +849,55 @@ test('natural completion keeps the final pulse and meter until playback restarts
   await expect(bpm).toHaveValue('240');
   await expect(page.locator('.tempo-pulses button')).toHaveCount(4);
 });
+
+test('two browsers keep display and sound local while reopening at the saved tempo', async ({
+  context,
+  browser,
+}) => {
+  const { runtime, page } = await pageWithPlayback(context, practiceScore());
+  const other = await browser.newContext({ locale: 'zh-CN' });
+  try {
+    const second = await pageWithPlayback(other, practiceScore(), runtime.memories);
+    const peer = second.page;
+    const speed = (p: typeof page) => p.getByRole('textbox', { name: '速度百分比' });
+    const volume = (p: typeof page) => p.getByRole('slider', { name: '乐谱音量' });
+    const visual = (p: typeof page) => p.getByRole('switch', { name: '视觉节拍' });
+    await page.locator('.score-view').hover();
+    await page.getByRole('button', { name: '横向' }).click();
+    await page.getByLabel('谱面缩放').click();
+    await page.getByRole('menuitemradio', { name: '150%', exact: true }).click();
+    await page.getByRole('button', { name: '乐谱小地图' }).click();
+    await page.locator('.tempo-trigger').click();
+    await page.getByRole('button', { name: '75%' }).click();
+    await volume(page).press('Home');
+    await visual(page).click();
+    await expect
+      .poll(() => runtime.memories.get(firstId))
+      .toEqual({ tempo: { rate: 0.75, bpm: null, accents: [0] } });
+    await expect(visual(page)).toBeChecked();
+    const refreshed = peer.waitForResponse('**/memory/*');
+    second.runtime.emit('score-memory-changed', firstId, { clientId: 'other' });
+    await refreshed;
+    await peer.locator('.tempo-trigger').click();
+    await expect(speed(peer)).toHaveValue('100');
+    await volume(peer).press('ArrowLeft');
+    await expect(volume(peer)).toHaveAttribute('aria-valuenow', '99');
+    await peer.reload();
+    await expect(peer.locator('.score-pages.vertical')).toBeVisible();
+    await expect(peer.locator('.score-minimap')).toHaveCount(0);
+    await expect(peer.getByLabel('谱面缩放')).not.toHaveText('150%');
+    await peer.locator('.tempo-trigger').click();
+    await expect(speed(peer)).toHaveValue('75');
+    await expect(volume(peer)).toHaveAttribute('aria-valuenow', '99');
+    await expect(visual(peer)).not.toBeChecked();
+    await page.reload();
+    await expect(page.locator('.score-pages.horizontal')).toBeVisible();
+    await expect(page.locator('.score-minimap')).toBeVisible();
+    await expect(page.getByLabel('谱面缩放')).toHaveText('150%');
+    await page.locator('.tempo-trigger').click();
+    await expect(volume(page)).toHaveAttribute('aria-valuenow', '0');
+    await expect(visual(page)).toBeChecked();
+  } finally {
+    await other.close();
+  }
+});

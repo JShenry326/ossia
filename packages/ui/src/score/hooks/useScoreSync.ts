@@ -182,6 +182,10 @@ export function useScoreSync(
                 return;
               }
               if (event.type === 'score-memory-changed' && event.documentId) {
+                // Practice changes are restored on open, even when another browser is scrolling.
+                const { kinds } = event.payload as { kinds?: string[] };
+                if (kinds?.every((kind) => ['view', 'loop', 'tempo', 'minimap'].includes(kind)))
+                  return;
                 window.dispatchEvent(
                   new CustomEvent('ossia-memory-changed', {
                     detail: {
