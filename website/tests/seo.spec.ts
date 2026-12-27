@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+
+const origin = 'https://ossia.apporz.com';
+
+test.use({ javaScriptEnabled: false });
+
+test('discover every localized page and read it without scripts', async ({ page, request }) => {
+  const robots = await request.get('/robots.txt');
+  expect(await robots.text()).toContain('Sitemap: ' + origin + '/sitemap.xml');
+  const sitemap = await request.get('/sitemap.xml');
+  const urls = await page.evaluate(
+    (xml) => {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      return Array.from(doc.querySelectorAll('urlset > url > loc'), (loc) => loc.textContent!);
+    },
+    await sitemap.text(),
+  );
+  const errors: string[] = [];
+  page.on('response', (res) => {
+    if (res.status() >= 400) errors.push(res.url());
+  });
+  const discovered = new Set<string>();
+  for (const prefix of ['', '/zh']) {
+    await page.goto(prefix + '/scores/');
+    const paths = await page
+      .locator('#site-navigation a, a.score')
+      .evaluateAll((links) =>
+        links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
+      );
+    for (const path of paths) discovered.add(origin + path);
+  }
+  expect(discovered.size).toBeGreaterThan(8);
+  expect(urls.sort()).toEqual([...discovered].sort());
+  for (const url of urls) {
+    const path = new URL(url).pathname;
+    const zh = path.startsWith('/zh/');
+    const base = path.replace(/^\/zh\//, '/');
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    const result = await page.evaluate(() => {
+      const get = (selector: string) => document.querySelector(selector);
+      return {
+        lang: document.documentElement.lang,
+        canonical: get('link[rel=canonical]')?.getAttribute('href'),
+        alternates: Object.fromEntries(
+          Array.from(document.querySelectorAll('link[hreflang]'), (l) => [
+            l.getAttribute('hreflang'),
+            l.getAttribute('href'),
+          ]),
+        ),
+        title: document.title,
+        ogTitle: get('meta[property="og:title"]')?.getAttribute('content'),
+        description: get('meta[name=description]')?.getAttribute('content'),
+        image: get('meta[property="og:image"]')?.getAttribute('content'),
+        data: JSON.parse(get('script[type="application/ld+json"]')!.textContent!),
+        headings: Array.from(document.querySelectorAll('h1'), (h) => (h as HTMLElement).innerText),
+        text: document.body.innerText,
+      };
+    });
+    expect(result.lang).toBe(zh ? 'zh' : 'en');
+    expect(result.canonical).toBe(url);
+    expect(result.alternates).toEqual({
+      en: origin + base,
+      'zh-Hans': origin + '/zh' + base,
+      'x-default': origin + base,
+    });
+    expect(result.headings).toHaveLength(1);
+    expect(result.headings[0]).toBeTruthy();
+    expect(result.title).toBe(result.ogTitle);
+    expect(result.image).toMatch(/^https:\/\/ossia\.apporz\.com\/assets\//);
+    expect(result.description).toBeTruthy();
+    expect(result.data.url).toBe(url);
+    expect(result.data.description).toBe(result.description);
+    expect(result.data.inLanguage).toBe(result.lang);
+    if (base === '/') {
+      expect(result.data['@type']).toBe('SoftwareApplication');
+      expect(result.text).toContain(zh ? '用自然语言' : 'Create scores');
+    } else if (base === '/cases/') {
+      await expect(page.locator('.case-group:visible')).toHaveCount(4);
+    } else if (base.startsWith('/scores/') && base !== '/scores/') {
+      expect(result.data.exampleOfWork['@type']).toBe('MusicComposition');
+      expect(result.text).toContain(result.description);
+      expect(result.text).toContain(zh ? '循环练习' : 'loop a passage');
+      expect(
+        await page
+          .locator('.score-summary img')
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      ).toBeGreaterThan(0);
+    }
+  }
+  expect(errors).toEqual([]);
+});

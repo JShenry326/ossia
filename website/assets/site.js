@@ -1,100 +1,12 @@
 import { track } from './analytics.js';
-import libraryEn from './library-en.webp';
-import libraryZh from './library-zh.webp';
 import { setupLightbox } from './lightbox.js';
-import scoreEn from './score-en.webp';
-import scoreZh from './score-zh.webp';
-import agentEn from './screenshots/10-agent-connected-en.png';
-import agentZh from './screenshots/10-agent-connected.png';
-import updatesEn from './screenshots/13-update-settings-en.png';
-import updatesZh from './screenshots/13-update-settings.png';
-import exportEn from './screenshots/export-en.webp';
-import exportZh from './screenshots/export-zh.webp';
-import audioEn from './screenshots/model-audio-en.webp';
-import audioZh from './screenshots/model-audio-zh.webp';
-import omrEn from './screenshots/model-score-en.webp';
-import omrZh from './screenshots/model-score-zh.webp';
-import practiceEn from './screenshots/practice-en.webp';
-import practiceZh from './screenshots/practice-zh.webp';
-import translations from './translations.json';
-
-const localeImages = {
-  library: { en: libraryEn, zh: libraryZh },
-  score: { en: scoreEn, zh: scoreZh },
-  agent: { en: agentEn, zh: agentZh },
-  practice: { en: practiceEn, zh: practiceZh },
-  export: { en: exportEn, zh: exportZh },
-  updates: { en: updatesEn, zh: updatesZh },
-  omr: { en: omrEn, zh: omrZh },
-  audio: { en: audioEn, zh: audioZh },
-};
 const language = document.querySelector('.language');
 const languageButton = language.querySelector('.language-trigger');
 const options = language.querySelector('#language-options');
 const page = document.documentElement.dataset.page;
 const navToggle = document.querySelector('.nav-toggle');
 const navigation = document.querySelector('.nav');
-const meta = document.querySelector('meta[name="description"]');
 const dialog = document.querySelector('.lightbox');
-const englishTitle = document.title;
-const englishDescription = meta.content;
-const chinesePages = {
-  intro: [
-    'Ossia — AI 原生乐谱制作软件',
-    'Ossia 是一款开源、本地优先的 AI 原生乐谱制作软件。用自然语言与 AI Agent 协作创作、改编、标注与打磨出版级乐谱。',
-  ],
-  cases: ['案例 · Ossia', '通过实际案例，了解如何用 Ossia 创作、改编和学习乐谱。'],
-  scores: ['在线乐谱 · Ossia', '无需安装，直接在浏览器中体验 Ossia 的乐谱功能。'],
-  download: ['下载 · Ossia', '下载适用于 macOS 或 Windows 的 Ossia，按上手指南完成安装和配置。'],
-};
-
-function setLanguage(lang, save = false) {
-  document.documentElement.lang = lang;
-  document.querySelector('main').lang = lang;
-  document
-    .querySelectorAll('[data-copy].is-copied')
-    .forEach((button) => button.classList.remove('is-copied'));
-  document.querySelectorAll('[data-i18n]').forEach((element) => {
-    element.textContent = translations[element.dataset.i18n][lang];
-  });
-  for (const attribute of ['alt', 'aria-label']) {
-    document.querySelectorAll(`[data-i18n-${attribute}]`).forEach((element) => {
-      element.setAttribute(
-        attribute,
-        translations[element.getAttribute(`data-i18n-${attribute}`)][lang],
-      );
-    });
-  }
-  document.querySelectorAll('[data-locale-image]').forEach((image) => {
-    image.src = localeImages[image.dataset.localeImage][lang];
-    const link = image.closest('[data-lightbox]');
-    if (link) link.href = image.src;
-  });
-  delete document.documentElement.dataset.translating;
-  for (const option of options.querySelectorAll('button')) {
-    const active = option.dataset.language === lang;
-    option.setAttribute('aria-pressed', String(active));
-    if (active) languageButton.querySelector('span').textContent = option.textContent;
-  }
-  languageButton.setAttribute(
-    'aria-label',
-    lang === 'zh' ? '选择语言，简体中文' : 'Language, English',
-  );
-  navigation.setAttribute('aria-label', lang === 'zh' ? '主导航' : 'Main navigation');
-  const [title, description] = chinesePages[page];
-  document.title = lang === 'zh' ? title : englishTitle;
-  meta.content = lang === 'zh' ? description : englishDescription;
-  dialog.setAttribute('aria-label', lang === 'zh' ? '查看大图' : 'View image');
-  dialog
-    .querySelector('button')
-    .setAttribute('aria-label', lang === 'zh' ? '关闭大图' : 'Close image');
-  if (save) {
-    try {
-      localStorage.setItem('ossia-site-language', lang);
-    } catch {}
-  }
-}
-setLanguage(document.documentElement.lang);
 
 const caseTabs = Array.from(document.querySelectorAll('.cases [role="tab"]'));
 
@@ -218,10 +130,6 @@ window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;
   toggleNavigation(false);
   toggleLanguage(false);
-  try {
-    const saved = localStorage.getItem('ossia-site-language');
-    if (saved === 'zh' || saved === 'en') setLanguage(saved);
-  } catch {}
 });
 const mobile = window.matchMedia('(max-width: 900px)');
 const toggleNavigation = disclosure(navToggle, navigation);
@@ -229,7 +137,12 @@ mobile.addEventListener('change', () => toggleNavigation(false));
 const toggleLanguage = disclosure(languageButton, options);
 for (const option of options.querySelectorAll('button')) {
   option.addEventListener('click', () => {
-    setLanguage(option.dataset.language, true);
+    if (option.dataset.language !== document.documentElement.lang) {
+      const prefix = page === 'intro' ? './' : '../';
+      const target = option.dataset.language === 'zh' ? 'zh/' : '../';
+      const path = page === 'intro' ? '' : page + '/';
+      location.assign(prefix + target + path + location.search + location.hash);
+    }
     toggleLanguage(false);
     languageButton.focus();
   });
@@ -237,10 +150,11 @@ for (const option of options.querySelectorAll('button')) {
 setupLightbox(dialog);
 document.querySelectorAll('[data-copy]').forEach((button) => {
   let resetTimer;
+  const label = button.querySelector('[data-i18n]') ?? button;
+  const original = label.textContent;
   button.addEventListener('click', async () => {
     const text = document.getElementById(button.dataset.copy).textContent.trim();
-    const label = button.querySelector('[data-i18n]') ?? button;
-    const original = label.textContent;
+
     try {
       if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
       else {
@@ -267,9 +181,7 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => {
       button.classList.remove('is-copied');
-      label.textContent = label.dataset.i18n
-        ? translations[label.dataset.i18n][document.documentElement.lang]
-        : original;
+      label.textContent = original;
     }, 1400);
   });
 });

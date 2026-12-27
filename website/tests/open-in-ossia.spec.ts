@@ -50,7 +50,7 @@ async function open(page: Page, enable = true, ly?: string) {
     },
     { session },
   );
-  await page.goto(url);
+  await page.goto('/zh' + url);
   await expect(page.locator('.page-host[data-page="1"] .overlay')).toHaveClass(/interactive/);
   const button = page.locator('.open-in-ossia');
   if (enable) await button.click();

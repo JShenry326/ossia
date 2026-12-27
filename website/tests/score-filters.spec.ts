@@ -37,7 +37,7 @@ test('navigate available categories with the keyboard and browser history', asyn
 
 test('keep the active category across languages on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
-  await page.goto('/scores/?category=unknown');
+  await page.goto('/zh/scores/?category=unknown');
   const options = page.locator('.score-filters input');
   test.skip((await options.count()) < 2, 'No categories to switch');
   await expect(page.getByRole('radio', { name: '全部' })).toBeChecked();

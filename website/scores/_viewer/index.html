@@ -3,12 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Ossia</title>
+    <!-- score-metadata -->
+    <meta property="og:image" content="../../assets/cover-en.png" />
     <link rel="icon" href="../../assets/ossia-icon.svg" type="image/svg+xml" />
-    <script src="../../assets/language.js"></script>
     <style>
       body {
         margin: 0;
+      }
+      .score-summary {
+        max-width: 48rem;
+        margin: auto;
+        padding: 2rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      .score-summary img {
+        width: 100%;
       }
       #root {
         height: 100vh;
@@ -18,7 +29,7 @@
   </head>
   <body>
     <!-- score-list -->
-    <div id="root"></div>
+    <div id="root"><!-- score-summary --></div>
     <script type="module" src="../viewer.tsx"></script>
   </body>
 </html>

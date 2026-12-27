@@ -40,10 +40,41 @@ const pages = [
   'scores/_viewer/index.html',
 ];
 
+const entries = pages.flatMap((page) => [page, 'zh/' + page]);
 function websiteHtml() {
   return {
     name: 'ossia-website-html',
+    resolveId(id) {
+      if (entries.some((file) => file.startsWith('zh/') && id === join(root, file))) return id;
+    },
+    load(id) {
+      const file = relative(root, id).replaceAll('\\', '/');
+      if (file.startsWith('zh/') && entries.includes(file))
+        return readFileSync(join(root, file.slice(3)), 'utf8');
+    },
     configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        if (!['GET', 'HEAD'].includes(request.method)) return next();
+        const path = request.url.split('?')[0];
+        if (!path.startsWith('/zh/') && path !== '/zh') return next();
+        const file = path.slice(1).replace(/\/?(index\.html)?$/, '/index.html');
+        if (!entries.includes(file)) return next();
+        if (!path.endsWith('/') && !path.endsWith('index.html')) {
+          response.writeHead(308, { Location: path + '/' + request.url.slice(path.length) });
+          response.end();
+          return;
+        }
+        try {
+          const html = await server.transformIndexHtml(
+            '/' + file,
+            readFileSync(join(root, file.slice(3)), 'utf8'),
+          );
+          response.setHeader('Content-Type', 'text/html; charset=utf-8');
+          response.end(html);
+        } catch (error) {
+          next(error);
+        }
+      });
       const directories = new Set(
         pages
           .filter((file) => file.endsWith('/index.html'))
@@ -60,7 +91,7 @@ function websiteHtml() {
       order: 'pre',
       handler(html, { filename }) {
         if (!html.includes('<!-- header -->')) return html;
-        const file = relative(root, filename).replaceAll('\\', '/');
+        const file = relative(root, filename).replaceAll('\\', '/').replace(/^zh\//, '');
         const page = file === 'index.html' ? 'intro' : file.split('/')[0];
         const prefix = page === 'intro' ? './' : '../';
         return html
@@ -75,11 +106,11 @@ function websiteHtml() {
     },
     enforce: 'post',
     generateBundle(_, bundle) {
-      function visit(node) {
+      function visit(node, filename) {
         // Social previews need the public URL of the final hashed image.
         if (node.tagName === 'meta' && node.attrs.some((attr) => attr.value === 'og:image')) {
           const image = node.attrs.find((attr) => attr.name === 'content');
-          image.value = new URL(image.value, 'https://ossia.apporz.com/').href;
+          image.value = new URL(image.value, 'https://ossia.apporz.com/' + filename).href;
         }
         if (node.tagName === 'a' && node.attrs.some((attr) => attr.name === 'data-lightbox')) {
           const image = node.childNodes?.find((child) => child.tagName === 'img');
@@ -88,13 +119,13 @@ function websiteHtml() {
           if (!src || !href) throw new Error('Lightbox link must contain an image and href');
           href.value = src;
         }
-        for (const child of node.childNodes ?? []) visit(child);
+        for (const child of node.childNodes ?? []) visit(child, filename);
       }
-      for (const filename of pages) {
+      for (const filename of entries) {
         const page = bundle[filename];
         if (!page || page.type !== 'asset') throw new Error('Missing built website ' + filename);
         const document = parse(String(page.source));
-        visit(document);
+        visit(document, filename);
         page.source = serialize(document);
       }
     },
@@ -109,7 +140,7 @@ export default {
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {
-      input: pages.map((page) => join(root, page)),
+      input: entries.map((page) => join(root, page)),
       output: {
         codeSplitting: {
           groups: [

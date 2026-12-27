@@ -229,3 +229,12 @@
     transform: none;
   }
 }
+
+@media (scripting: none) {
+  .cases .category-bar {
+    display: none;
+  }
+  .cases .case-group[hidden] {
+    display: block !important;
+  }
+}

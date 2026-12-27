@@ -38,7 +38,8 @@ test('the home page links to a catalog of self-contained scores', async () => {
       await readFile('website/public/' + directory + 'manifest.json', 'utf8'),
     );
     for (const instrument of manifest.instruments) instruments.add(instrument);
-    assert.equal(elements(entry, 'title')[0]['data-zh'], manifest.title.zh + ' · Ossia');
+    assert.equal(elements(entry, 'h1').length, 1);
+    assert.ok(files.get('zh/' + directory + 'index.html').source.includes(manifest.title.zh));
     assert.equal(
       elements(entry, 'link').find((link) => link.rel === 'canonical').href,
       'https://ossia.apporz.com/' + directory,

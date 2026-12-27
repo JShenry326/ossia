@@ -1,15 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { audioFiles, readScores, scoreCategories } from '../../scripts/website/scores.mjs';
+import { discoveryFiles, escapeHtml, localize, singlePage } from '../seo.mjs';
 
 const template = 'scores/_viewer/index.html';
-const language = readFileSync(new URL('../assets/language.js', import.meta.url), 'utf8');
-
-function escapeHtml(text) {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-}
 
 function bilingual(text) {
   return `<span lang="en">${escapeHtml(text.en)}</span><span lang="zh">${escapeHtml(text.zh)}</span>`;
@@ -50,27 +46,19 @@ function scoreCard({ slug, categories = [], title, subtitle, source, author, rev
   </a>`;
 }
 
-function singlePage(html, { slug, title }) {
-  return html.replace(
-    '<title>Ossia</title>',
-    () => `
-      <title data-zh="${escapeHtml(title.zh)} · Ossia">${escapeHtml(title.en)} · Ossia</title>
-      <link rel="canonical" href="https://ossia.apporz.com/scores/${slug}/" />
-      <meta property="og:title" content="${escapeHtml(title.en)} · Ossia" />
-      <meta property="og:url" content="https://ossia.apporz.com/scores/${slug}/" />`,
-  );
-}
-
 /** Emit one real HTML entry per score, so shared links need no SPA rewrite. */
 export function scorePages() {
   let root;
   let snapshot;
+  let serving = false;
   function collection() {
-    if (!snapshot) {
+    // A directory can be published before the dev watcher finishes its initial scan.
+    const modified = serving ? statSync(root, { bigint: true }).mtimeNs : undefined;
+    if (!snapshot || snapshot.modified !== modified) {
       const scores = readScores(root);
       const audio = audioFiles(scores);
       const routes = new Map(scores.map((score) => [`/scores/${score.slug}/`, score]));
-      snapshot = { scores, audio, routes };
+      snapshot = { scores, audio, routes, modified };
     }
     return snapshot;
   }
@@ -85,13 +73,11 @@ export function scorePages() {
     },
     transformIndexHtml: {
       order: 'pre',
-      handler(html) {
+      handler(html, { path }) {
         const { scores } = collection();
-        return html
-          .replace(
-            /<script src="(?:\.\.?\/)+assets\/language\.js"><\/script>/,
-            () => `<script>${language}</script>`,
-          )
+        const zh = path.startsWith('/zh/');
+        const file = path.replace(/^\/(zh\/)?/, '').replace(/(^|\/)$/, '$1index.html');
+        const filled = html
           .replace(
             '<!-- score-list -->',
             () =>
@@ -103,9 +89,11 @@ export function scorePages() {
           )
           .replace('<!-- categories -->', () => categoryFilters(scores))
           .replace('<!-- scores -->', () => scores.map(scoreCard).join('\n'));
+        return localize(filled, file, zh ? 'zh' : 'en', scores);
       },
     },
     configureServer(server) {
+      serving = true;
       // A publish can replace a whole directory. Read the complete snapshot on
       // the next request, after the publisher finishes moving its files.
       server.watcher.add(root);
@@ -115,13 +103,15 @@ export function scorePages() {
       });
       server.middlewares.use(async (request, response, next) => {
         if (!['GET', 'HEAD'].includes(request.method)) return next();
-        const path = request.url.split('?')[0];
+        const url = request.url.split('?')[0];
+        const zh = url.startsWith('/zh/');
+        const path = zh ? url.slice(3) : url;
         if (!path.startsWith('/scores/') && !path.startsWith('/audio/')) return next();
         try {
           const { routes, audio } = collection();
           // Match a static host's directory redirects before resolving relative assets.
           if (routes.has(path + '/')) {
-            response.writeHead(308, { Location: path + '/' + request.url.slice(path.length) });
+            response.writeHead(308, { Location: url + '/' + request.url.slice(url.length) });
             response.end();
             return;
           }
@@ -134,29 +124,35 @@ export function scorePages() {
           const score = routes.get(path.replace(/index\.html$/, ''));
           if (!score) return next();
           const html = await server.transformIndexHtml(
-            '/' + template,
+            (zh ? '/zh/' : '/') + template,
             readFileSync(viewer, 'utf8'),
           );
           response.setHeader('Content-Type', 'text/html; charset=utf-8');
-          response.end(singlePage(html, score));
+          response.end(singlePage(html, score, zh ? 'zh' : 'en'));
         } catch (error) {
           next(error);
         }
       });
     },
     generateBundle(_, bundle) {
-      const { routes, audio } = collection();
+      const { routes, audio, scores } = collection();
       for (const [fileName, source] of audio) {
         this.emitFile({ type: 'asset', fileName, source });
       }
-      const html = bundle[template].source;
-      delete bundle[template];
-      for (const [path, score] of routes) {
-        this.emitFile({
-          type: 'asset',
-          fileName: path.slice(1) + 'index.html',
-          source: singlePage(html, score),
-        });
+      for (const [fileName, source] of Object.entries(discoveryFiles(scores))) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
+      for (const lang of ['en', 'zh']) {
+        const prefix = lang === 'zh' ? 'zh/' : '';
+        const html = bundle[prefix + template].source;
+        delete bundle[prefix + template];
+        for (const [path, score] of routes) {
+          this.emitFile({
+            type: 'asset',
+            fileName: prefix + path.slice(1) + 'index.html',
+            source: singlePage(html, score, lang),
+          });
+        }
       }
     },
   };

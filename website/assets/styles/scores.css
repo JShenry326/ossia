@@ -1,10 +1,5 @@
 @import './category-bar.css';
 
-html[lang='zh'] .catalog span[lang='en'],
-html[lang='en'] .catalog span[lang='zh'] {
-  display: none;
-}
-
 .catalog {
   padding-top: clamp(2rem, 4vw, 3.5rem);
 }

@@ -23,13 +23,27 @@ with `aria-current="page"`. The download page includes the installation
 guide at `/download/#guide`. The overview and download page share the
 agent prompt in `partials/setup.html`.
 
+## Languages and indexing
+
+Each page has an English URL and a Simplified Chinese URL under `/zh/`.
+The URL determines the language even when the browser has a different
+locale. Switching language preserves query parameters and fragments.
+Use the `/zh/` addresses when sharing Chinese links.
+
+`seo.mjs` renders translations, social metadata, canonical and alternate
+links, and JSON-LD during the build. The production sitemap and robots.txt
+are generated from the same page list and published score collection.
+Both languages share the score files under `/scores/<slug>/` and audio
+under `/audio/`. The viewer replaces the static score summary and first
+page preview when it mounts.
+
 ## Score collection
 
 Follow the [score publishing guide](../docs/publishing-website-scores.md) to add,
 update or remove a score. Refresh the browser after changes. The
 development server watches the score directory and refreshes the catalog,
 viewer routes and audio banks together.
-The build creates the bilingual `/scores/` page and an entry for each score at `/scores/<slug>/`.
+The catalog and each score have a static entry in each language.
 The catalog uses the first engraved page as a preview. The single-score
 page loads the React viewer, score data and samples independently of the
 marketing pages. Only the audio banks used by published scores ship.

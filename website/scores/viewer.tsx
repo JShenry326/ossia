@@ -7,7 +7,7 @@ import {
 
 import '@ossia/viewer/style.css';
 import { ArrowLeft } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import icon from '../assets/ossia-icon.svg';
@@ -15,17 +15,16 @@ import { OpenInOssia } from './OpenInOssia.tsx';
 
 import './actions.css';
 
-const source = createStaticSource(new URL('./manifest.json', location.href));
+const zh = document.documentElement.lang === 'zh';
+const manifest = new URL('./manifest.json', location.href);
+if (zh) manifest.pathname = manifest.pathname.replace('/zh/scores/', '/scores/');
+const source = createStaticSource(manifest);
 const scores: ScoreViewerProps['scores'] = JSON.parse(
   document.getElementById('score-list')!.textContent!,
 );
-const englishTitle = document.title;
-const chineseTitle = document.querySelector('title')!.dataset.zh!;
-const initialLanguage = document.documentElement.lang === 'zh' ? 'zh-CN' : 'en-US';
-if (initialLanguage === 'zh-CN') document.title = chineseTitle;
 
 function WebsiteViewer() {
-  const [locale, setLocale] = useState<ScoreViewerProps['locale']>(initialLanguage);
+  const locale = zh ? 'zh-CN' : 'en-US';
   const snapshot = useRef<(() => Promise<ScoreMemorySnapshot>) | null>(null);
   const onSnapshotReady = useCallback((read: typeof snapshot.current) => {
     snapshot.current = read;
@@ -57,15 +56,12 @@ function WebsiteViewer() {
         </a>
       }
       onLanguageChange={(next) => {
-        const language = next === 'zh-CN' ? 'zh' : 'en';
-        document.documentElement.lang = language;
-        document.title = language === 'zh' ? chineseTitle : englishTitle;
-        setLocale(next);
-        try {
-          localStorage.setItem('ossia-site-language', language);
-        } catch {
-          /* Storage can be disabled. */
-        }
+        if (next === locale) return;
+        const url = new URL(location.href);
+        url.pathname = zh
+          ? url.pathname.replace('/zh/scores/', '/scores/')
+          : url.pathname.replace('/scores/', '/zh/scores/');
+        location.assign(url);
       }}
     />
   );

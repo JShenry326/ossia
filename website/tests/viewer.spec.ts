@@ -13,7 +13,7 @@ const scores = readdirSync(root).map((slug): Pick<ViewerScore, 'slug' | 'title' 
 );
 const currentScore = scores[0]!;
 const { title } = currentScore;
-const score = '/scores/' + currentScore.slug + '/';
+const score = '/zh/scores/' + currentScore.slug + '/';
 
 function loopExample() {
   for (const { slug } of scores) {
@@ -83,7 +83,7 @@ test.beforeEach(async ({ page, baseURL }) => {
       url.origin !== baseURL ||
       // The export preview renders already loaded SVGs as local object URLs.
       (!(url.protocol === 'blob:' && request.resourceType() === 'image') &&
-        !/^\/(assets|scores|audio)\//.test(url.pathname))
+        !/^\/(assets|scores|zh\/scores|audio)\//.test(url.pathname))
     )
       invalid.push(request.method() + ' ' + url);
   });
@@ -105,7 +105,7 @@ test('audition, loop both staves and restore the practice session on a direct li
   const example = loopExample();
   test.skip(!example, 'Requires notes on both staves on the first page');
   const { slug, start, end } = example!;
-  await page.goto('/scores/' + slug + '/');
+  await page.goto('/zh/scores/' + slug + '/');
   const play = page.locator('.score-playback-toggle');
   const loop = page.locator('.score-loop-toggle');
   await expect(loop).toHaveAttribute('aria-disabled', 'false');
@@ -199,7 +199,7 @@ test('try export settings without submitting or saving a password', async ({ pag
 
 test('save, reopen, edit and delete local annotations', async ({ page }) => {
   const example = loopExample()!;
-  const url = '/scores/' + example.slug + '/';
+  const url = '/zh/scores/' + example.slug + '/';
   await page.goto(url);
   const { a, b } = await notePositions(page, example);
   const toggle = page.locator('.score-annotation-toggle');
@@ -260,7 +260,7 @@ test('save, reopen, edit and delete local annotations', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.overlay.interactive').first()).toBeVisible();
   await expect(page.locator('.score-annotation-pin')).toHaveCount(0);
-  await page.goto('/scores/' + scores.find((item) => item.slug !== example.slug)!.slug + '/');
+  await page.goto('/zh/scores/' + scores.find((item) => item.slug !== example.slug)!.slug + '/');
   await expect(page.locator('.overlay.interactive').first()).toBeVisible();
   await expect(page.locator('.score-annotation-pin')).toHaveCount(0);
 });
@@ -277,7 +277,7 @@ test('retry a grouped annotation after local storage recovers', async ({ page })
     };
   });
   const example = loopExample()!;
-  await page.goto('/scores/' + example.slug + '/');
+  await page.goto('/zh/scores/' + example.slug + '/');
   const { a, b } = await notePositions(page, example);
   const toggle = page.locator('.score-annotation-toggle');
   const loop = page.locator('.score-loop-toggle');
@@ -437,8 +437,12 @@ test.describe('mobile catalog', () => {
       await expect(card.getByRole('heading')).toHaveText(title[language], { useInnerText: true });
       await card.tap();
       const detail = await opened;
-      await expect(detail).toHaveURL(new URL(score, baseURL!).href);
-      await expect(catalog).toHaveURL(new URL('/scores/', baseURL!).href);
+      await expect(detail).toHaveURL(
+        new URL(language === 'zh' ? score : score.slice(3), baseURL!).href,
+      );
+      await expect(catalog).toHaveURL(
+        new URL(language === 'zh' ? '/zh/scores/' : '/scores/', baseURL!).href,
+      );
       return detail;
     }
     const page = await openScore('en');
@@ -566,7 +570,7 @@ test('choosing a different score navigates in the current tab', async ({ page, c
   await page.locator('.score-title-trigger').click();
   const other = scores[1]!;
   await page.getByRole('menuitemradio', { name: other.title.zh }).click();
-  await expect(page).toHaveURL('/scores/' + other.slug + '/');
+  await expect(page).toHaveURL('/zh/scores/' + other.slug + '/');
   await expect(page.locator('.score-title-trigger')).toHaveText(other.title.zh);
   expect(context.pages()).toHaveLength(1);
 });
@@ -580,7 +584,7 @@ test('the row action opens a different score in a new tab', async ({ page, conte
   const opened = context.waitForEvent('page');
   await page.getByRole('link', { name: '在新标签页中打开: ' + other.title.zh }).click();
   const detail = await opened;
-  await expect(detail).toHaveURL('/scores/' + other.slug + '/');
+  await expect(detail).toHaveURL('/zh/scores/' + other.slug + '/');
   await expect(detail.locator('.score-title-trigger')).toHaveText(other.title.zh);
   await expect(page).toHaveURL(score);
 });
@@ -623,7 +627,7 @@ test('display one source citation in both languages and distinguish the edition 
     license,
   };
   let show = true;
-  await page.route(score + 'manifest.json', async (route) => {
+  await page.route(score.slice(3) + 'manifest.json', async (route) => {
     const manifest = await (await route.fetch()).json();
     await route.fulfill({
       json: {
@@ -638,9 +642,7 @@ test('display one source citation in both languages and distinguish the edition 
     ['zh', '版权信息'],
     ['en', 'Copyright information'],
   ] as const) {
-    await page.goto(score);
-    await page.evaluate((lang) => localStorage.setItem('ossia-site-language', lang), language);
-    await page.reload();
+    await page.goto(language === 'zh' ? score : score.slice(3));
     const button = page.getByRole('button', { name: label, exact: true });
     await expect(button).toBeInViewport({ ratio: 1 });
     await button.click();

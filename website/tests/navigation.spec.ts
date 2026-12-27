@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('navigate the four pages and keep the selected language', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/zh/');
   const nav = page.locator('#site-navigation');
   await expect(nav.locator('a')).toHaveText(['介绍', '案例', '乐谱', '下载']);
   await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute(
@@ -57,7 +57,7 @@ test('resolve existing section links on their new pages', async ({ page }) => {
 
 test('mobile menus show the active page and dismiss one another', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
-  await page.goto('/scores/');
+  await page.goto('/zh/scores/');
   const menu = page.locator('.nav-toggle');
   const nav = page.locator('.nav');
   await menu.click();
@@ -79,7 +79,7 @@ test('mobile menus show the active page and dismiss one another', async ({ page 
 test('browse all case groups with the keyboard and follow a shared group link', async ({
   page,
 }) => {
-  await page.goto('/cases/');
+  await page.goto('/zh/cases/');
   const tabs = page.getByRole('tab');
   const panel = page.getByRole('tabpanel');
   await expect(tabs).toHaveCount(4);
@@ -98,7 +98,7 @@ test('browse all case groups with the keyboard and follow a shared group link', 
     await expect(panel.locator('.case')).toHaveCount(count);
     await expect(tab).toHaveAttribute('aria-controls', (await panel.getAttribute('id'))!);
   }
-  await page.goto('/#cases-arrange', { waitUntil: 'commit' });
+  await page.goto('/zh/#cases-arrange', { waitUntil: 'commit' });
   await expect(page).toHaveURL(/\/cases\/#cases-arrange$/);
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
   await expect(panel.locator('.case')).toHaveCount(3);
@@ -112,7 +112,7 @@ test('browse all case groups with the keyboard and follow a shared group link', 
 });
 
 test('center the introduction and keep the page within the viewport', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/zh/');
   for (const width of [320, 390, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.locator('.hero .actions a > svg:first-child')).toHaveCount(2);
@@ -133,7 +133,7 @@ test('center the introduction and keep the page within the viewport', async ({ p
 
 test('fit all four tabs and the score screenshot on narrow screens', async ({ page }) => {
   for (const language of ['en', 'zh']) {
-    await page.goto('/');
+    await page.goto('/zh/');
     await page.locator('.language-trigger').click();
     await page.locator('[data-language=' + language + ']').click();
     const brand = page.locator('.banner-header');
@@ -157,7 +157,7 @@ test('fit all four tabs and the score screenshot on narrow screens', async ({ pa
       });
       expect(Math.abs(ratio - 1)).toBeLessThan(0.02);
     }
-    await page.goto('/cases/');
+    await page.goto('/zh/cases/');
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveCount(4);
     for (const width of [320, 390, 640, 768, 820]) {
@@ -176,7 +176,7 @@ test('fit all four tabs and the score screenshot on narrow screens', async ({ pa
 
 test('open the score and each walkthrough screenshot in both languages', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/zh/');
   const images = page.locator('.banner-center img, .feature-list img');
   await expect(images).toHaveCount(6);
   for (const lang of ['zh', 'en']) {
@@ -211,7 +211,7 @@ test('open the score and each walkthrough screenshot in both languages', async (
 
 test('focus the current step when scrolling forward and back', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
+  await page.goto('/zh/');
   const steps = page.locator('.feature-list > li');
   const stage = page.locator('.feature-stage');
   const controls = page.locator('.feature-controls button');
@@ -325,7 +325,7 @@ test('keep both Mac installers together with the English current device label', 
 test('switch groups from the last case and start at the first example', async ({ page }) => {
   for (const width of [1360, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/cases/');
+    await page.goto('/zh/cases/');
     const cases = page.getByRole('tabpanel').locator('.case');
     await cases
       .last()
@@ -343,7 +343,7 @@ test('switch groups from the last case and start at the first example', async ({
 test('offer the score collection and end both landing pages with a download link', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/zh/');
   const actions = page.locator('.hero .actions a');
   await expect(actions).toHaveText(['下载 Ossia', '在线乐谱']);
   await actions.last().click();
@@ -359,7 +359,7 @@ test('offer the score collection and end both landing pages with a download link
 
 test('zoom from the selected thumbnail and restore focus on dismissal', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
+  await page.goto('/zh/');
   const link = page.locator('.banner-center a');
   await link.locator('img').evaluate((img) => (img as HTMLImageElement).decode());
   await link.focus();
@@ -409,7 +409,7 @@ test('zoom from the selected thumbnail and restore focus on dismissal', async ({
 });
 
 test('opening and dismissing the lightbox keeps the layout fixed', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/zh/');
   const link = page.locator('.banner-center a');
   const dialog = page.locator('.lightbox');
   const offsets = () =>

@@ -37,9 +37,7 @@ footer {
   color: #fff;
   text-decoration: underline;
 }
-html:not([data-page='scores']) .catalog-notice,
-html[lang='zh'] .catalog-notice [lang='en'],
-html[lang='en'] .catalog-notice [lang='zh'] {
+html:not([data-page='scores']) .catalog-notice {
   display: none;
 }
 .catalog-notice {
@@ -297,7 +295,4 @@ html:has(.lightbox[open]) {
   *::after {
     transition: none !important;
   }
-}
-html[data-translating] body {
-  visibility: hidden;
 }
