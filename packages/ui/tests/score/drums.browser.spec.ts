@@ -88,16 +88,29 @@ async function observeAudio(context: BrowserContext) {
     }),
   );
   await context.addInitScript(() => {
-    const starts: { id: number; rate: number; when: number; offset: number }[] = [];
+    const starts: { id: number; rate: number; when: number; offset: number; level?: number }[] = [];
     const stops: { id: number; when: number }[] = [];
-    const levels: number[] = [];
-    Reflect.set(window, 'recordings', { starts, stops, levels });
+    Reflect.set(window, 'recordings', { starts, stops });
+    // Track each sample's attack independently of reverb and release automation.
+    const attacks = new WeakMap<AudioParam, number>();
+    const envelopes = new WeakMap<AudioBufferSourceNode, AudioParam>();
+    const connectSource: typeof AudioBufferSourceNode.prototype.connect = Reflect.get(
+      AudioBufferSourceNode.prototype,
+      'connect',
+    );
+    AudioBufferSourceNode.prototype.connect = new Proxy(connectSource, {
+      apply(connect, source, args) {
+        const [destination] = args;
+        if (destination instanceof GainNode) envelopes.set(source, destination.gain);
+        return Reflect.apply(connect, source, args);
+      },
+    });
     const setLevel: typeof AudioParam.prototype.setValueAtTime = Reflect.get(
       AudioParam.prototype,
       'setValueAtTime',
     );
     AudioParam.prototype.setValueAtTime = function (value, time) {
-      levels.push(value);
+      if (!attacks.has(this)) attacks.set(this, value);
       return setLevel.call(this, value, time);
     };
     const length = 192000;
@@ -113,7 +126,9 @@ async function observeAudio(context: BrowserContext) {
       'stop',
     );
     AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0, duration) {
+      const envelope = envelopes.get(this);
       starts.push({
+        level: envelope && attacks.get(envelope),
         id: this.buffer!.length - length,
         rate: this.playbackRate.value,
         when,
@@ -357,10 +372,10 @@ test('melodic banks combine root-based choking, transposed one-shots and layered
   await expect
     .poll(async () => (await recordings(page)).starts)
     .toMatchObject([{ id: 2 }, { id: 1 }, { id: 3 }, { id: 4 }]);
-  const { starts, stops, levels } = await recordings(page);
+  const { starts, stops } = await recordings(page);
   expect(starts[0].rate).toBeCloseTo(2 ** (1 / 12));
   expect(starts[2].rate).toBeCloseTo(2 ** (2 / 12));
-  expect(levels[0]).toBeCloseTo(0.82 * Math.sqrt(71 / 127), 5);
+  expect(starts[0].level).toBeCloseTo(0.82 * Math.sqrt(71 / 127), 5);
   expect(stops).toMatchObject([{ id: 2 }, { id: 1 }, { id: 3 }]);
   for (const stop of stops) expect(stop.when - starts[3].when).toBeCloseTo(0.04, 5);
 });
@@ -391,15 +406,15 @@ test('gated violin and plain piano use their own velocity curves and releases', 
   const { page } = await pageWithPlayback(context, timeline);
   await page.getByRole('button', { name: '播放', exact: true }).click();
   await expect.poll(async () => (await recordings(page)).stops).toHaveLength(2);
-  const { starts, stops, levels } = await recordings(page);
+  const { starts, stops } = await recordings(page);
   expect(starts[0].rate).toBe(1);
   expect(starts[1].rate).toBeCloseTo(2 ** (1 / 12));
   expect(stops[0].when - starts[0].when).toBeCloseTo(0.26, 5);
   expect(stops[1].when - starts[1].when).toBeCloseTo(0.57, 5);
   const duetGain = 0.82 / Math.sqrt(1.25);
   const violinLevel = duetGain * Math.sqrt(20 / 127);
-  expect(levels[0]).toBeCloseTo(violinLevel, 5);
-  expect(levels[2]).toBeCloseTo(violinLevel * 2 ** (-76 / 32), 5);
+  expect(starts[0].level).toBeCloseTo(violinLevel, 5);
+  expect(starts[1].level).toBeCloseTo(violinLevel * 2 ** (-76 / 32), 5);
 });
 
 test('a choke during release cannot extend a gated voice beyond its scheduled stop', async ({
@@ -481,9 +496,9 @@ test('single-note audition keeps the actual attack, velocity and held duration',
   const box = (await overlay.boundingBox())!;
   await overlay.click({ position: { x: box.width * 0.31, y: box.height * 0.18 } });
   await expect.poll(async () => (await recordings(page)).starts).toHaveLength(1);
-  const { starts, stops, levels } = await recordings(page);
+  const { starts, stops } = await recordings(page);
   expect(stops[0].when - starts[0].when).toBeCloseTo(2.02, 5);
-  expect(levels[0]).toBeCloseTo(0.82 * Math.sqrt(32 / 127) * 0.25, 5);
+  expect(starts[0].level).toBeCloseTo(0.82 * Math.sqrt(32 / 127) * 0.25, 5);
 });
 
 test('retiming a pending closed hat also moves the open hat cutoff', async ({ context, page }) => {
