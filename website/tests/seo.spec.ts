@@ -86,6 +86,18 @@ test('discover every localized page and read it without scripts', async ({ page,
           .locator('.score-summary img')
           .evaluate((img: HTMLImageElement) => img.naturalWidth),
       ).toBeGreaterThan(0);
+      if (
+        await page
+          .locator('.score-summary img')
+          .evaluate((img) => img.getBoundingClientRect().bottom > innerHeight)
+      ) {
+        const preview = page.locator('.score-summary img');
+        await page.mouse.move(500, 400);
+        await page.mouse.wheel(0, 2000);
+        await expect
+          .poll(async () => preview.evaluate((img) => img.getBoundingClientRect().bottom))
+          .toBeLessThanOrEqual(page.viewportSize()!.height);
+      }
     }
   }
   expect(errors).toEqual([]);

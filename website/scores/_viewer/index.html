@@ -11,14 +11,25 @@
         margin: 0;
       }
       .score-summary {
-        max-width: 48rem;
-        margin: auto;
-        padding: 2rem;
+        box-sizing: border-box;
+        height: 100%;
+        overflow: auto;
+        padding: clamp(1rem, 4vw, 2rem) max(1rem, (100% - 44rem) / 2);
         font:
           1rem/1.6 system-ui,
           sans-serif;
       }
+      .score-summary a {
+        color: inherit;
+        text-underline-offset: 0.2em;
+      }
+      .score-summary h1 {
+        margin: 1rem 0;
+        font-size: clamp(1.5rem, 4vw, 2rem);
+      }
       .score-summary img {
+        display: block;
+        background: white;
         width: 100%;
       }
       #root {
