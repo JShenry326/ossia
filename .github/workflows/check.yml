@@ -244,6 +244,10 @@ jobs:
   test-browser-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/setup@v3.1.2
@@ -255,15 +259,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install browser test runtime and dependencies
         run: pnpm --filter @ossia/ui exec playwright install --with-deps chrome
+      - run: pnpm generate:types
+      - name: UI unit tests
+        if: matrix.shard == 1
+        run: pnpm exec vp test run packages/ossia-score-viewer/tests packages/ui/tests
       - name: Browser regression
-        run: pnpm test:ui
+        id: browser
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browser.json
+        run: pnpm --filter @ossia/ui exec playwright test --project=browser --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=dot,json
       - name: Test the static score viewer
+        if: matrix.shard == 1
         run: pnpm test:website
+      - name: Upload browser timing report
+        if: ${{ !cancelled() && steps.browser.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-report-ubuntu-${{ matrix.shard }}
+          path: ${{ runner.temp }}/browser.json
+          retention-days: 7
       - name: Upload browser failure traces
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: browser-failures-ubuntu-latest
+          name: browser-failures-ubuntu-${{ matrix.shard }}
           path: packages/ui/test-results/browser/
           if-no-files-found: ignore
           retention-days: 7
