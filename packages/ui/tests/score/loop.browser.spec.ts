@@ -296,11 +296,15 @@ test('dragging along the lower staff isolates its audio, cursor and saved range,
   await expect(page.locator('.score-loop rect')).toHaveAttribute('y', '47');
   await expect(page.locator('.score-loop rect')).toHaveAttribute('height', '16');
   await page.keyboard.press('Space');
+  // The playhead and sample requests appear while loading still disables loop gestures.
+  await expect(page.locator('.score-playback-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toBeEnabled();
   await expect(page.locator('.score-playhead')).toHaveAttribute('y1', '47');
   await expect.poll(() => samples.length).toBeGreaterThan(0);
   expect(samples.every((s) => s.includes('/guitar/'))).toBe(true);
   const first = await point(page, 31);
   await page.mouse.click(first.x, first.y);
+  await expect(page.locator('.score-loop rect')).toHaveAttribute('width', '40');
   const last = await point(page, 61, 0, 55);
   await page.mouse.click(last.x, last.y);
   await expect(page.locator('.score-loop rect')).toHaveAttribute('height', '45');
