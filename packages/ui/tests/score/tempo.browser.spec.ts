@@ -621,7 +621,11 @@ test.describe('tablet tempo panel', () => {
     const nativeTouch = (name: string, touchType = 'stylus') =>
       page.getByRole('textbox', { name }).evaluate((target, type) => {
         const event = new Event('touchstart', { bubbles: true, cancelable: true });
-        Object.defineProperty(event, 'changedTouches', { value: [{ touchType: type }] });
+        const touches = [{ touchType: type }];
+        Object.defineProperties(event, {
+          touches: { value: touches },
+          changedTouches: { value: touches },
+        });
         return target.dispatchEvent(event);
       }, touchType);
     expect(await nativeTouch('每分钟拍数', 'direct')).toBe(true);
