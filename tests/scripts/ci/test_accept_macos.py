@@ -1,4 +1,6 @@
+from contextlib import redirect_stdout
 import hashlib
+from io import StringIO
 import json
 from pathlib import Path
 import runpy
@@ -36,8 +38,10 @@ class CandidateTest(unittest.TestCase):
         self.assertEqual(self.check([]), [])
         for arch in arches:
             self.assertEqual(self.check([arch]), [arch])
-            self.assertNotIn(arch, self.check(arches, corrupt=arch))
-            self.assertEqual(len(self.check(arches, corrupt=arch)), 1)
+            with redirect_stdout(StringIO()) as output:
+                accepted = self.check(arches, corrupt=arch)
+            self.assertEqual(accepted, [other for other in arches if other != arch])
+            self.assertEqual(output.getvalue(), f"::warning::Rejected {arch} candidate\n")
 
     def test_reject_wrong_request(self):
         for key in ["sha", "tag", "binding", "docs", "engines"]:
