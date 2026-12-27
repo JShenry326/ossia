@@ -220,6 +220,13 @@ const features = document.querySelector('#features');
 if (features) {
   const stage = features.querySelector('.feature-stage');
   const steps = [...features.querySelectorAll('.feature-list > li')];
+  // Keep each shot's space in the stacked grid without fetching all tabs at once.
+  for (const step of steps.slice(1)) {
+    const image = step.querySelector('img');
+    image.parentElement.style.aspectRatio =
+      image.getAttribute('width') + ' / ' + image.getAttribute('height');
+    image.hidden = true;
+  }
   const controls = [...features.querySelectorAll('.feature-controls button')];
   const motion = matchMedia(
     '(min-width: 901px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)',
@@ -237,6 +244,9 @@ if (features) {
     if (current === index) return;
     lastChange = performance.now();
     current = index;
+    const image = steps[index].querySelector('img');
+    image.hidden = false;
+    image.parentElement.style.removeProperty('aspect-ratio');
     steps.forEach((step, i) => {
       step.inert = i !== index;
       step.classList.toggle('is-active', i === index);

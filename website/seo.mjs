@@ -69,8 +69,8 @@ const pages = {
 const screenshots = {
   library: 'library-zh.webp',
   score: 'score-zh.webp',
-  agent: 'screenshots/10-agent-connected.png',
-  updates: 'screenshots/13-update-settings.png',
+  agent: 'screenshots/10-agent-connected.webp',
+  updates: 'screenshots/13-update-settings.webp',
   export: 'screenshots/export-zh.webp',
   audio: 'screenshots/model-audio-zh.webp',
   omr: 'screenshots/model-score-zh.webp',

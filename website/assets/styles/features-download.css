@@ -134,6 +134,12 @@
     max-width: none;
   }
 }
+.product-shot img[hidden] {
+  display: none;
+}
+.is-pinned .product-shot a {
+  max-height: 62vh;
+}
 .product-shot {
   margin: 0;
 }
