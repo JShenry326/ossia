@@ -140,3 +140,7 @@ path = "tests/copisteria_worker.rs"
 [[test]]
 name = "integration_preview"
 path = "tests/integration_preview.rs"
+
+[[test]]
+name = "windows_startup"
+path = "tests/windows_startup.rs"

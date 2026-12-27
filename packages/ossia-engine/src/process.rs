@@ -227,8 +227,7 @@ pub(crate) fn run(
     .map_err(io_error)?;
     let log_path = log_file.path();
     let log = log_file.reopen().map_err(io_error)?;
-    let program = executable_path(program);
-    let mut command = Command::new(program);
+    let mut command = Command::new(executable_path(program));
     command
         .args(prefix)
         .args(args)
@@ -251,7 +250,30 @@ pub(crate) fn run(
         .stdout(log.try_clone().map_err(io_error)?)
         .stderr(log);
     #[cfg(windows)]
-    command.env("FONTCONFIG_FILE", scratch.fontconfig());
+    {
+        command.env("FONTCONFIG_FILE", scratch.fontconfig());
+        if tool == "lilypond" {
+            configure_guile(
+                &mut command,
+                ossia_process::is_windows_1809_client(),
+                std::env::var_os("GUILE_JIT_THRESHOLD").as_deref(),
+            );
+        }
+        // The bundled Python loads vcruntime140.dll before musicxml2ly can run.
+        // Windows searches the child's directory, not the parent executable's.
+        if program.ends_with("python.exe") {
+            let exe = std::env::current_exe().map_err(io_error)?;
+            let dir = exe
+                .parent()
+                .ok_or_else(|| failure("spawn", "cannot locate the application directory"))?;
+            let inherited = std::env::var_os("PATH");
+            let dirs = std::iter::once(executable_path(dir))
+                .chain(inherited.iter().flat_map(std::env::split_paths));
+            let path = std::env::join_paths(dirs)
+                .map_err(|_| failure("spawn", "invalid Python search path"))?;
+            command.env("PATH", path);
+        }
+    }
     let mut tree = ossia_process::ProcessTree::spawn(&mut command).map_err(|_| {
         let fields = serde_json::json!({"tool":tool,"phase":"spawn"}).to_string();
         tracing::error!(target: "ossia_diagnostics", event_name = "engine.failed", event_fields = fields.as_str());
@@ -289,6 +311,18 @@ pub(crate) fn run(
             });
         }
         std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[cfg(windows)]
+fn configure_guile(
+    command: &mut Command,
+    client_1809: bool,
+    inherited_threshold: Option<&std::ffi::OsStr>,
+) {
+    // Avoid intermittent Guile JIT crashes while interpreting scores on 1809.
+    if client_1809 && inherited_threshold.is_none() {
+        command.env("GUILE_JIT_THRESHOLD", "-1");
     }
 }
 

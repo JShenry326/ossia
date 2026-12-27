@@ -104,7 +104,13 @@ impl Cache {
             context.check()?;
             match file.try_lock_exclusive() {
                 Ok(()) => return Ok(file),
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                // On Windows LockFileEx reports ERROR_LOCK_VIOLATION, which
+                // Rust does not classify as WouldBlock. Keep waiting cancellable.
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock
+                        || (cfg!(windows)
+                            && e.raw_os_error() == fs2::lock_contended_error().raw_os_error()) =>
+                {
                     std::thread::sleep(Duration::from_millis(10))
                 }
                 Err(e) => return Err(io_error(e)),

@@ -142,6 +142,26 @@ the stamp affects updates.
 
 The release targets are macOS arm64, macOS x86_64 and Windows x86_64.
 
+Windows packaging places the x64 Visual C++ runtime beside `ossia.exe` so a
+clean machine can start Ossia. Use a licensed Visual Studio toolchain with
+[redistribution rights](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
+The packager uses `VCToolsRedistDir` from the developer prompt or locates the
+latest installed v14 release CRT with `vswhere`. Keep that toolchain updated
+and rebuild installers to deliver app-local runtime security fixes.
+
+The Windows Agent CLI needs the same DLLs beside its copy of `ossia.exe`.
+Packaging and the launcher share [the runtime file list](../packages/ossia-integrations/resources/windows-crt.txt).
+Test the copy from outside the installation directory with no installation
+folder on `PATH`. Check that `--version`, `guide` and `doctor` succeed.
+
+The bundled Python runs from the engine's `bin` directory when Ossia checks `musicxml2ly`.
+Its child process also needs to find `vcruntime140.dll` beside `ossia.exe`.
+Keep the engine inventory intact. Verify the installed app on a clean Windows
+client without the system-wide Visual C++ redistributable. For an offline
+test, install the [WebView2 Evergreen Standalone Installer](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
+first if WebView2 is missing. The default NSIS bootstrapper needs a network
+connection to install it.
+
 ## Release notes
 
 Follow the requested versions and destinations. A request to revise notes
@@ -284,8 +304,8 @@ payload. They run the packaged executable with an isolated temporary `--home`.
 Intel checks run under Rosetta on the mini or natively on the hosted Intel runner.
 
 - macOS verifies the copied `.app`, the app inside the mounted DMG and the ZIP.
-- Windows silently installs the NSIS package into a temporary directory, then
-  uninstalls it.
+- Windows silently installs the NSIS package into a temporary directory, checks
+  for the runtime DLLs beside the executable and then uninstalls it.
 
 The smoke check does not launch the GUI.
 

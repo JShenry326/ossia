@@ -152,7 +152,7 @@ pub fn shared_lock(shared_root: &Path) -> Result<File, AppError> {
     lock_file(&shared_root.join(".lock"))
 }
 
-fn lock_file(path: &Path) -> Result<File, AppError> {
+pub(super) fn lock_file(path: &Path) -> Result<File, AppError> {
     if let Some(parent) = path.parent() {
         create_private_dir(parent)?;
     }

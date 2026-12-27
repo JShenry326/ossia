@@ -12,6 +12,7 @@ import {
   BUILD_STAMP,
   ROOT,
   STARTER_MANIFEST,
+  WINDOWS_CRT_FILES,
   run,
   specFor,
 } from './common.mjs';
@@ -142,6 +143,14 @@ export async function waitForStarterPreviews(
 
 const EXECUTABLE_NAMES = new Set(['ossia', 'ossia.exe', 'ossia-desktop', 'ossia-desktop.exe']);
 
+function verifyWindowsRuntime(directory) {
+  for (const name of WINDOWS_CRT_FILES) {
+    const dll = path.join(directory, name);
+    if (!fs.statSync(dll, { throwIfNoEntry: false })?.isFile())
+      throw new Error(`packaged Windows runtime is missing: ${dll}`);
+  }
+}
+
 export function inspectPayload(root) {
   let executable;
   let resources;
@@ -168,6 +177,9 @@ export function inspectPayload(root) {
   }
   if (!executable) throw new Error(`packaged executable not found under ${root}`);
   if (!resources) throw new Error(`packaged resources not found under ${root}`);
+  if (executable.toLowerCase().endsWith('.exe')) {
+    verifyWindowsRuntime(path.dirname(executable));
+  }
   for (const relative of [
     'engine/resources.json',
     'ui/index.html',
@@ -361,6 +373,15 @@ async function verifyPayload(root, label, entry) {
       }
       const status = JSON.parse(run(executable, ['--home', home, 'status']));
       if (!status.runtime?.webBaseUrl) throw new Error(`${label} status has no webBaseUrl`);
+      if (process.platform === 'win32') {
+        // A system-wide redistributable on CI can mask a broken Agent CLI copy.
+        verifyWindowsRuntime(home);
+        const copy = run(path.join(home, 'ossia.exe'), ['--home', home, 'doctor'], {
+          cwd: home,
+          shell: false,
+        });
+        if (!JSON.parse(copy).engine?.ok) throw new Error(`${label} Agent CLI engine check failed`);
+      }
       const starters = JSON.parse(fs.readFileSync(STARTER_MANIFEST, 'utf8')).scores;
       await waitForStarterPreviews(`http://127.0.0.1:${port}`, starters);
     } finally {

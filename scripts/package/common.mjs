@@ -11,6 +11,10 @@ export let APP_VERSION = JSON.parse(
 ).version;
 export let BUILD_STAMP = resolveBuildStamp(APP_VERSION, process.env.OSSIA_BUILD_STAMP);
 export const APP_BUNDLE = 'Ossia.app';
+export const WINDOWS_CRT_FILES = fs
+  .readFileSync(path.join(ROOT, 'packages/ossia-integrations/resources/windows-crt.txt'), 'utf8')
+  .trim()
+  .split(/\r?\n/);
 export const STARTER_MANIFEST = path.join(
   ROOT,
   'packages/ossia-backend/resources/starter/manifest.json',

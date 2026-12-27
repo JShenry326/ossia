@@ -45,6 +45,12 @@ fn main() {
         println!("cargo:rerun-if-changed={}", git.join(file).display());
     }
     println!("cargo:rustc-env=OSSIA_BUILD_STAMP={}", build_stamp());
+    if std::env::var("TARGET").as_deref() == Ok("x86_64-pc-windows-msvc") {
+        // ort-sys links DirectML even for CPU inference. Windows 10 1809 lacks
+        // DMLCreateDevice1 (ordinal 2), so an eager import fails before main.
+        println!("cargo:rustc-link-arg-bin=ossia-desktop=/DELAYLOAD:DirectML.dll");
+        println!("cargo:rustc-link-arg-bin=ossia-desktop=delayimp.lib");
+    }
     #[cfg(feature = "gui")]
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[

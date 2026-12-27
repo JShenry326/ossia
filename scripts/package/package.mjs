@@ -9,6 +9,7 @@ import {
   APP_VERSION,
   BUILD_STAMP,
   ROOT,
+  WINDOWS_CRT_FILES,
   assertBuildable,
   assertClean,
   clearBundleOutputs,
@@ -27,6 +28,40 @@ function buildUI() {
   run('pnpm', ['--filter', '@ossia/ui', 'exec', 'vite', 'build', '--mode', 'browser'], {
     stdio: 'inherit',
   });
+}
+
+/** Use only the release redistributables, never DLLs from the build host's System32. */
+function windowsCrtDirectory() {
+  let root = process.env.VCToolsRedistDir;
+  let pattern = 'x64/Microsoft.VC*.CRT';
+  if (!root) {
+    const vswhere = path.join(
+      process.env['ProgramFiles(x86)'],
+      'Microsoft Visual Studio/Installer/vswhere.exe',
+    );
+    const install = run(
+      vswhere,
+      [
+        '-latest',
+        '-products',
+        '*',
+        '-requires',
+        'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+        '-property',
+        'installationPath',
+        '-utf8',
+      ],
+      { shell: false },
+    ).trim();
+    if (!install) throw new Error('Visual C++ build tools not found. Set VCToolsRedistDir.');
+    root = path.join(install, 'VC/Redist/MSVC');
+    pattern = `14.*/${pattern}`;
+  }
+  const [crt] = fs
+    .globSync(pattern, { cwd: root })
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+  if (!crt) throw new Error(`x64 Visual C++ redistributables not found under ${root}`);
+  return path.resolve(root, crt);
 }
 
 /** Write Tauri's packaging overrides for the selected target. */
@@ -60,6 +95,12 @@ export function packageOverlay(stage, target, entry) {
         installerHooks: path.join(ROOT, 'scripts/package/windows-installer.nsh'),
       },
     };
+    const crt = windowsCrtDirectory();
+    for (const name of WINDOWS_CRT_FILES) {
+      const dll = path.join(crt, name);
+      if (peMachine(dll) !== '8664') throw new Error(`expected x64 runtime: ${dll}`);
+      config.bundle.resources[dll] = name;
+    }
   }
   const file = path.join(stage, 'tauri.package.conf.json');
   fs.writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);

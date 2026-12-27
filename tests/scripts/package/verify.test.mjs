@@ -240,10 +240,14 @@ test('payload inspection accepts macOS and Windows install layouts', () => {
     const windowsRoot = path.join(root, 'windows');
     const windowsExecutable = path.join(windowsRoot, 'ossia.exe');
     writePayload(windowsRoot, windowsExecutable);
+    for (const file of ['msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'])
+      fs.writeFileSync(path.join(windowsRoot, file), 'runtime');
     assert.deepEqual(inspectPayload(windowsRoot), {
       executable: windowsExecutable,
       resources: windowsRoot,
     });
+    fs.rmSync(path.join(windowsRoot, 'msvcp140_1.dll'));
+    assert.throws(() => inspectPayload(windowsRoot), /msvcp140_1\.dll/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

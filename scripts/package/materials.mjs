@@ -163,6 +163,12 @@ function notices(manifest) {
     'Audio sample sources, licenses and processing are recorded in `ui/audio/manifest.json`.',
     '',
   ];
+  if (manifest.target === 'mingw-x86_64') {
+    lines.push(
+      'The Microsoft Visual C++ runtime DLLs beside ossia.exe are distributed under the [Microsoft Visual Studio redistribution terms](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution).',
+      '',
+    );
+  }
   for (const bank of manifest.sampleLibraries) {
     const title = bank.source ? `[${bank.name}](${bank.source})` : bank.name;
     const credit = bank.author ? ` by ${bank.author}` : '';
