@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { basename, dirname } from 'node:path';
 
 import { parse } from 'parse5';
 import { build } from 'vite-plus';
-import { test } from 'vite-plus/test';
+import { beforeAll, test } from 'vite-plus/test';
+
+let files;
+
+// Build all localized pages and score previews once for the entire suite.
+beforeAll(async () => {
+  const { output } = await build({ root: 'website', logLevel: 'silent', build: { write: false } });
+  files = new Map(output.map((file) => [file.fileName, file]));
+}, 60_000);
 
 function elements(node, tag) {
   const matches =
@@ -14,8 +23,6 @@ function elements(node, tag) {
 }
 
 test('the home page links to a catalog of self-contained scores', async () => {
-  const { output } = await build({ root: 'website', logLevel: 'silent', build: { write: false } });
-  const files = new Map(output.map((file) => [file.fileName, file]));
   const html = (path) => parse(String(files.get(path).source), { scriptingEnabled: false });
   const site = new URL('https://example.org/subdirectory/');
   const links = elements(html('index.html'), 'a');
@@ -69,4 +76,53 @@ test('the home page links to a catalog of self-contained scores', async () => {
       assert.ok(files.has('audio/' + sample.mp3));
     }
   }
+});
+
+test('every website translation has a binding and both languages', async () => {
+  const messages = JSON.parse(await readFile('website/assets/translations.json', 'utf8'));
+  const referenced = new Set();
+  let mains = 0;
+  function visit(node) {
+    if (node.tagName === 'main') mains++;
+    for (const attribute of node.attrs ?? []) {
+      if (['data-i18n', 'data-i18n-alt', 'data-i18n-aria-label'].includes(attribute.name)) {
+        referenced.add(attribute.value);
+        const message = messages[attribute.value];
+        assert.ok(message, `Missing translation: ${attribute.value}`);
+        assert.ok(message.en && message.zh, `Incomplete translation: ${attribute.value}`);
+      }
+    }
+    for (const child of node.childNodes ?? []) visit(child);
+  }
+  for (const name of [
+    'index.html',
+    'cases/index.html',
+    'faq/index.html',
+    'scores/index.html',
+    'download/index.html',
+  ]) {
+    const entry = files.get(name);
+    assert.ok(entry, name);
+    mains = 0;
+    visit(parse(String(entry.source)));
+    assert.equal(mains, 1, name);
+  }
+  const compare = (a, b) => a.localeCompare(b);
+  assert.deepEqual([...referenced].sort(compare), Object.keys(messages).sort(compare));
+});
+
+test('the website publishes the complete setup Skill at its root', async () => {
+  const path = 'skills/ossia-setup/SKILL.md';
+  const source = await readFile(path);
+  const skill = files.get('SETUP.md');
+  assert.equal(skill?.type, 'asset');
+  const translations = JSON.parse(await readFile('website/assets/translations.json', 'utf8'));
+  for (const prompt of Object.values(translations['setup.prompt'])) {
+    assert.ok(prompt.includes(`https://ossia.apporz.com/${skill.fileName}`));
+  }
+  const published = Buffer.from(skill.source);
+  assert.deepEqual(published, source);
+  const [header, body] = published.toString('utf8').split('\n---\n');
+  assert.ok(body && header.startsWith('---\n'));
+  assert.ok(header.split('\n').includes(`name: ${basename(dirname(path))}`));
 });
