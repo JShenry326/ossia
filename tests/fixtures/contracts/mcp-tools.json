@@ -3227,7 +3227,7 @@
   },
   {
     "name": "ossia_output",
-    "description": "Write SVG, PNG, MIDI, PDF, WAV, MusicXML or LilyPond output from a completed job snapshot or immutable version. MusicXML writes one complete editable .musicxml file. WAV is a 44.1 kHz stereo PCM render of the score playback mix. MIDI and WAV accept audioRange {start,end} for inclusive one-based measures. Set includeDrawing to include the document's current freehand drawing in PDF, PNG or SVG; the job captures it at submission. For PDF, pages selects pages in the single PDF (all by default). For SVG/PNG, pages chooses which pages to write; one page may use outputPath, while multiple pages return OutputBatchOutcome. Crop writes one SVG/PNG per affected page; a one-item pages list filters it. Omitted outputPath or outputDirectory writes to the system temporary directory; set them for files to keep. Never overwrites.",
+    "description": "Export a completed job snapshot or immutable score version. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
     "inputSchema": {
       "$defs": {
         "MeasureRange": {
@@ -3252,7 +3252,7 @@
           "type": "object"
         },
         "OutputCrop": {
-          "description": "A visual region selected from an immutable rendered score.",
+          "description": "Pages and measures are one-based (start <= end). System and staff indices are zero-based.",
           "oneOf": [
             {
               "additionalProperties": false,
@@ -3262,7 +3262,15 @@
                   "type": "string"
                 },
                 "range": {
-                  "$ref": "#/$defs/MeasureRange"
+                  "$ref": "#/$defs/MeasureRange",
+                  "properties": {
+                    "end": {
+                      "minimum": 1
+                    },
+                    "start": {
+                      "minimum": 1
+                    }
+                  }
                 },
                 "staff": {
                   "format": "uint",
@@ -3288,7 +3296,7 @@
                 },
                 "page": {
                   "format": "uint32",
-                  "minimum": 0,
+                  "minimum": 1,
                   "type": "integer"
                 },
                 "staff": {
@@ -3369,7 +3377,6 @@
       },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
-      "description": "Write one output file or a page batch from a completed job snapshot or an immutable version.\nPDF may use an open password; PNG may use lossy quality and transparency options.\nMusicXML exports editable notation for the whole snapshot.\nMIDI and WAV may select an inclusive one-based measure range; WAV contains the playback mix.",
       "properties": {
         "audioRange": {
           "anyOf": [
@@ -3380,7 +3387,15 @@
               "type": "null"
             }
           ],
-          "description": "Inclusive measures for MIDI/WAV snippets; None exports the complete snapshot."
+          "description": "MIDI/WAV only. Inclusive measures with 1 <= start <= end. Requires stable measure\nnumbers without pickups or partial measures. MIDI uses the original repeat structure.",
+          "properties": {
+            "end": {
+              "minimum": 1
+            },
+            "start": {
+              "minimum": 1
+            }
+          }
         },
         "crop": {
           "anyOf": [
@@ -3390,20 +3405,22 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "SVG/PNG only. Returns OutputBatchOutcome with one crop per affected page.\nAn optional single-page filter in pages must match the system page for a system crop."
         },
         "expandRepeats": {
-          "description": "Expand written repeats in whole MIDI exports by default. Set false to keep the original MIDI.\nAlready unfolded MIDI is unchanged. With audioRange, measures always refer to the original MIDI.",
+          "description": "Whole MIDI only. Expand written repeats by default. Already unfolded MIDI is unchanged.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "format": {
-          "$ref": "#/$defs/OutputFormat"
+          "$ref": "#/$defs/OutputFormat",
+          "description": "MusicXML writes one complete editable score. WAV renders the playback mix as 44.1 kHz stereo PCM."
         },
         "includeDrawing": {
-          "description": "Include the document's current freehand drawing in visual output.",
+          "description": "PDF, SVG and PNG only. Capture the current freehand drawing at submission.",
           "type": [
             "boolean",
             "null"
@@ -3417,54 +3434,66 @@
           ]
         },
         "outputDirectory": {
-          "description": "Absolute parent directory for a multi-page or crop batch. Omit to use the system temporary directory.",
+          "description": "Absolute parent for a new SVG/PNG batch directory. Requires crop or explicit pages.",
           "type": [
             "string",
             "null"
           ]
         },
         "outputPath": {
-          "description": "Absolute file path. Omit to write a transient file in the system temporary directory.",
+          "description": "Absolute path for a single file. Image exports must resolve to one page.\nMutually exclusive with outputDirectory.",
           "type": [
             "string",
             "null"
           ]
         },
         "paddingStaffSpaces": {
+          "default": 2,
+          "description": "Crop padding in staff spaces. Requires crop.",
           "format": "double",
+          "maximum": 16,
+          "minimum": 0,
           "type": [
             "number",
             "null"
           ]
         },
         "pages": {
-          "description": "One-based PDF/SVG/PNG pages; None selects all PDF pages or page 1 for SVG/PNG.",
+          "description": "One-based pages. PDF combines them in one file (default all). SVG/PNG write one file\nper page (default page 1 without crop). Multiple image pages return OutputBatchOutcome.",
           "items": {
             "format": "uint32",
-            "minimum": 0,
+            "minimum": 1,
             "type": "integer"
           },
+          "minItems": 1,
           "type": [
             "array",
             "null"
-          ]
+          ],
+          "uniqueItems": true
         },
         "pdfPassword": {
+          "description": "PDF open password. Omit for an unprotected file.",
+          "maxLength": 128,
+          "minLength": 1,
           "type": [
             "string",
             "null"
           ]
         },
         "pngQuality": {
+          "description": "PNG quantization quality. Omit for lossless output.",
           "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
+          "maximum": 100,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
           ]
         },
         "pngTransparent": {
+          "default": false,
+          "description": "PNG only. Use a transparent background.",
           "type": [
             "boolean",
             "null"
@@ -3474,7 +3503,10 @@
           "$ref": "#/$defs/OutputSource"
         },
         "waitMs": {
+          "default": 0,
+          "description": "Maximum milliseconds to wait for the job. Zero returns immediately.",
           "format": "uint64",
+          "maximum": 30000,
           "minimum": 0,
           "type": [
             "integer",
@@ -3482,8 +3514,11 @@
           ]
         },
         "width": {
+          "default": 1600,
+          "description": "PNG width in pixels. Each image is limited to 16 million pixels.",
           "format": "uint32",
-          "minimum": 0,
+          "maximum": 4096,
+          "minimum": 1,
           "type": [
             "integer",
             "null"

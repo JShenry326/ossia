@@ -27,7 +27,7 @@ pub enum OutputFormat {
     MusicXml,
 }
 
-/// A visual region selected from an immutable rendered score.
+/// Pages and measures are one-based (start <= end). System and staff indices are zero-based.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(
     tag = "kind",
@@ -37,43 +37,56 @@ pub enum OutputFormat {
 )]
 pub enum OutputCrop {
     Measures {
+        #[schemars(extend("properties" = {"start": {"minimum": 1}, "end": {"minimum": 1}}))]
         range: MeasureRange,
         staff: Option<usize>,
     },
     System {
+        #[schemars(range(min = 1))]
         page: u32,
         system_index: usize,
         staff: Option<usize>,
     },
 }
 
-/// Write one output file or a page batch from a completed job snapshot or an immutable version.
-/// PDF may use an open password; PNG may use lossy quality and transparency options.
-/// MusicXML exports editable notation for the whole snapshot.
-/// MIDI and WAV may select an inclusive one-based measure range; WAV contains the playback mix.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OutputArgs {
     pub source: OutputSource,
+    /// MusicXML writes one complete editable score. WAV renders the playback mix as 44.1 kHz stereo PCM.
     pub format: OutputFormat,
-    /// One-based PDF/SVG/PNG pages; None selects all PDF pages or page 1 for SVG/PNG.
+    /// One-based pages. PDF combines them in one file (default all). SVG/PNG write one file
+    /// per page (default page 1 without crop). Multiple image pages return OutputBatchOutcome.
+    #[schemars(length(min = 1), inner(range(min = 1)), extend("uniqueItems" = true))]
     pub pages: Option<Vec<u32>>,
+    /// PNG width in pixels. Each image is limited to 16 million pixels.
+    #[schemars(range(min = 1, max = 4096), extend("default" = 1600))]
     pub width: Option<u32>,
+    /// PDF open password. Omit for an unprotected file.
+    #[schemars(length(min = 1, max = 128))]
     pub pdf_password: Option<String>,
+    /// PNG quantization quality. Omit for lossless output.
+    #[schemars(range(min = 1, max = 100))]
     pub png_quality: Option<u8>,
+    /// PNG only. Use a transparent background.
+    #[schemars(extend("default" = false))]
     pub png_transparent: Option<bool>,
-    /// Include the document's current freehand drawing in visual output.
+    /// PDF, SVG and PNG only. Capture the current freehand drawing at submission.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub include_drawing: Option<bool>,
-    /// Absolute file path. Omit to write a transient file in the system temporary directory.
+    /// Absolute path for a single file. Image exports must resolve to one page.
+    /// Mutually exclusive with outputDirectory.
     pub output_path: Option<String>,
-    /// Absolute parent directory for a multi-page or crop batch. Omit to use the system temporary directory.
+    /// Absolute parent for a new SVG/PNG batch directory. Requires crop or explicit pages.
     pub output_directory: Option<String>,
+    /// SVG/PNG only. Returns OutputBatchOutcome with one crop per affected page.
+    /// An optional single-page filter in pages must match the system page for a system crop.
     pub crop: Option<OutputCrop>,
+    /// Crop padding in staff spaces. Requires crop.
+    #[schemars(range(min = 0, max = 16), extend("default" = 2))]
     pub padding_staff_spaces: Option<f64>,
-    /// Expand written repeats in whole MIDI exports by default. Set false to keep the original MIDI.
-    /// Already unfolded MIDI is unchanged. With audioRange, measures always refer to the original MIDI.
+    /// Whole MIDI only. Expand written repeats by default. Already unfolded MIDI is unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub expand_repeats: Option<bool>,
@@ -81,8 +94,12 @@ pub struct OutputArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub omit_unpaired_slurs: Option<bool>,
-    /// Inclusive measures for MIDI/WAV snippets; None exports the complete snapshot.
+    /// MIDI/WAV only. Inclusive measures with 1 <= start <= end. Requires stable measure
+    /// numbers without pickups or partial measures. MIDI uses the original repeat structure.
+    #[schemars(extend("properties" = {"start": {"minimum": 1}, "end": {"minimum": 1}}))]
     pub audio_range: Option<MeasureRange>,
+    /// Maximum milliseconds to wait for the job. Zero returns immediately.
+    #[schemars(range(max = 30000), extend("default" = 0))]
     pub wait_ms: Option<u64>,
 }
 
