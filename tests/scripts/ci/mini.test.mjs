@@ -32,6 +32,7 @@ const child = {
   status: 'completed',
   conclusion: 'success',
 };
+const queuedRun = { ...child, status: 'queued', conclusion: null };
 const job = {
   name: 'mac',
   runner_id: 3,
@@ -55,9 +56,13 @@ async function simulate({
   jobs = [job],
   machine = () => runner,
   broken,
+  cancelDelay = 0,
 } = {}) {
   let clock = 0;
   const calls = [];
+  let id = 3;
+  let cancelledAt;
+  const dispatches = [];
   async function api(path, body) {
     calls.push(path);
     if (broken === path) throw new Error('unavailable');
@@ -65,27 +70,19 @@ async function simulate({
       case '/runners':
         return { runners: [machine(calls.length)] };
       case '/workflows/check.yml/dispatches':
-        assert.deepEqual(body, {
-          ref: 'main',
-          inputs: overrides.MINI_TAG
-            ? {
-                parent: '8',
-                attempt: '2',
-                sha: env.GITHUB_SHA,
-                expires: '120',
-                tag: overrides.MINI_TAG,
-                binding: overrides.MINI_BINDING,
-              }
-            : overrides.GITHUB_EVENT_NAME === 'workflow_dispatch'
-              ? { parent: 'smoke', attempt: '8', sha: env.GITHUB_SHA, expires: '120' }
-              : { parent: '8', attempt: '2', sha: env.GITHUB_SHA, expires: '120' },
-        });
-        return { workflow_run_id: 4 };
-      case '/runs/4':
-        return typeof run === 'function' ? run(clock) : run;
-      case '/runs/4/jobs':
-        return { jobs };
-      case '/runs/4/cancel':
+        dispatches.push(body);
+        cancelledAt = undefined;
+        return { workflow_run_id: ++id };
+      case '/runs/' + id: {
+        const state = typeof run === 'function' ? run(clock, id) : run;
+        if (cancelledAt !== undefined && clock - cancelledAt >= cancelDelay)
+          return { ...state, id, status: 'completed', conclusion: 'cancelled' };
+        return { ...state, id };
+      }
+      case '/runs/' + id + '/jobs':
+        return { jobs: typeof jobs === 'function' ? jobs(clock, id) : jobs };
+      case '/runs/' + id + '/cancel':
+        cancelledAt = clock;
         return;
       default:
         throw Error('unexpected request');
@@ -99,7 +96,7 @@ async function simulate({
       clock += ms;
     },
   );
-  return { ...result, clock, calls };
+  return { ...result, clock, calls, dispatches };
 }
 
 test('untrusted events and disabled routes never contact the private repository', async () => {
@@ -127,7 +124,14 @@ test('shadow dispatch does not wait for, cancel or accept the child result', asy
   assert.deepEqual(result.calls, ['/runners', '/workflows/check.yml/dispatches']);
 });
 test('prefer requires the exact private revision, request, worker and successful checks', async () => {
-  assert.equal((await simulate()).route, 'passed');
+  const normal = await simulate();
+  assert.equal(normal.route, 'passed');
+  assert.deepEqual(normal.dispatches, [
+    {
+      ref: 'main',
+      inputs: { parent: '8', attempt: '2', sha: env.GITHUB_SHA, expires: '165' },
+    },
+  ]);
   for (const run of [
     { ...child, head_sha: env.GITHUB_SHA },
     { ...child, run_attempt: 2 },
@@ -157,6 +161,7 @@ test('only an infrastructure failure can select the backup after a failed step',
       run: { ...child, conclusion: 'failure' },
       jobs: [{ ...job, conclusion: 'failure', steps: [{ name, conclusion: 'failure' }] }],
     });
+    assert.equal(result.dispatches.length, ['Preflight', 'Download source'].includes(name) ? 2 : 1);
     assert.equal(
       result.route,
       ['Preflight', 'Download source'].includes(name) ? 'hosted' : 'failed',
@@ -166,7 +171,6 @@ test('only an infrastructure failure can select the backup after a failed step',
 test('cancel precisely the dispatched child on queue, disconnect or runtime timeout', async () => {
   const run = { ...child, status: 'in_progress', conclusion: null };
   for (const [options, expected] of [
-    [{ jobs: [] }, 75000],
     [{ machine: (n) => (n === 1 ? runner : { ...runner, status: 'offline' }) }, 90000],
     [{}, 1500000],
   ]) {
@@ -204,6 +208,12 @@ test('only the main diagnostics workflow can request a source-free probe while d
   };
   const result = await simulate({ overrides, run, jobs: [probe] });
   assert.equal(result.route, 'passed');
+  assert.deepEqual(result.dispatches[0].inputs, {
+    parent: 'smoke',
+    attempt: '8',
+    sha: env.GITHUB_SHA,
+    expires: '165',
+  });
   assert.equal((await simulate({ overrides, run })).route, 'failed');
   assert.equal((await simulate({ jobs: [probe] })).route, 'failed');
 });
@@ -237,7 +247,23 @@ test('only a completed package and upload from the checked worker yield a releas
     ...job.steps.slice(0, -1),
     ...['Package macOS', 'Upload candidates'].map((name) => ({ name, conclusion: 'success' })),
   ];
-  assert.equal((await simulate({ overrides, jobs: [{ ...job, steps }] })).id, 4);
+  const release = await simulate({ overrides, jobs: [{ ...job, steps }] });
+  assert.equal(release.id, 4);
+  assert.deepEqual(release.dispatches[0].inputs, {
+    parent: '8',
+    attempt: '2',
+    sha: env.GITHUB_SHA,
+    expires: '165',
+    tag: overrides.MINI_TAG,
+    binding: overrides.MINI_BINDING,
+  });
+  const retry = await simulate({
+    overrides,
+    run: (_, id) => (id === 4 ? queuedRun : child),
+    jobs: (_, id) => (id === 4 ? [] : [{ ...job, steps }]),
+  });
+  assert.equal(retry.id, 5);
+  assert.deepEqual(retry.dispatches[1].inputs, { ...release.dispatches[0].inputs, expires: '300' });
   assert.equal((await simulate({ overrides })).id, undefined);
   for (const change of [
     { MINI_TAG: 'main' },
@@ -247,6 +273,100 @@ test('only a completed package and upload from the checked worker yield a releas
     assert.deepEqual((await simulate({ overrides: { ...overrides, ...change } })).calls, []);
   for (const name of ['Package macOS', 'Upload candidates']) {
     const failed = steps.map((s) => (s.name === name ? { name, conclusion: 'failure' } : s));
-    assert.equal((await simulate({ overrides, jobs: [{ ...job, steps: failed }] })).id, undefined);
+    const result = await simulate({ overrides, jobs: [{ ...job, steps: failed }] });
+    assert.equal(result.id, undefined);
+    assert.equal(result.route, 'failed');
+    assert.equal(result.dispatches.length, 1);
   }
+});
+
+test('a slow token refresh can finish before the queue deadline', async () => {
+  const result = await simulate({
+    run: (clock) => (clock < 135000 ? queuedRun : child),
+    jobs: (clock) => (clock < 135000 ? [] : [job]),
+  });
+  assert.equal(result.route, 'passed');
+  assert.equal(result.dispatches.length, 1);
+  assert.equal(result.clock, 135000);
+});
+
+test('retry a queue timeout once after cancellation with a fresh deadline and run ID', async () => {
+  const result = await simulate({
+    run: (_, id) => (id === 4 ? queuedRun : child),
+    jobs: (_, id) => (id === 4 ? [] : [job]),
+    cancelDelay: 5000,
+  });
+  assert.equal(result.route, 'passed');
+  assert.equal(result.clock, 140000);
+  assert.deepEqual(
+    result.dispatches.map((d) => d.inputs.expires),
+    ['165', '305'],
+  );
+  assert.deepEqual(
+    result.calls.filter((path) => path.endsWith('/cancel')),
+    ['/runs/4/cancel'],
+  );
+  assert.equal(result.calls.at(-1), '/runs/5/jobs');
+});
+
+test('two queue timeouts cancel both children and select hosted macOS', async () => {
+  const result = await simulate({ run: queuedRun, jobs: [] });
+  assert.equal(result.reason, 'queue-timeout');
+  assert.equal(result.route, 'hosted');
+  assert.equal(result.dispatches.length, 2);
+  assert.deepEqual(
+    result.calls.filter((path) => path.endsWith('/cancel')),
+    ['/runs/4/cancel', '/runs/5/cancel'],
+  );
+});
+
+test('never duplicate uncertain dispatches or retry on a busy runner', async () => {
+  for (const options of [
+    { cancelDelay: Infinity },
+    { broken: '/runs/4/cancel' },
+    { broken: '/runs/4/jobs' },
+    { machine: (n) => ({ ...runner, busy: n > 1 }) },
+  ]) {
+    const result = await simulate({ run: queuedRun, jobs: [], ...options });
+    assert.equal(result.route, 'hosted');
+    assert.equal(result.dispatches.length, 1);
+  }
+});
+
+test('a retry shares the original overall deadline', async () => {
+  const result = await simulate({
+    run: (_, id) => (id === 4 ? queuedRun : { ...child, status: 'in_progress' }),
+    jobs: (_, id) => (id === 4 ? [] : [job]),
+  });
+  assert.equal(result.reason, 'budget');
+  assert.equal(result.clock, 1500000);
+  assert.equal(result.calls.at(-1), '/runs/5/cancel');
+});
+
+test('a failed check reported during cancellation prevents redispatch', async () => {
+  const result = await simulate({
+    run: queuedRun,
+    cancelDelay: 5000,
+    jobs: (clock) =>
+      clock < 140000
+        ? []
+        : [
+            {
+              ...job,
+              conclusion: 'failure',
+              steps: [{ name: 'Check macOS', conclusion: 'failure' }],
+            },
+          ],
+  });
+  assert.equal(result.route, 'failed');
+  assert.equal(result.dispatches.length, 1);
+});
+
+test('the retry must independently verify the private revision', async () => {
+  const result = await simulate({
+    run: (_, id) => (id === 4 ? queuedRun : { ...child, head_sha: env.GITHUB_SHA }),
+    jobs: [],
+  });
+  assert.equal(result.reason, 'identity');
+  assert.equal(result.dispatches.length, 2);
 });

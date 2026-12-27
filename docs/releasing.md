@@ -33,6 +33,14 @@ its App key. Keep MINI_REVISION pinned to the reviewed private main
 commit. The worker accepts only the checked public main tip. The tag
 supplies the version. If main has advanced, use hosted builders.
 
+Check and packaging wait up to 135 seconds for the mini to accept each
+dispatch. Each request expires after 165 seconds. The controller retries
+once after a confirmed queue cancellation or a failed preflight or source
+download. The same runner must be online and idle, with time for another
+queue window in the original budget (25 minutes for Check, 45 for
+packaging). Unconfirmed cancellations and missing dispatch receipts
+select hosted macOS. The controller never retries a failed check or build.
+
 The dedicated account needs the Xcode command line tools, Python 3.9 or
 later, Node 24.22.2, pnpm 12.4.1, Rust 1.92.0 and Rosetta for Intel.
 Keep the Node version used to generate release documentation in sync with

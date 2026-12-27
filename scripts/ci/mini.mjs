@@ -3,6 +3,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const repo = 'https://api.github.com/repos/micooz/ossia-ci/actions';
+// Allow a 100s token request, runner backoff and another acquisition attempt.
+// Preflight accepts deadlines at most 180s ahead of the worker clock.
+const queueTimeout = 135_000;
+const startWindowSeconds = 165;
 const hosted = (reason) => ({ route: 'hosted', reason });
 const failed = (reason) => ({ route: 'failed', reason });
 
@@ -61,16 +65,35 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
           runner.labels.some(({ name }) => name.toLowerCase() === label),
         ),
     );
-  let run;
-  let finished = false;
-  const abort = () => {
-    if (run) void api(run + '/cancel', {}).finally(() => process.exit(130));
-  };
+  const deadline = now() + (release ? 45 : 25) * 60_000;
   try {
     const runner = await findRunner();
     if (runner?.status !== 'online' || runner.busy !== false) return hosted('unavailable');
+    const result = await dispatch(runner, true);
+    if (!['queue-timeout', 'setup-failure'].includes(result.reason)) return result;
+
+    const live = await findRunner();
+    if (
+      live?.id !== runner.id ||
+      live.status !== 'online' ||
+      live.busy !== false ||
+      now() + queueTimeout >= deadline
+    )
+      return result;
+    console.log(`Retrying Mac mini dispatch after ${result.reason}`);
+    return await dispatch(live, false);
+  } catch {
+    return hosted('api-unavailable');
+  }
+
+  async function dispatch(runner, canRetry) {
     const start = now();
-    const inputs = { parent, attempt, sha, expires: String(Math.floor(start / 1000) + 120) };
+    const inputs = {
+      parent,
+      attempt,
+      sha,
+      expires: String(Math.floor(start / 1000) + startWindowSeconds),
+    };
     if (release) Object.assign(inputs, { tag: env.MINI_TAG, binding: env.MINI_BINDING });
     const { workflow_run_id: id } = await api('/workflows/check.yml/dispatches', {
       ref: 'main',
@@ -78,89 +101,107 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
     });
     if (!Number.isSafeInteger(id) || id <= 0) return hosted('no-dispatch-receipt');
     if (mode === 'shadow') return hosted('shadow');
-    run = '/runs/' + id;
-    process.once('SIGINT', abort);
-    process.once('SIGTERM', abort);
-    let offline;
-    let started = false;
-    while (true) {
-      const child = await api(run);
-      if (
-        child.id !== id ||
-        child.run_attempt !== 1 ||
-        child.head_sha !== env.MINI_REVISION ||
-        child.event !== 'workflow_dispatch' ||
-        child.path !== '.github/workflows/check.yml'
-      )
-        return failed('identity');
-      // A queued dispatch initially reports the workflow name as its title.
-      if (child.display_title !== `Ossia ${parent}.${attempt} ${sha}`) {
+    const run = '/runs/' + id;
+    const abort = () => {
+      void api(run + '/cancel', {}).finally(() => process.exit(130));
+    };
+    let finished = false;
+    let cancelling;
+    try {
+      process.once('SIGINT', abort);
+      process.once('SIGTERM', abort);
+      let offline;
+      let started = false;
+      while (true) {
+        const child = await api(run);
         if (
-          child.status === 'queued' &&
-          child.display_title === 'Mac mini' &&
-          now() - start < 15000
-        ) {
-          await sleep(2000);
+          child.id !== id ||
+          child.run_attempt !== 1 ||
+          child.head_sha !== env.MINI_REVISION ||
+          child.event !== 'workflow_dispatch' ||
+          child.path !== '.github/workflows/check.yml'
+        )
+          return failed('identity');
+        // A queued dispatch initially reports the workflow name as its title.
+        if (child.display_title !== `Ossia ${parent}.${attempt} ${sha}`) {
+          if (
+            child.status === 'queued' &&
+            child.display_title === 'Mac mini' &&
+            now() - start < 15000
+          ) {
+            await sleep(2000);
+            continue;
+          }
+          return failed('identity');
+        }
+        const { jobs } = await api(run + '/jobs');
+        const job = jobs.find(({ name }) => name === 'mac');
+        const step = (name) => job?.steps?.find((s) => s.name === name)?.conclusion;
+        if (job?.runner_id && job.runner_id !== runner.id) return failed('runner');
+        if (
+          step('Check macOS') === 'failure' ||
+          step('Package macOS') === 'failure' ||
+          step('Upload candidates') === 'failure' ||
+          step('Validate source') === 'failure' ||
+          step('Fetch trusted main') === 'failure'
+        )
+          return failed('check');
+        if (child.status === 'completed') {
+          finished = true;
+          if (step('Preflight') === 'failure' || step('Download source') === 'failure')
+            return hosted('setup-failure');
+          if (child.conclusion === 'timed_out') return hosted('preflight-or-timeout');
+          if (cancelling !== undefined && child.conclusion === 'cancelled')
+            return hosted('queue-timeout');
+          if (
+            child.conclusion === 'success' &&
+            job?.conclusion === 'success' &&
+            job.runner_id === runner.id &&
+            ['Preflight', 'Validate source'].every((name) => step(name) === 'success') &&
+            [
+              'Download source',
+              'Fetch trusted main',
+              ...(release ? ['Package macOS', 'Upload candidates'] : ['Check macOS']),
+            ].every((name) => step(name) === (smoke ? 'skipped' : 'success'))
+          ) {
+            if (release) return { route: 'passed', reason: 'verified', id };
+            return { route: 'passed', reason: 'verified' };
+          }
+          return failed('incomplete-or-failed');
+        }
+        // Step logs can lag the worker while GitHub uploads results.
+        if (job?.runner_id === runner.id && job.status === 'in_progress') started = true;
+        if (now() >= deadline) return hosted('budget');
+        // A cancellation receipt only acknowledges the request. Wait for a terminal
+        // result before dispatching another child for the same public attempt.
+        if (cancelling !== undefined) {
+          if (now() - cancelling >= 30_000) return hosted('cancel-unconfirmed');
+          await sleep(5000);
           continue;
         }
-        return failed('identity');
-      }
-      const { jobs } = await api(run + '/jobs');
-      const job = jobs.find(({ name }) => name === 'mac');
-      const step = (name) => job?.steps?.find((s) => s.name === name)?.conclusion;
-      if (job?.runner_id && job.runner_id !== runner.id) return failed('runner');
-      if (
-        step('Check macOS') === 'failure' ||
-        step('Validate source') === 'failure' ||
-        step('Fetch trusted main') === 'failure'
-      )
-        return failed('check');
-      if (child.status === 'completed') {
-        finished = true;
-        if (
-          step('Preflight') === 'failure' ||
-          step('Download source') === 'failure' ||
-          child.conclusion === 'timed_out'
-        )
-          return hosted('preflight-or-timeout');
-        if (
-          child.conclusion === 'success' &&
-          job?.conclusion === 'success' &&
-          job.runner_id === runner.id &&
-          ['Preflight', 'Validate source'].every((name) => step(name) === 'success') &&
-          [
-            'Download source',
-            'Fetch trusted main',
-            ...(release ? ['Package macOS', 'Upload candidates'] : ['Check macOS']),
-          ].every((name) => step(name) === (smoke ? 'skipped' : 'success'))
-        ) {
-          if (release) return { route: 'passed', reason: 'verified', id };
-          return { route: 'passed', reason: 'verified' };
+        if (!started && now() - start >= queueTimeout) {
+          if (!canRetry) return hosted('queue-timeout');
+          cancelling = now();
+          await api(run + '/cancel', {});
+          continue;
         }
-        return failed('incomplete-or-failed');
+        if (started) {
+          const live = await findRunner();
+          if (live?.id === runner.id && live.status === 'online') offline = undefined;
+          else offline ??= now();
+          if (offline !== undefined && now() - offline >= 90000) return hosted('offline');
+        }
+        await sleep(started ? 15000 : 5000);
       }
-      // Step logs can lag the worker while GitHub uploads results.
-      if (job?.runner_id === runner.id && job.status === 'in_progress') started = true;
-      if (!started && now() - start >= 75000) return hosted('queue-timeout');
-      if (now() - start >= (release ? 45 : 25) * 60000) return hosted('budget');
-      if (started) {
-        const live = await findRunner();
-        if (live?.id === runner.id && live.status === 'online') offline = undefined;
-        else offline ??= now();
-        if (offline !== undefined && now() - offline >= 90000) return hosted('offline');
-      }
-      await sleep(started ? 15000 : 5000);
-    }
-  } catch {
-    return hosted('api-unavailable');
-  } finally {
-    process.off('SIGINT', abort);
-    process.off('SIGTERM', abort);
-    if (run && !finished) {
-      try {
-        await api(run + '/cancel', {});
-      } catch {
-        console.warn('Could not confirm child cancellation');
+    } finally {
+      process.off('SIGINT', abort);
+      process.off('SIGTERM', abort);
+      if (!finished && cancelling === undefined) {
+        try {
+          await api(run + '/cancel', {});
+        } catch {
+          console.warn('Could not confirm child cancellation');
+        }
       }
     }
   }
