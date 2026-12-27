@@ -275,8 +275,8 @@ impl Runtime {
             revision,
             snapshot,
             settings: ScoreSettings {
-                revision: 0,
                 instruments,
+                ..ScoreSettings::default()
             },
         };
         let id = self

@@ -11,7 +11,7 @@ use std::{
 
 struct FixtureEngine {
     midi: AtomicBool,
-    rendered_audio: Mutex<Vec<ScorePlayback>>,
+    rendered_audio: Mutex<Vec<(ScorePlayback, Option<Reverb>)>>,
 }
 
 impl FixtureEngine {
@@ -24,8 +24,11 @@ impl FixtureEngine {
 }
 
 impl EngineBackend for FixtureEngine {
-    fn render_wav(&self, playback: &ScorePlayback, _: &RunContext) -> Result<Vec<u8>> {
-        self.rendered_audio.lock().unwrap().push(playback.clone());
+    fn render_wav(&self, playback: &ScorePlayback, context: &RunContext) -> Result<Vec<u8>> {
+        self.rendered_audio
+            .lock()
+            .unwrap()
+            .push((playback.clone(), context.reverb));
         Ok(b"captured wav".to_vec())
     }
     fn build_id(&self) -> &str {
@@ -175,6 +178,7 @@ async fn wav_job_uses_settings_captured_at_submission() {
     }))
     .unwrap();
     let job = runtime.output(args).unwrap();
+    settings.reverb = None;
     settings.instruments.insert(part, SampleInstrument::Violin);
     runtime
         .library
@@ -196,7 +200,9 @@ async fn wav_job_uses_settings_captured_at_submission() {
     );
     {
         let captured = engine.rendered_audio.lock().unwrap();
+        assert_eq!(captured[0].1, Some(Reverb::RecitalHall));
         assert!(captured[0]
+            .0
             .notes
             .iter()
             .all(|note| note.instrument == SampleInstrument::Guitar));
@@ -222,8 +228,10 @@ async fn wav_job_uses_settings_captured_at_submission() {
         JobState::Done
     );
     let captured = engine.rendered_audio.lock().unwrap();
-    assert!(!captured[1].notes.is_empty());
+    assert_eq!(captured[1].1, None);
+    assert!(!captured[1].0.notes.is_empty());
     assert!(captured[1]
+        .0
         .notes
         .iter()
         .all(|note| note.instrument == SampleInstrument::Violin));

@@ -56,7 +56,15 @@ export function pianoResponse(rate: number, body = true) {
 
 /** Feed one mono sum into a stereo return with the same reflections for all instruments. */
 export function createPianoSpace(context: BaseAudioContext, master: GainNode, body = true) {
-  const [left, right] = pianoResponse(context.sampleRate, body);
+  return stereoReturn(context, master, pianoResponse(context.sampleRate, body));
+}
+
+/** A mono send with a stereo impulse, calibrated without Web Audio normalization. */
+export function stereoReturn(
+  context: BaseAudioContext,
+  master: GainNode,
+  [left, right]: ReturnType<typeof pianoResponse>,
+) {
   const impulse = context.createBuffer(2, left.length, context.sampleRate);
   impulse.copyToChannel(left, 0);
   impulse.copyToChannel(right, 1);

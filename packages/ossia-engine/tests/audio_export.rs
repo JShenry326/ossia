@@ -890,3 +890,40 @@ fn held_piano_string_responds_to_an_octave_only_while_open() {
     }
     assert!(peak > 5);
 }
+
+#[test]
+fn late_reverb_preserves_attacks_and_excerpt_bounds_and_skips_previews() {
+    let mut note = stroke(60, 80, 0.);
+    note.instrument = SampleInstrument::Guitar;
+    note.unpitched = None;
+    note.duration_seconds = 0.3;
+    let score = playback(vec![note]);
+    let root = audio_root();
+    let render = |ctx: &RunContext| {
+        let bytes = render_wav(&score, &root, ctx).unwrap();
+        hound::WavReader::new(Cursor::new(bytes))
+            .unwrap()
+            .samples::<i16>()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+    };
+    let mut context = RunContext::default();
+    let dry = render(&context);
+    let preview = render_sound_preview(&score, &root, &context).unwrap();
+    context.reverb = Some(ossia_types::Reverb::ConcertHall);
+    let wet = render(&context);
+    assert_eq!(&dry[..2000], &wet[..2000]);
+    assert_eq!(wet.len(), dry.len() + 2 * 44100 * 19 / 10);
+    assert!(wet[dry.len()..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .any(|p| p[0].abs_diff(p[1]) > 5));
+    assert!(wet[wet.len() - 1000..].iter().all(|s| s.unsigned_abs() < 4));
+    assert!(render_sound_preview(&score, &root, &context).unwrap() == preview);
+    context.audio_excerpt = true;
+    let excerpt = render(&context);
+    assert_eq!(excerpt.len(), 2 * 13230);
+    assert_eq!(&excerpt[..20000], &wet[..20000]);
+    assert_eq!(excerpt.last(), Some(&0));
+}

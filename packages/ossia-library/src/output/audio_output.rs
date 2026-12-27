@@ -65,6 +65,7 @@ impl Library {
         let playback = self.audio_playback(snapshot, render, range, settings)?;
         let mut context = context.clone();
         context.audio_excerpt = range.is_some();
+        context.reverb = settings.and_then(|s| s.reverb);
         engine.render_wav(&playback, &context)
     }
 

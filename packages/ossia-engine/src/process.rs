@@ -34,6 +34,8 @@ pub struct RunContext {
     pub sound_banks: Option<std::collections::HashMap<&'static str, Result<PathBuf, &'static str>>>,
     /// Limit WAV output to the clipped playback timeline, including a short final fade.
     pub audio_excerpt: bool,
+    /// Optional acoustic space for score WAV output.
+    pub reverb: Option<ossia_types::Reverb>,
     /// Converter for MusicXML input and intermediates.
     pub musicxml_converter: Option<ossia_types::MusicXmlConverter>,
     /// Settings for converting MIDI to notation.
@@ -59,6 +61,7 @@ impl RunContext {
             model_service: None,
             audio_options: None,
             audio_excerpt: false,
+            reverb: None,
             sound_banks: None,
             midi_notation: None,
             notation_title: None,

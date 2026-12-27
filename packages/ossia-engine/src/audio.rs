@@ -1,6 +1,7 @@
 mod layers;
 mod mixer;
 mod piano_space;
+mod reverb;
 mod stage;
 
 use super::RunContext;
@@ -443,7 +444,12 @@ pub(crate) fn render(
         samples.push(decode_sample(&path.display().to_string(), &bytes)?);
     }
 
-    mixer::render(playback, plans, &samples, context)
+    let reverb = if matches!(mix, Mix::Score) {
+        context.reverb
+    } else {
+        None
+    };
+    mixer::render(playback, plans, &samples, context, reverb)
 }
 
 #[cfg(test)]

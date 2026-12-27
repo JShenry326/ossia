@@ -380,3 +380,104 @@ test('a sustained crescendo resumes and changes speed without resetting its leve
     expect(levels[i]).toBeCloseTo(gain / 1.1, 2),
   );
 });
+
+test('loop reverb crosses the boundary, auditions stay dry and stopping clears the room', async ({
+  context,
+}) => {
+  const { page } = await pageWithPlayback(context, playback([system(1, 0, 2)]));
+  const result = await page.evaluate(
+    async (path) => {
+      const { ScoreAudio }: typeof import('@ossia/viewer/scoreAudio.ts') = await import(path);
+      const rate = 44100;
+      const clock = new OfflineAudioContext(2, rate * 3, rate);
+      Object.defineProperty(window, 'AudioContext', {
+        value: function () {
+          return clock;
+        },
+      });
+      clock.decodeAudioData = async () => {
+        const sample = clock.createBuffer(1, rate, rate);
+        sample.getChannelData(0)[0] = 1;
+        return sample;
+      };
+      const audio = new ScoreAudio();
+      await audio.load(['guitar']);
+      audio.prepareReverb('concertHall');
+      await audio.play([60], 0, 0.2, 'guitar');
+      await audio.play([60], 0.5, 0.2, 'guitar', false, 0, undefined, 0.52, { gain: 1 });
+      await audio.play([60], 1, 0.2, 'guitar', false, 0, undefined, undefined, { gain: 1 });
+      const paused = clock.suspend(1.4);
+      const output = clock.startRendering();
+      await paused;
+      audio.stopAll();
+      await clock.resume();
+      const buffer = await output;
+      return [0, 1].map((c) => {
+        const data = buffer.getChannelData(c);
+        const peak = (start: number, end: number) =>
+          data.subarray(start * rate, end * rate).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+        return [
+          peak(0, 0.02),
+          peak(0.025, 0.49),
+          peak(0.53, 0.99),
+          peak(1.04, 1.39),
+          peak(1.42, 3),
+        ];
+      });
+    },
+    await viewerModuleUrl(page, 'scoreAudio.ts'),
+  );
+  for (const channel of result) {
+    expect(channel[0]).toBeGreaterThan(0);
+    expect(channel[1]).toBe(0);
+    expect(channel[2]).toBeGreaterThan(0.001);
+    expect(channel[3]).toBeGreaterThan(0.00001);
+    expect(channel[4]).toBe(0);
+  }
+});
+
+test('switching reverb affects an already sounding voice without replaying it', async ({
+  context,
+}) => {
+  const { page } = await pageWithPlayback(context, playback([system(1, 0, 2)]));
+  const peaks = await page.evaluate(
+    async (path) => {
+      const { ScoreAudio }: typeof import('@ossia/viewer/scoreAudio.ts') = await import(path);
+      const rate = 44100;
+      const clock = new OfflineAudioContext(2, rate * 2, rate);
+      Object.defineProperty(window, 'AudioContext', {
+        value: function () {
+          return clock;
+        },
+      });
+      clock.decodeAudioData = async () => {
+        const buffer = clock.createBuffer(1, rate * 2, rate);
+        for (const t of [0, 0.5, 1, 1.5]) buffer.getChannelData(0)[rate * t] = 1;
+        return buffer;
+      };
+      const audio = new ScoreAudio();
+      await audio.load(['guitar']);
+      await audio.play([61], 0, 2, 'guitar', false, 0, undefined, undefined, { gain: 1 });
+      const changes = [0.25, 0.75, 1.25].map((t) => clock.suspend(t));
+      const result = clock.startRendering();
+      for (const [i, space] of (['practiceRoom', 'concertHall', undefined] as const).entries()) {
+        await changes[i];
+        audio.prepareReverb(space);
+        await clock.resume();
+      }
+      const samples = (await result).getChannelData(0);
+      return [0, 0.5, 1, 1.5].map((t) => ({
+        dry: samples[t * rate],
+        wet: samples
+          .subarray((t + 0.04) * rate, (t + 0.2) * rate)
+          .reduce((max, v) => Math.max(max, Math.abs(v)), 0),
+      }));
+    },
+    await viewerModuleUrl(page, 'scoreAudio.ts'),
+  );
+  expect(peaks.map((p) => p.dry)).toEqual(Array(4).fill(peaks[0]!.dry));
+  expect(peaks[0]!.wet).toBe(0);
+  expect(peaks[1]!.wet).toBeGreaterThan(0);
+  expect(peaks[2]!.wet).toBeGreaterThan(0);
+  expect(peaks[3]!.wet).toBe(0);
+});

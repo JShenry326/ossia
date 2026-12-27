@@ -17,6 +17,7 @@ fn main() {
         UnpitchedSound,
         SampleInstrument,
         ScoreSettings,
+        Reverb,
         AnalysisStatus,
         MeasureRange,
         DocumentId,
@@ -318,6 +319,16 @@ fn main() {
         .collect();
     text.push_str("export const legatoSeconds = ");
     text.push_str(&serde_json::to_string(&overlaps).unwrap());
+    text.push_str(" as const;\n\n");
+    let spaces = [
+        Reverb::PracticeRoom,
+        Reverb::RecitalHall,
+        Reverb::ConcertHall,
+        Reverb::Church,
+    ]
+    .map(|space| (space, space.parameters()));
+    text.push_str("export const reverbPresets = ");
+    text.push_str(&serde_json::to_string(&spaces).unwrap());
     text.push_str(" as const;\n\n");
     let check = std::env::args().any(|arg| arg == "--check");
     output("ossia-score-viewer", &text, check);

@@ -113,7 +113,7 @@ export function scorePerformance(
   }
   if (legatoSeconds[instrument] && note.expression && !note.ornamentAnchor)
     return { gain: 1, endGain: note.expression.endGain, ...stage };
-  if (stage) return { gain: 1, ...stage };
+  return { gain: 1, ...stage };
 }
 
 /** Resolve slur overlap against the selected bank. */

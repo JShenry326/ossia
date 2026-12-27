@@ -1,9 +1,10 @@
-import type { SampleInstrument, UiLanguage } from './generated/protocol.ts';
+import type { Reverb, SampleInstrument, UiLanguage } from './generated/protocol.ts';
 import { type soundReasons, soundWarning } from './sounds.ts';
 import { cachedRequest, LruCache } from './utils/cache.ts';
 import { reportBrowserFailure, documentIdFromLocation } from './utils/diagnostics.ts';
 import { createPianoSpace } from './utils/pianoSpace.ts';
 import type { Stage } from './utils/playbackSounds.ts';
+import { ReverbBus } from './utils/reverb.ts';
 import {
   sampleLayers,
   type Sample,
@@ -31,6 +32,7 @@ interface AudioState {
   master: GainNode;
   pianoSpace?: ConvolverNode;
   room?: ConvolverNode;
+  late: ReverbBus;
   catalog: AudioCatalog;
   base: URL;
   format: 'ogg' | 'mp3';
@@ -188,6 +190,11 @@ export class ScoreAudio {
       this.buffers.setByteLimit(this.layeredPiano ? LAYERED_CACHE_BYTES : CACHE_BYTES);
     }
     return state;
+  }
+
+  /** Switch spaces without interrupting the dry signal or existing voices. */
+  prepareReverb(preset?: Reverb) {
+    this.loaded?.late.set(preset);
   }
 
   /** Prepare each upcoming attack once, including simultaneous and held notes. */
@@ -348,6 +355,8 @@ export class ScoreAudio {
           panner.pan.value = pan;
           output = output.connect(panner);
         }
+        // Loop voices fade at the boundary, but the room decays across passes.
+        if (performance) output.connect(state.late.input);
         output.connect(state.master);
         source.start(when, sampleOffset);
         if (!oneShot) {
@@ -441,6 +450,7 @@ export class ScoreAudio {
     this.upcoming.clear();
     if (keepTails) return;
     // A seek or stop must also discard samples already in the convolution kernel.
+    this.loaded?.late.clear();
     if (this.loaded?.room) {
       this.loaded.room.disconnect();
       this.loaded.room = undefined;
@@ -486,7 +496,14 @@ export class ScoreAudio {
       const format = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')
         ? 'ogg'
         : 'mp3';
-      return { context, master, catalog, base, format } satisfies AudioState;
+      return {
+        context,
+        master,
+        late: new ReverbBus(master),
+        catalog,
+        base,
+        format,
+      } satisfies AudioState;
     } catch (error) {
       reportBrowserFailure('audio-catalog');
       master.disconnect();

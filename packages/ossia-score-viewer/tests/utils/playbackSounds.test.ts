@@ -40,7 +40,7 @@ test('piano performance follows the selected bank and supports older scores', ()
   expect(scorePerformance(note, 'piano')).toEqual({ gain: 1 });
   note.pianoBalanceGain = 0.75;
   expect(scorePerformance(note, 'piano')).toEqual({ gain: 0.75 });
-  expect(scorePerformance(note, 'guitar')).toBeUndefined();
+  expect(scorePerformance(note, 'guitar')).toEqual({ gain: 1 });
 });
 
 test('slurs and envelopes follow the selected sustained bank and leave auditions dry', () => {
@@ -48,7 +48,7 @@ test('slurs and envelopes follow the selected sustained bank and leave auditions
   const note = timeline.notes[0]!;
   note.expression = { legato: true, endGain: 1.18 };
   expect(scorePerformance(note, 'flute')).toEqual({ gain: 1, endGain: 1.18 });
-  expect(scorePerformance(note, 'guitar')).toBeUndefined();
+  expect(scorePerformance(note, 'guitar')).toEqual({ gain: 1 });
   expect(scorePerformance(note, 'piano')).toEqual({ gain: 1 });
   expect(soundingDuration(note, 'violin')).toBeCloseTo(0.838);
   expect(soundingDuration(note, 'flute')).toBeCloseTo(0.818);

@@ -28,6 +28,7 @@ pub(super) fn render(
     mut plans: Vec<NotePlan>,
     samples: &[DecodedSample],
     context: &RunContext,
+    reverb: Option<ossia_types::Reverb>,
 ) -> Result<Vec<u8>, AppError> {
     let note_end_seconds = playback
         .notes
@@ -55,6 +56,10 @@ pub(super) fn render(
             frames = frames.max(plan.start_frame.saturating_add(plan.stop_frames));
         }
     }
+    if let Some(preset) = reverb.filter(|_| !context.audio_excerpt) {
+        frames = frames.saturating_add(seconds_to_frames(preset.parameters().0)?);
+    }
+    let mut late = reverb.map(super::reverb::Return::new);
     // The library clips attacks to the selected measures. Fade their combined
     // tails at the right boundary, without truncating a full-score export.
     let excerpt_fade = if context.audio_excerpt {
@@ -180,9 +185,17 @@ pub(super) fn render(
                 }
             }
         }
+        // Take one post-pan send from all instruments before the early return.
+        if let Some(late) = &mut late {
+            for frame in mixed[..count * 2].as_chunks_mut::<2>().0 {
+                let wet = late.next((frame[0] + frame[1]) * 0.5);
+                frame[0] += wet[0];
+                frame[1] += wet[1];
+            }
+        }
         if let Some((space, bus)) = &mut piano {
             // Let reflections decay across chunks. Excerpts fade the complete
-            // mix below. A full export keeps its existing duration and dry tail.
+            // mix below. The full export allows the room to decay.
             for (i, input) in bus[..count].iter_mut().enumerate() {
                 let [body, room] = std::mem::take(input);
                 let wet = space.next(body, room);
