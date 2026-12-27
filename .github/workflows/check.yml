@@ -300,8 +300,14 @@ jobs:
           cache: true
           install: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm engine:install
-      - run: pnpm build:backend
+      - name: Install locked engine
+        run: |
+          pnpm engine:install
+          engine_root=$(node scripts/engine/engine.mjs path)
+          echo "OSSIA_TEST_LILYPOND_ROOT=$engine_root" >> "$GITHUB_ENV"
+      - name: Build backend for native checks
+        id: backend
+        run: pnpm build:backend
       - run: pnpm --filter @ossia/ui exec playwright install --with-deps chrome
       - name: Verify native browser workflows
         run: pnpm test:ui:native --grep @ci-native
@@ -312,6 +318,14 @@ jobs:
           path: packages/ui/test-results/native/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Verify instrument playback, examples and conversion
+        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
+        run: cargo test -p ossia-engine -p ossia-backend --lib -- --ignored drum native_gm_ensemble --test-threads=1
+      - name: Verify MIDI import and playback
+        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
+        run: cargo test -p ossia-backend --test native_runtime midi_import_exports_score_and_preserves_playback_events -- --ignored
+        env:
+          OSSIA_TEST_EXECUTABLE: ${{ github.workspace }}/target/debug/ossia-desktop
 
   test-browser-platform-keyboard:
     runs-on: windows-2022
@@ -379,16 +393,8 @@ jobs:
             long_score_preserves_dot_and_accidental_owners_across_pages
       - name: Verify native playback ornaments
         run: cargo test -p ossia-engine --test native_playback_ornaments -- --ignored --test-threads=1
-      - name: Verify instrument playback, examples and conversion
-        run: |
-          cargo test -p ossia-engine --test native_drums -- --ignored --test-threads=1
-          cargo test -p ossia-engine -p ossia-backend --lib -- --ignored drum native_gm_ensemble --test-threads=1
-      - name: Build backend for conversion checks
-        run: pnpm build:backend
-      - name: Verify MIDI import and playback
-        run: cargo test -p ossia-backend --test native_runtime midi_import_exports_score_and_preserves_playback_events -- --ignored
-        env:
-          OSSIA_TEST_EXECUTABLE: ${{ github.workspace }}/target/debug/ossia-desktop
+      - name: Verify native drums
+        run: cargo test -p ossia-engine --test native_drums -- --ignored --test-threads=1
       - name: Verify MusicXML converter corpus
         id: musicxml-corpus
         env:
