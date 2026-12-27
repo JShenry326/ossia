@@ -1,9 +1,42 @@
 import { expect, test } from '@playwright/test';
 
-import { firstId, mockScoreRuntime } from './score-runtime.ts';
+import { firstId, hash, mockScoreRuntime, olderVersionId } from './score-runtime.ts';
+
+test('scrolling before the first sheet finishes loading persists after reload', async ({
+  context,
+  page,
+}) => {
+  const runtime = await mockScoreRuntime(context);
+  const scope = firstId + ':' + hash;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/renders\/[^/]+\/(geometry|pages\/1)$/, async (route) => {
+    await pending;
+    await route.fallback();
+  });
+  const host = page.locator('.page-host').first();
+  const top = async () => (await host.boundingBox())!.y;
+  let scrolled: number;
+  try {
+    await page.goto('/scores?documentId=' + firstId);
+    await expect(host.getByRole('progressbar')).toBeVisible();
+    scrolled = (await top()) - 180;
+    await page.locator('.score-scroll').dispatchEvent('wheel', { deltaY: 180 });
+    await expect.poll(top).toBeCloseTo(scrolled, 0);
+  } finally {
+    release();
+  }
+  await expect(host.locator('.score-image')).toBeVisible();
+  await expect.poll(() => runtime.memories.get(scope)?.view).toBeDefined();
+  await page.reload();
+  await expect(host.locator('.score-image')).toBeVisible();
+  await expect.poll(top).toBeCloseTo(scrolled, 0);
+});
 
 test('layout and pan position persist per score and version', async ({ context, page }) => {
-  await mockScoreRuntime(context);
+  const runtime = await mockScoreRuntime(context);
+  const draft = firstId + ':' + hash;
+  const version = draft + '?version=' + olderVersionId;
   await page.goto(`/scores?documentId=${firstId}`);
   await expect(page.locator('.score-image')).toHaveCount(2);
 
@@ -13,14 +46,14 @@ test('layout and pan position persist per score and version', async ({ context, 
   await page.getByRole('button', { name: '横向' }).click();
   await expect(page.locator('.score-pages.horizontal')).toHaveCount(1);
   await scroll.dispatchEvent('wheel', { deltaX: 240, deltaY: 0 });
-  await page.waitForTimeout(250);
+  await expect.poll(() => runtime.memories.get(draft)?.view).toBeDefined();
   const draftLeft = (await host.boundingBox())!.x;
 
   await page.locator('.score-version-trigger').click();
   await page.getByRole('menuitemradio', { name: /版本 1/ }).click();
   await expect(page.locator('.score-pages.vertical')).toHaveCount(1);
   await scroll.dispatchEvent('wheel', { deltaX: 0, deltaY: 320 });
-  await page.waitForTimeout(250);
+  await expect.poll(() => runtime.memories.get(version)?.view).toBeDefined();
   const versionTop = (await host.boundingBox())!.y;
 
   await page.reload();

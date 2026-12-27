@@ -136,7 +136,8 @@ export function useLibraryMemory(
             const view = device.saveView(value);
             if (
               ((previous?.x ?? 0) === value.x && (previous?.y ?? 0) === value.y) ||
-              previous?.layout !== value.layout ||
+              // The first fitted view can already include a pan made while the sheet loaded.
+              (previous && previous.layout !== value.layout) ||
               (view.x === lastPosition?.x && view.y === lastPosition?.y)
             )
               return;
