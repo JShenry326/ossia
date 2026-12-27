@@ -16,8 +16,8 @@ website only requires Node.js and the checked-in assets and viewer protocol.
 
 ## Navigation
 
-The overview (`/`), use cases (`/cases/`), catalog (`/scores/`) and
-downloads (`/download/`) share the header and footer in `partials/`.
+The overview (`/`), use cases (`/cases/`), catalog (`/scores/`), downloads (`/download/`)
+and help (`/faq/`) share the header and footer in `partials/`.
 Vite inserts them before it resolves assets and marks the current link
 with `aria-current="page"`. The download page includes the installation
 guide at `/download/#guide`. The overview and download page share the
@@ -39,6 +39,21 @@ are generated from the same page list and published score collection.
 Both languages share the score files under `/scores/<slug>/` and audio
 under `/audio/`. The viewer replaces the static score summary and first
 page preview when it mounts.
+
+## Case articles and support
+
+Register bilingual articles in `guides/catalog.mjs` and link them from
+`cases/index.html`. Vite renders both `/cases/<slug>/` and `/zh/cases/<slug>/`.
+Static articles use steps and prompts. Interactive articles provide rounds
+with localized dialogue and score images. Keep the complete transcript,
+figures and score link readable without scripts. Each exchange has a stable
+fragment link. Score comparisons work inline in the conversation. Redirects for the
+`/guides/` paths stay outside the sitemap.
+
+Installation and connection checks live under `/download/#guide`. Link
+model settings directly at `/faq/#omr` and `/faq/#audio-transcription`.
+Use matching faq.*Question and faq.*Answer translation keys for visible
+questions and FAQPage metadata.
 
 ## Score collection
 

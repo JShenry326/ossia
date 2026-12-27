@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { parse, serialize } from 'parse5';
 
+import { guides } from './guides/catalog.mjs';
+import { guideContent } from './guides/pages.mjs';
 import { scorePages } from './scores/pages.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -38,63 +40,84 @@ const pages = [
   'scores/index.html',
   'download/index.html',
   'faq/index.html',
+  ...Object.keys(guides).map((path) => path.slice(1) + 'index.html'),
   'scores/_viewer/index.html',
 ];
 
 const entries = pages.flatMap((page) => [page, 'zh/' + page]);
+// Chinese pages and individual guides share templates with their English entries.
+const templates = new Map();
+for (const file of entries) {
+  const source = file.replace(/^zh\//, '');
+  const template =
+    source.startsWith('cases/') && source !== 'cases/index.html' ? 'guides/index.html' : source;
+  if (template !== file) templates.set(file, join(root, template));
+}
+
+// Static hosting has no redirect rules. Keep bookmarks without indexing duplicate articles.
+const legacyGuides = new Map();
+for (const prefix of ['', '/zh']) {
+  for (const path of ['/cases/', ...Object.keys(guides)]) {
+    legacyGuides.set(prefix + path.replace('/cases/', '/guides/'), prefix + path);
+  }
+}
+
 function websiteHtml() {
   return {
     name: 'ossia-website-html',
     resolveId(id) {
-      if (entries.some((file) => file.startsWith('zh/') && id === join(root, file))) return id;
+      if (templates.has(relative(root, id).replaceAll('\\', '/'))) return id;
     },
     load(id) {
-      const file = relative(root, id).replaceAll('\\', '/');
-      if (file.startsWith('zh/') && entries.includes(file))
-        return readFileSync(join(root, file.slice(3)), 'utf8');
+      const template = templates.get(relative(root, id).replaceAll('\\', '/'));
+      if (template) return readFileSync(template, 'utf8');
     },
     configureServer(server) {
+      const directories = new Set(
+        entries.map((file) => '/' + file.slice(0, -'/index.html'.length)),
+      );
       server.middlewares.use(async (request, response, next) => {
         if (!['GET', 'HEAD'].includes(request.method)) return next();
         const path = request.url.split('?')[0];
-        if (!path.startsWith('/zh/') && path !== '/zh') return next();
-        const file = path.slice(1).replace(/\/?(index\.html)?$/, '/index.html');
-        if (!entries.includes(file)) return next();
-        if (!path.endsWith('/') && !path.endsWith('index.html')) {
+        const legacy = legacyGuides.get(path.endsWith('/') ? path : path + '/');
+        if (legacy) {
+          response.writeHead(308, { Location: legacy + request.url.slice(path.length) });
+          response.end();
+          return;
+        }
+        if (directories.has(path)) {
           response.writeHead(308, { Location: path + '/' + request.url.slice(path.length) });
           response.end();
           return;
         }
+        const file = path.slice(1).replace(/\/$/, '/index.html');
+        const template = templates.get(file);
+        if (!template) return next();
         try {
-          const html = await server.transformIndexHtml(
-            '/' + file,
-            readFileSync(join(root, file.slice(3)), 'utf8'),
-          );
+          const html = await server.transformIndexHtml('/' + file, readFileSync(template, 'utf8'));
           response.setHeader('Content-Type', 'text/html; charset=utf-8');
           response.end(html);
         } catch (error) {
           next(error);
         }
       });
-      const directories = new Set(
-        pages
-          .filter((file) => file.endsWith('/index.html'))
-          .map((file) => '/' + file.split('/')[0]),
-      );
-      server.middlewares.use((request, response, next) => {
-        const path = request.url.split('?')[0];
-        if (!directories.has(path) || !['GET', 'HEAD'].includes(request.method)) return next();
-        response.writeHead(308, { Location: path + '/' + request.url.slice(path.length) });
-        response.end();
-      });
     },
     transformIndexHtml: {
       order: 'pre',
       handler(html, { filename }) {
         if (!html.includes('<!-- header -->')) return html;
-        const file = relative(root, filename).replaceAll('\\', '/').replace(/^zh\//, '');
+        const entry = relative(root, filename).replaceAll('\\', '/');
+        const file = entry.replace(/^zh\//, '');
         const page = file === 'index.html' ? 'intro' : file.split('/')[0];
-        const prefix = page === 'intro' ? './' : '../';
+        const prefix = '../'.repeat(file.split('/').length - 1) || './';
+        if (page === 'cases' && file !== 'cases/index.html') {
+          const path = '/' + file.slice(0, -'index.html'.length);
+          html = html
+            .replaceAll('{{root}}', prefix)
+            .replace('<!-- guide-content -->', () =>
+              guideContent(path, entry.startsWith('zh/') ? 'zh' : 'en'),
+            );
+        }
         return html
           .replace('<html lang="en">', '<html lang="en" data-page="' + page + '">')
           .replace(/<!-- (header|footer|setup|guide|download-cta|case-zoom) -->/g, (_, name) => {
@@ -107,6 +130,19 @@ function websiteHtml() {
     },
     enforce: 'post',
     generateBundle(_, bundle) {
+      for (const [path, target] of legacyGuides) {
+        const lang = path.startsWith('/zh/') ? 'zh' : 'en';
+        const name = lang === 'zh' ? '查看案例' : 'View examples';
+        this.emitFile({
+          type: 'asset',
+          fileName: path.slice(1) + 'index.html',
+          source: `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${name}</title>
+            <meta name="robots" content="noindex"><link rel="canonical" href="https://ossia.apporz.com${target}">
+            <script>location.replace('${target}' + location.search + location.hash)</script>
+            <noscript><meta http-equiv="refresh" content="0;url=${target}"></noscript>
+            <a href="${target}">${name}</a></html>`,
+        });
+      }
       function visit(node, filename) {
         // Social previews need the public URL of the final hashed image.
         if (node.tagName === 'meta' && node.attrs.some((attr) => attr.value === 'og:image')) {

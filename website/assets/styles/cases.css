@@ -167,13 +167,6 @@
   transform: translateY(0);
 }
 
-.cases-note {
-  color: var(--muted);
-  text-align: center;
-  margin: 1.5rem 0 0;
-  font-size: 0.94rem;
-}
-
 @media (max-width: 900px) {
   .case {
     grid-template-columns: minmax(0, 1fr);
@@ -236,5 +229,88 @@
   }
   .cases .case-group[hidden] {
     display: block !important;
+  }
+}
+
+.case-guide {
+  align-self: flex-start;
+  color: var(--amber-ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.featured-case {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+.case-editions {
+  padding: clamp(0.65rem, 1.5vw, 1.25rem);
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.case-editions figure {
+  margin: 0;
+}
+.case-editions figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  font-weight: 600;
+  font-size: 0.91rem;
+  margin-bottom: 0.5rem;
+}
+.case-editions figcaption a {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.case-editions img {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 2%;
+  background: white;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+.featured-case [data-i18n='cases.demo'] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  text-decoration: none;
+}
+.featured-case [data-i18n='cases.demo']:hover {
+  background: var(--yellow-deep);
+}
+@media (min-width: 901px) {
+  .cases-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .case:not(.featured-case) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    padding: 1.75rem;
+  }
+  .case:not(.featured-case) .case-copy p {
+    max-width: none;
+  }
+  .case-stage {
+    align-self: end;
+  }
+  .case-stage a {
+    height: clamp(250px, 24vw, 345px);
+    padding: 0.5rem;
+  }
+  .featured-case,
+  .case:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .case:last-child:nth-child(odd):not(.featured-case) {
+    grid-template-columns: 2fr 3fr;
+    align-items: center;
   }
 }

@@ -28,6 +28,14 @@ test('discover every localized page and read it without scripts', async ({ page,
         links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
       );
     for (const path of paths) discovered.add(origin + path);
+    await page.goto(prefix + '/cases/');
+    const articles = await page
+      .locator('.case-guide[href^="./"]')
+      .evaluateAll((links) =>
+        links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
+      );
+    expect(articles.length).toBeGreaterThanOrEqual(4);
+    for (const path of articles) discovered.add(origin + path);
   }
   expect(discovered.size).toBeGreaterThan(8);
   expect(urls.sort()).toEqual([...discovered].sort());
@@ -75,6 +83,15 @@ test('discover every localized page and read it without scripts', async ({ page,
     if (base === '/') {
       expect(result.data['@type']).toBe('SoftwareApplication');
       expect(result.text).toContain(zh ? '用自然语言' : 'Create scores');
+    } else if (base.startsWith('/cases/') && base !== '/cases/') {
+      expect(result.data['@type']).toBe('TechArticle');
+      expect(result.data.headline).toBe(result.headings[0]);
+      expect(result.text).toContain(result.description);
+      await expect(page.locator('#prompt')).not.toBeEmpty();
+      if (base === '/cases/pdf-to-sheet-music/') {
+        await expect(page.locator('.round:visible')).toHaveCount(4);
+        await expect(page.locator('.round img:visible')).toHaveCount(7);
+      } else await expect(page.locator('.guide-example figure img')).toBeVisible();
     } else if (base === '/faq/') {
       expect(result.data['@type']).toBe('FAQPage');
       expect(result.data.mainEntity).toHaveLength(24);

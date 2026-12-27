@@ -15,10 +15,10 @@
       <section id="cases" class="cases wrap" aria-labelledby="cases-title">
         <div class="section-heading cases-heading illustrated-heading">
           <div>
-            <h1 id="cases-title" data-i18n="cases.title">See what you can create</h1>
+            <h1 id="cases-title" data-i18n="cases.title">See what Ossia can do</h1>
             <p class="cases-lead" data-i18n="cases.subtitle">
-              From transcribing and arranging to original writing and harmony study—real ways to
-              work with your AI agent in Ossia.
+              Explore real examples of working with an AI agent to import scanned scores, arrange
+              music in new styles, compose original pieces and study harmony.
             </p>
           </div>
           <img src="../assets/illustrations/cases.webp" width="960" height="400" alt="" />
@@ -78,6 +78,54 @@
         >
           <h2 class="sr-only" data-i18n="cases.group.create">Create</h2>
           <div class="cases-list">
+            <article class="case featured-case" id="fur-elise">
+              <div class="case-copy">
+                <h3 data-i18n="cases.import-pdf.heading">Recognizing a scan of Für Elise</h3>
+                <p data-i18n="cases.import-pdf.prompt">
+                  Turn a scan of the 1888 edition into an interactive digital score and proofread
+                  it.
+                </p>
+                <a class="case-guide" href="./pdf-to-sheet-music/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
+                <a class="case-guide" href="../scores/fur-elise/" data-i18n="cases.import-pdf.play"
+                  >Explore the full score</a
+                >
+              </div>
+              <div class="case-editions">
+                <figure>
+                  <figcaption>
+                    <span data-i18n="cases.import-pdf.scan">Original scan</span
+                    ><a href="https://imslp.org/wiki/F%C3%BCr_Elise,_WoO_59_(Beethoven,_Ludwig_van)"
+                      >Breitkopf &amp; Härtel · 1888 · B. 298 ↗</a
+                    >
+                  </figcaption>
+                  <a href="../assets/fur-elise/scan.png" data-lightbox=""
+                    ><img
+                      src="../assets/fur-elise/scan.png"
+                      alt="Opening system of Beethoven’s Für Elise in the 1888 print"
+                      data-i18n-alt="cases.import-pdf.scanAlt"
+                      loading="lazy"
+                      width="1829"
+                      height="382"
+                  /></a>
+                </figure>
+                <figure>
+                  <figcaption data-i18n="cases.import-pdf.reference">
+                    Transcription after review
+                  </figcaption>
+                  <a href="../assets/fur-elise/reference.png" data-lightbox=""
+                    ><img
+                      src="../assets/fur-elise/reference.png"
+                      alt="Opening system of the edited score with pedal markings and playback tempo"
+                      data-i18n-alt="cases.import-pdf.referenceAlt"
+                      loading="lazy"
+                      width="1824"
+                      height="400"
+                  /></a>
+                </figure>
+              </div>
+            </article>
             <article class="case">
               <div class="case-copy">
                 <h3 data-i18n="cases.find-score.title">Create a Bach score</h3>
@@ -109,6 +157,9 @@
                   Import this score image, check it carefully against the original, and correct any
                   errors.
                 </p>
+                <a class="case-guide" href="./image-to-sheet-music/" data-i18n="cases.guide"
+                  >View example →</a
+                >
               </div>
               <figure class="case-stage">
                 <a
@@ -129,36 +180,14 @@
             </article>
             <article class="case">
               <div class="case-copy">
-                <h3 data-i18n="cases.import-pdf.heading">Transcribe a PDF score</h3>
-                <p data-i18n="cases.import-pdf.prompt">
-                  Ask an agent to transcribe a PDF score without online OMR, then check and refine
-                  the result against the original.
-                </p>
-              </div>
-              <figure class="case-stage">
-                <a
-                  href="../assets/case-import-pdf.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Transcribe a PDF score"
-                  data-i18n-aria-label="cases.import-pdf.imageLabel"
-                  ><img
-                    src="../assets/case-import-pdf.webp"
-                    alt="Agent transcribing and checking a PDF score in Ossia"
-                    data-i18n-alt="cases.import-pdf.title"
-                    loading="lazy"
-                    width="3448"
-                    height="2614"
-                /></a>
-                <!-- case-zoom -->
-              </figure>
-            </article>
-            <article class="case">
-              <div class="case-copy">
                 <h3 data-i18n="cases.transcribe-audio.heading">Transcribe audio into a score</h3>
                 <p data-i18n="cases.transcribe-audio.prompt">
                   Import audio, adjust the tempo, and organize the layout. The transcription still
                   needs to be checked against the original recording.
                 </p>
+                <a class="case-guide" href="./audio-to-sheet-music/" data-i18n="cases.guide"
+                  >View example →</a
+                >
               </div>
               <figure class="case-stage">
                 <a
@@ -242,6 +271,9 @@
                 <p data-i18n="cases.jianpu.prompt">
                   Convert Bach’s Prelude in C major, BWV 846, to numbered notation as a new score.
                 </p>
+                <a class="case-guide" href="./sheet-music-to-jianpu/" data-i18n="cases.guide"
+                  >View example →</a
+                >
               </div>
               <figure class="case-stage">
                 <a
@@ -381,10 +413,6 @@
             </article>
           </div>
         </section>
-        <p class="cases-note" data-i18n="cases.note">
-          AI can make mistakes. Review the result carefully and refine it through follow-up
-          requests.
-        </p>
       </section>
       <!-- download-cta -->
     </main>

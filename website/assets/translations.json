@@ -563,6 +563,10 @@
     "en": "Scores",
     "zh": "乐谱"
   },
+  "cases.guide": {
+    "en": "View example →",
+    "zh": "查看案例 →"
+  },
   "navigation.download": {
     "en": "Download",
     "zh": "下载"
@@ -583,9 +587,189 @@
     "en": "Open source license",
     "zh": "开源许可证"
   },
+  "cases.title": {
+    "en": "See what Ossia can do",
+    "zh": "看看 Ossia 能做什么"
+  },
+  "cases.subtitle": {
+    "en": "Explore real examples of working with an AI agent to import scanned scores, arrange music in new styles, compose original pieces and study harmony.",
+    "zh": "从识谱导入、风格改编到原创谱曲与和声研习，看看与 AI Agent 协作制谱的真实案例。"
+  },
+  "cases.tabsLabel": {
+    "en": "Use case categories",
+    "zh": "案例分类"
+  },
+  "cases.zoomHint": {
+    "en": "View full size",
+    "zh": "查看大图"
+  },
+  "cases.find-score.title": {
+    "en": "Create a Bach score",
+    "zh": "创建巴赫乐谱"
+  },
+  "cases.find-score.prompt": {
+    "en": "Create a score for Bach’s Sheep May Safely Graze, BWV 208.",
+    "zh": "创建乐谱：《羊儿可以安静地吃草》，BWV 208。"
+  },
+  "cases.find-score.imageLabel": {
+    "en": "View full image: Create a Bach score",
+    "zh": "查看大图：创建巴赫乐谱"
+  },
+  "cases.arrange.title": {
+    "en": "Arrange for piano four hands",
+    "zh": "改编钢琴四手连弹"
+  },
+  "cases.arrange.prompt": {
+    "en": "Arrange Sheep May Safely Graze for piano four hands and save it as a new score.",
+    "zh": "把《羊儿可以安静地吃草》改编成钢琴四手连弹，写入新乐谱。"
+  },
+  "cases.arrange.imageLabel": {
+    "en": "View full image: Arrange for piano four hands",
+    "zh": "查看大图：改编钢琴四手连弹"
+  },
+  "cases.compose.title": {
+    "en": "Compose a melody and accompaniment",
+    "zh": "创作旋律与伴奏"
+  },
+  "cases.compose.prompt": {
+    "en": "Write a beautiful melody, add harmony, and create an accompaniment part.",
+    "zh": "写一段优美的旋律，为旋律配和声并加入伴奏声部。"
+  },
+  "cases.compose.imageLabel": {
+    "en": "View full image: Compose a melody and accompaniment",
+    "zh": "查看大图：创作旋律与伴奏"
+  },
+  "cases.import-image.title": {
+    "en": "Import an image of a score",
+    "zh": "导入图片乐谱"
+  },
+  "cases.import-image.prompt": {
+    "en": "Import this score image, check it carefully against the original, and correct any errors.",
+    "zh": "导入这张图片乐谱，仔细核对原谱并改正错误。"
+  },
+  "cases.import-image.imageLabel": {
+    "en": "View full image: Import an image of a score",
+    "zh": "查看大图：导入图片乐谱"
+  },
+  "cases.transcribe-audio.title": {
+    "en": "Transcribing audio into a score and refining its tempo and layout",
+    "zh": "将音频转成乐谱并整理速度和排版"
+  },
+  "cases.transcribe-audio.heading": {
+    "en": "Transcribe audio into a score",
+    "zh": "将音频转为乐谱"
+  },
+  "cases.transcribe-audio.prompt": {
+    "en": "Import audio, adjust the tempo, and organize the layout. The transcription still needs to be checked against the original recording.",
+    "zh": "导入音频，修正速度并整理排版。转写结果仍需对照原音频校对。"
+  },
+  "cases.transcribe-audio.imageLabel": {
+    "en": "View full image: Transcribe audio into a score",
+    "zh": "查看大图：音频转谱"
+  },
+  "cases.import-pdf.title": {
+    "en": "Agent transcribing and checking a PDF score in Ossia",
+    "zh": "Agent 在 Ossia 中识别并校对 PDF 乐谱"
+  },
+  "cases.import-pdf.heading": {
+    "en": "Recognizing a scan of Für Elise",
+    "zh": "《致爱丽丝》扫描谱识别"
+  },
+  "cases.import-pdf.prompt": {
+    "en": "Turn a scan of the 1888 edition into an interactive digital score and proofread it.",
+    "zh": "将 1888 年的扫描谱转成可交互数字乐谱并完成校对"
+  },
+  "cases.import-pdf.imageLabel": {
+    "en": "View full image: Transcribe a PDF score",
+    "zh": "查看大图：识别 PDF 乐谱"
+  },
+  "cases.transpose.title": {
+    "en": "Analyze and transpose",
+    "zh": "分析调性并移调"
+  },
+  "cases.transpose.prompt": {
+    "en": "What key is Hollow Knight in? Transpose it to A minor.",
+    "zh": "《空洞骑士》是什么调性？移调到 A 小调。"
+  },
+  "cases.transpose.imageLabel": {
+    "en": "View full image: Analyze and transpose",
+    "zh": "查看大图：分析调性并移调"
+  },
+  "cases.guitar-tab.title": {
+    "en": "Arrange for guitar tablature",
+    "zh": "改编吉他六线谱"
+  },
+  "cases.guitar-tab.prompt": {
+    "en": "Arrange Hollow Knight as a new guitar tablature score and add chord diagrams.",
+    "zh": "将《空洞骑士》转成吉他六线谱，保存为新乐谱并标注和弦图。"
+  },
+  "cases.guitar-tab.imageLabel": {
+    "en": "View full image: Arrange for guitar tablature",
+    "zh": "查看大图：改编吉他六线谱"
+  },
   "navigation.cases": {
     "en": "Examples",
     "zh": "案例"
+  },
+  "cases.group.create": {
+    "en": "Create",
+    "zh": "创建"
+  },
+  "cases.group.arrange": {
+    "en": "Arrange",
+    "zh": "改编"
+  },
+  "cases.group.compose": {
+    "en": "Compose",
+    "zh": "创作"
+  },
+  "cases.group.learn": {
+    "en": "Study",
+    "zh": "学习"
+  },
+  "cases.jianpu.title": {
+    "en": "Convert to numbered notation",
+    "zh": "改编为简谱"
+  },
+  "cases.jianpu.imageLabel": {
+    "en": "View full image: Convert to numbered notation",
+    "zh": "查看大图：改编为简谱"
+  },
+  "cases.jianpu.prompt": {
+    "en": "Convert Bach’s Prelude in C major, BWV 846, to numbered notation as a new score.",
+    "zh": "把巴赫《C 大调前奏曲》BWV 846 转成简谱，保存为新乐谱。"
+  },
+  "cases.original-piano.heading": {
+    "en": "Write an original piano piece",
+    "zh": "原创钢琴曲"
+  },
+  "cases.original-piano.imageLabel": {
+    "en": "View full image: Create an original piano piece",
+    "zh": "查看大图：原创钢琴曲"
+  },
+  "cases.original-piano.alt": {
+    "en": "Creating and refining an original piano piece with an agent",
+    "zh": "与 Agent 共同创作并打磨原创钢琴曲"
+  },
+  "cases.original-piano.prompt": {
+    "en": "Create a 16-bar original piano piece, then refine its melody and dynamics through conversation.",
+    "zh": "创作一首 16 小节的原创钢琴曲，再通过对话打磨旋律与力度。"
+  },
+  "cases.harmony-analysis.heading": {
+    "en": "Analyze and mark harmony",
+    "zh": "分析并标记和声"
+  },
+  "cases.harmony-analysis.imageLabel": {
+    "en": "View full image: Analyze and mark harmony",
+    "zh": "查看大图：分析并标记和声"
+  },
+  "cases.harmony-analysis.alt": {
+    "en": "Analyze and mark harmony in Bach’s Prelude in C major",
+    "zh": "分析并标记巴赫 C 大调前奏曲的和声"
+  },
+  "cases.harmony-analysis.prompt": {
+    "en": "Analyze and mark the harmony in Bach’s Prelude in C major, BWV 846.",
+    "zh": "分析并标记巴赫《C 大调前奏曲》BWV 846 的和声。"
   },
   "features.connect": {
     "en": "Connect",
@@ -606,6 +790,26 @@
   "downloadCta.title": {
     "en": "Get started with Ossia",
     "zh": "开始使用 Ossia"
+  },
+  "cases.import-pdf.play": {
+    "en": "Explore the full score",
+    "zh": "体验完整乐谱"
+  },
+  "cases.import-pdf.scan": {
+    "en": "Original scan",
+    "zh": "原谱扫描"
+  },
+  "cases.import-pdf.reference": {
+    "en": "Transcription after review",
+    "zh": "识别与校对结果"
+  },
+  "cases.import-pdf.scanAlt": {
+    "en": "Opening system of Beethoven’s Für Elise in the 1888 print",
+    "zh": "贝多芬《致爱丽丝》1888 年版第一行扫描谱"
+  },
+  "cases.import-pdf.referenceAlt": {
+    "en": "Opening system of the edited score with pedal markings and playback tempo",
+    "zh": "《致爱丽丝》校订版第一行，含踏板记号和播放速度"
   },
   "navigation.faq": {
     "en": "Help",
@@ -634,6 +838,10 @@
   "faq.use": {
     "en": "AI Agents",
     "zh": "AI Agent"
+  },
+  "cases.demo": {
+    "en": "View conversation →",
+    "zh": "查看对话演示 →"
   },
   "faq.installUpdateQuestion": {
     "zh": "如何检查并安装更新？",
@@ -694,6 +902,18 @@
   "faq.formatsAnswer": {
     "en": "Ask your agent to import a MusicXML or MIDI file. For paper scores, take a photo or scan the pages into a PDF. If you only have a recording, try audio transcription with a WAV file.",
     "zh": "有 MusicXML 或 MIDI 文件时，可以直接交给 Agent 导入。纸质乐谱可以拍照或扫描成 PDF 后识别。只有录音时，可以用 WAV 文件尝试音频转谱。"
+  },
+  "faq.pdfExample": {
+    "en": "See how to transcribe a scan of Für Elise",
+    "zh": "查看《致爱丽丝》扫描谱识别案例"
+  },
+  "faq.imageExample": {
+    "en": "See the image import example",
+    "zh": "查看图片导入案例"
+  },
+  "faq.audioExample": {
+    "en": "See the audio transcription example",
+    "zh": "查看音频转谱案例"
   },
   "faq.midiQuestion": {
     "en": "How do I turn a MIDI file into sheet music?",
@@ -790,189 +1010,5 @@
   "faq.modelChoiceAnswer": {
     "en": "Go to Model services → Score transcription. Download and enable a local model for offline processing or to keep originals on your device. If you have a trusted online service, configure it there. Try one page first and check rhythms, voices and accidentals.",
     "zh": "在“模型服务 → 乐谱识别”中选择。希望离线处理或让原件留在设备上，可以下载并启用本地模型。如果已有可信的识谱服务，可以配置在线服务。建议先用一页试识别，核对节奏、声部和临时记号。"
-  },
-  "cases.title": {
-    "en": "See what you can create",
-    "zh": "看看你可以做什么"
-  },
-  "cases.subtitle": {
-    "en": "From transcribing and arranging to original writing and harmony study—real ways to work with your AI agent in Ossia.",
-    "zh": "从识谱录谱、风格改编到原创谱曲与和声研习，看看与 AI Agent 协作制谱的真实场景。"
-  },
-  "cases.tabsLabel": {
-    "en": "Use case categories",
-    "zh": "案例分类"
-  },
-  "cases.zoomHint": {
-    "en": "View full size",
-    "zh": "查看大图"
-  },
-  "cases.note": {
-    "en": "AI can make mistakes. Review the result carefully and refine it through follow-up requests.",
-    "zh": "AI 可能出错，请仔细甄别，鼓励多轮打磨成果。"
-  },
-  "cases.find-score.title": {
-    "en": "Create a Bach score",
-    "zh": "创建巴赫乐谱"
-  },
-  "cases.find-score.prompt": {
-    "en": "Create a score for Bach’s Sheep May Safely Graze, BWV 208.",
-    "zh": "创建乐谱：《羊儿可以安静地吃草》，BWV 208。"
-  },
-  "cases.find-score.imageLabel": {
-    "en": "View full image: Create a Bach score",
-    "zh": "查看大图：创建巴赫乐谱"
-  },
-  "cases.arrange.title": {
-    "en": "Arrange for piano four hands",
-    "zh": "改编钢琴四手连弹"
-  },
-  "cases.arrange.prompt": {
-    "en": "Arrange Sheep May Safely Graze for piano four hands and save it as a new score.",
-    "zh": "把《羊儿可以安静地吃草》改编成钢琴四手连弹，写入新乐谱。"
-  },
-  "cases.arrange.imageLabel": {
-    "en": "View full image: Arrange for piano four hands",
-    "zh": "查看大图：改编钢琴四手连弹"
-  },
-  "cases.compose.title": {
-    "en": "Compose a melody and accompaniment",
-    "zh": "创作旋律与伴奏"
-  },
-  "cases.compose.prompt": {
-    "en": "Write a beautiful melody, add harmony, and create an accompaniment part.",
-    "zh": "写一段优美的旋律，为旋律配和声并加入伴奏声部。"
-  },
-  "cases.compose.imageLabel": {
-    "en": "View full image: Compose a melody and accompaniment",
-    "zh": "查看大图：创作旋律与伴奏"
-  },
-  "cases.import-image.title": {
-    "en": "Import an image of a score",
-    "zh": "导入图片乐谱"
-  },
-  "cases.import-image.prompt": {
-    "en": "Import this score image, check it carefully against the original, and correct any errors.",
-    "zh": "导入这张图片乐谱，仔细核对原谱并改正错误。"
-  },
-  "cases.import-image.imageLabel": {
-    "en": "View full image: Import an image of a score",
-    "zh": "查看大图：导入图片乐谱"
-  },
-  "cases.transcribe-audio.title": {
-    "en": "Transcribing audio into a score and refining its tempo and layout",
-    "zh": "将音频转成乐谱并整理速度和排版"
-  },
-  "cases.transcribe-audio.heading": {
-    "en": "Transcribe audio into a score",
-    "zh": "将音频转为乐谱"
-  },
-  "cases.transcribe-audio.prompt": {
-    "en": "Import audio, adjust the tempo, and organize the layout. The transcription still needs to be checked against the original recording.",
-    "zh": "导入音频，修正速度并整理排版。转写结果仍需对照原音频校对。"
-  },
-  "cases.transcribe-audio.imageLabel": {
-    "en": "View full image: Transcribe audio into a score",
-    "zh": "查看大图：音频转谱"
-  },
-  "cases.import-pdf.title": {
-    "en": "Agent transcribing and checking a PDF score in Ossia",
-    "zh": "Agent 在 Ossia 中识别并校对 PDF 乐谱"
-  },
-  "cases.import-pdf.heading": {
-    "en": "Transcribe a PDF score",
-    "zh": "识别 PDF 乐谱"
-  },
-  "cases.import-pdf.prompt": {
-    "en": "Ask an agent to transcribe a PDF score without online OMR, then check and refine the result against the original.",
-    "zh": "在未开启在线识别时，让 Agent 识别 PDF 乐谱，并对照原谱校对调整。"
-  },
-  "cases.import-pdf.imageLabel": {
-    "en": "View full image: Transcribe a PDF score",
-    "zh": "查看大图：识别 PDF 乐谱"
-  },
-  "cases.transpose.title": {
-    "en": "Analyze and transpose",
-    "zh": "分析调性并移调"
-  },
-  "cases.transpose.prompt": {
-    "en": "What key is Hollow Knight in? Transpose it to A minor.",
-    "zh": "《空洞骑士》是什么调性？移调到 A 小调。"
-  },
-  "cases.transpose.imageLabel": {
-    "en": "View full image: Analyze and transpose",
-    "zh": "查看大图：分析调性并移调"
-  },
-  "cases.guitar-tab.title": {
-    "en": "Arrange for guitar tablature",
-    "zh": "改编吉他六线谱"
-  },
-  "cases.guitar-tab.prompt": {
-    "en": "Arrange Hollow Knight as a new guitar tablature score and add chord diagrams.",
-    "zh": "将《空洞骑士》转成吉他六线谱，保存为新乐谱并标注和弦图。"
-  },
-  "cases.guitar-tab.imageLabel": {
-    "en": "View full image: Arrange for guitar tablature",
-    "zh": "查看大图：改编吉他六线谱"
-  },
-  "cases.group.create": {
-    "en": "Create",
-    "zh": "创建"
-  },
-  "cases.group.arrange": {
-    "en": "Arrange",
-    "zh": "改编"
-  },
-  "cases.group.compose": {
-    "en": "Compose",
-    "zh": "创作"
-  },
-  "cases.group.learn": {
-    "en": "Study",
-    "zh": "学习"
-  },
-  "cases.jianpu.title": {
-    "en": "Convert to numbered notation",
-    "zh": "改编为简谱"
-  },
-  "cases.jianpu.imageLabel": {
-    "en": "View full image: Convert to numbered notation",
-    "zh": "查看大图：改编为简谱"
-  },
-  "cases.jianpu.prompt": {
-    "en": "Convert Bach’s Prelude in C major, BWV 846, to numbered notation as a new score.",
-    "zh": "把巴赫《C 大调前奏曲》BWV 846 转成简谱，保存为新乐谱。"
-  },
-  "cases.original-piano.heading": {
-    "en": "Write an original piano piece",
-    "zh": "原创钢琴曲"
-  },
-  "cases.original-piano.imageLabel": {
-    "en": "View full image: Create an original piano piece",
-    "zh": "查看大图：原创钢琴曲"
-  },
-  "cases.original-piano.alt": {
-    "en": "Creating and refining an original piano piece with an agent",
-    "zh": "与 Agent 共同创作并打磨原创钢琴曲"
-  },
-  "cases.original-piano.prompt": {
-    "en": "Create a 16-bar original piano piece, then refine its melody and dynamics through conversation.",
-    "zh": "创作一首 16 小节的原创钢琴曲，再通过对话打磨旋律与力度。"
-  },
-  "cases.harmony-analysis.heading": {
-    "en": "Analyze and mark harmony",
-    "zh": "分析并标记和声"
-  },
-  "cases.harmony-analysis.imageLabel": {
-    "en": "View full image: Analyze and mark harmony",
-    "zh": "查看大图：分析并标记和声"
-  },
-  "cases.harmony-analysis.alt": {
-    "en": "Analyze and mark harmony in Bach’s Prelude in C major",
-    "zh": "分析并标记巴赫 C 大调前奏曲的和声"
-  },
-  "cases.harmony-analysis.prompt": {
-    "en": "Analyze and mark the harmony in Bach’s Prelude in C major, BWV 846.",
-    "zh": "分析并标记巴赫《C 大调前奏曲》BWV 846 的和声。"
   }
 }

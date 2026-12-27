@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { parse, serialize } from 'parse5';
 
+import { guides } from './guides/catalog.mjs';
+
 const origin = 'https://ossia.apporz.com';
 const pages = {
   '/': {
@@ -44,6 +46,15 @@ const pages = {
       '了解如何安装和更新 Ossia、接入 AI Agent、识别 PDF 与音频、管理乐谱和循环练习，以及如何选择模型和保护文件隐私。',
     ],
   },
+  ...Object.fromEntries(
+    Object.entries(guides).map(([path, guide]) => [
+      path,
+      {
+        zh: [guide.zh.title + ' | Ossia 案例', guide.zh.summary],
+        en: [guide.en.title + ' | Ossia Examples', guide.en.summary],
+      },
+    ]),
+  ),
   '/download/': {
     en: [
       'Download Ossia for macOS and Windows | Installation Guide',
@@ -81,7 +92,7 @@ function head(path, lang, title, description, data) {
     <link rel="alternate" hreflang="en" href="${origin}${path}">
     <link rel="alternate" hreflang="zh-Hans" href="${origin}/zh${path}">
     <link rel="alternate" hreflang="x-default" href="${origin}${path}">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="${guides[path] ? 'article' : 'website'}">
     <meta property="og:url" content="${url}">
     <meta property="og:title" content="${name}">
     <meta property="og:description" content="${summary}">
@@ -92,6 +103,23 @@ function head(path, lang, title, description, data) {
 
 function structuredData(path, lang, scores) {
   const prefix = origin + (lang === 'zh' ? '/zh' : '');
+  const guide = guides[path];
+  if (guide)
+    return {
+      '@type': 'TechArticle',
+      headline: guide[lang].title,
+      isPartOf: { '@type': 'CollectionPage', url: prefix + '/cases/' },
+      about: { '@id': origin + '/#software' },
+    };
+  if (path === '/cases/')
+    return {
+      '@type': 'CollectionPage',
+      hasPart: Object.entries(guides).map(([key, item]) => ({
+        '@type': 'TechArticle',
+        headline: item[lang].title,
+        url: prefix + key,
+      })),
+    };
   if (path === '/')
     return {
       '@type': 'SoftwareApplication',
