@@ -118,7 +118,7 @@ export function scorePages() {
         const path = zh ? url.slice(3) : url;
         if (!path.startsWith('/scores/') && !path.startsWith('/audio/')) return next();
         try {
-          const { routes, assets } = collection();
+          const { routes, assets, scores } = collection();
           // Match a static host's directory redirects before resolving relative assets.
           if (routes.has(path + '/')) {
             response.writeHead(308, { Location: url + '/' + request.url.slice(url.length) });
@@ -138,7 +138,7 @@ export function scorePages() {
             readFileSync(viewer, 'utf8'),
           );
           response.setHeader('Content-Type', 'text/html; charset=utf-8');
-          response.end(singlePage(html, score, zh ? 'zh' : 'en'));
+          response.end(singlePage(html, score, zh ? 'zh' : 'en', scores));
         } catch (error) {
           next(error);
         }
@@ -160,7 +160,7 @@ export function scorePages() {
           this.emitFile({
             type: 'asset',
             fileName: prefix + path.slice(1) + 'index.html',
-            source: singlePage(html, score, lang),
+            source: singlePage(html, score, lang, scores),
           });
         }
       }

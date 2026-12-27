@@ -39,6 +39,8 @@ test('discover every localized page and read it without scripts', async ({ page,
   }
   expect(discovered.size).toBeGreaterThan(8);
   expect(urls.sort()).toEqual([...discovered].sort());
+  const outputs = new Set<string>();
+  const subjects = new Set<string>();
   for (const url of urls) {
     const path = new URL(url).pathname;
     const zh = path.startsWith('/zh/');
@@ -85,6 +87,15 @@ test('discover every localized page and read it without scripts', async ({ page,
       expect(result.text).toContain(zh ? '用自然语言' : 'Create scores');
     } else if (base.startsWith('/cases/') && base !== '/cases/') {
       expect(result.data['@type']).toBe('TechArticle');
+      const output = page.locator('a.listen');
+      if (result.data.mentions) {
+        const destination = new URL((await output.getAttribute('href'))!, url).href;
+        expect(destination).toBe(result.data.mentions['@id']);
+        expect(discovered.has(destination)).toBe(true);
+        outputs.add(url + ' ' + destination);
+      } else {
+        await expect(output).toHaveCount(0);
+      }
       expect(result.data.headline).toBe(result.headings[0]);
       expect(result.text).toContain(result.description);
       await expect(page.locator('#prompt')).not.toBeEmpty();
@@ -106,6 +117,23 @@ test('discover every localized page and read it without scripts', async ({ page,
     } else if (base === '/cases/') {
       await expect(page.locator('.case-group:visible')).toHaveCount(4);
     } else if (base.startsWith('/scores/') && base !== '/scores/') {
+      expect(result.data['@id']).toBe(url);
+      await expect(page.locator('a[href*="/cases/"]')).toHaveCount(0);
+      for (const article of result.data.subjectOf ?? []) {
+        subjects.add(article.url + ' ' + url);
+      }
+      for (const edition of result.data.exampleOfWork.workExample ?? []) {
+        expect(discovered.has(edition['@id'])).toBe(true);
+        expect(new URL(edition['@id']).pathname.startsWith('/zh/')).toBe(zh);
+        expect(edition['@id']).not.toBe(url);
+      }
+      if (base === '/scores/bach-bwv-846-jianpu/') {
+        expect(result.title).toMatch(zh ? /巴赫.*BWV 846.*钢琴双手简谱/ : /BWV 846.*Bach.*Jianpu/);
+        expect(result.data.exampleOfWork.composer.name).toContain(zh ? '巴赫' : 'Bach');
+        expect(result.data.exampleOfWork.workExample).toEqual([
+          { '@id': url.replace('846-jianpu', '846-harmony') },
+        ]);
+      }
       expect(result.data.exampleOfWork['@type']).toBe('MusicComposition');
       expect(result.text).toContain(result.description);
       expect(result.text).toContain(zh ? '循环练习' : 'loop a passage');
@@ -128,5 +156,6 @@ test('discover every localized page and read it without scripts', async ({ page,
       }
     }
   }
+  expect(subjects).toEqual(outputs);
   expect(errors).toEqual([]);
 });

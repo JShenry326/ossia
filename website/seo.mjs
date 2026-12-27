@@ -108,6 +108,7 @@ function structuredData(path, lang, scores) {
     return {
       '@type': 'TechArticle',
       headline: guide[lang].title,
+      ...(guide.score && { mentions: { '@id': prefix + '/scores/' + guide.score + '/' } }),
       isPartOf: { '@type': 'CollectionPage', url: prefix + '/cases/' },
       about: { '@id': origin + '/#software' },
     };
@@ -228,36 +229,81 @@ export function localize(html, filename, lang, scores) {
   return serialize(document);
 }
 
-/** The viewer replaces this readable first page when React mounts. */
-export function singlePage(html, score, lang) {
+// Only group verified editions of the same work. Titles alone are ambiguous.
+const editions = [
+  ['bach-bwv-846-jianpu', 'bach-bwv-846-harmony'],
+  ['bach-bwv-208', 'bach-bwv-208-duet'],
+];
+
+const composers = new Map([
+  ['Johann Sebastian Bach', ['巴赫', 'Bach']],
+  ['Ludwig van Beethoven', ['贝多芬', 'Beethoven']],
+  ['Johann Pachelbel', ['帕赫贝尔', 'Pachelbel']],
+  ['Ryuichi Sakamoto', ['坂本龙一', 'Ryuichi Sakamoto']],
+  ['Victor Butzelaar', ['Victor Butzelaar', 'Victor Butzelaar']],
+  ['Christopher Larkin', ['Christopher Larkin', 'Christopher Larkin']],
+  ['薄彩生', ['薄彩生', '薄彩生']],
+]);
+
+/** Generate localized metadata and a readable first page without JavaScript. */
+export function singlePage(html, score, lang, scores) {
   const { slug, title, subtitle, author, source, render, revision, rights } = score;
   const zh = lang === 'zh';
   const path = '/scores/' + slug + '/';
+  const prefix = origin + (zh ? '/zh' : '');
   const count = render.manifest.pages.length;
-  const credits = [
-    author?.[lang],
-    source?.[lang],
-    subtitle?.[lang],
-    zh ? count + ' 页' : count + (count === 1 ? ' page' : ' pages'),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const name =
-    [title[lang], subtitle?.[lang], zh ? '在线乐谱' : 'Sheet Music'].filter(Boolean).join(' – ') +
-    ' | Ossia';
+  const pages = zh ? count + ' 页' : count + (count === 1 ? ' page' : ' pages');
+  const composer = composers.get(author?.en);
+  const format = subtitle?.[lang];
+  const scoreType =
+    {
+      'bach-bwv-846-harmony': zh ? '钢琴谱与和弦标记' : 'Piano with chord symbols',
+      'bach-bwv-846-jianpu': zh ? '钢琴双手简谱' : 'Piano Jianpu (numbered notation)',
+    }[slug] ?? format;
+  const credits = [author?.[lang], source?.[lang], format, pages].filter(Boolean).join(' · ');
+  const heading = composer
+    ? zh
+      ? composer[0] + '《' + title.zh + '》'
+      : title.en + ' by ' + composer[1]
+    : title[lang];
+  const name = zh
+    ? [heading, scoreType === '钢琴独奏' ? '钢琴独奏谱' : scoreType, '在线试听与练习']
+        .filter(Boolean)
+        .join(' - ') + ' | Ossia'
+    : [heading, scoreType, 'Sheet Music'].filter(Boolean).join(' – ') + ' | Ossia';
   const description = zh
-    ? `《${title.zh}》 · ${credits}。在浏览器中查看和播放乐谱，调整速度或循环练习选段。`
-    : `${title.en} · ${credits}. Read and play the score in your browser, adjust the tempo or loop a passage for practice.`;
+    ? `《${title.zh}》 · ${credits}。在浏览器中查看乐谱、慢速播放或循环练习选段。`
+    : `${title.en} · ${credits}. Play the score online, adjust the tempo or loop a passage for practice.`;
   const image = path + 'pages/1.svg?v=' + encodeURIComponent(revision);
+  const cases = Object.entries(guides).filter(([, guide]) => guide.score === slug);
+  const group = editions.find((items) => items.includes(slug));
+  const related = scores.filter((item) => item.slug !== slug && group?.includes(item.slug));
+  const alternate = title[zh ? 'en' : 'zh'];
   const metadata = head(path, lang, name, description, {
     '@type': 'CreativeWork',
+    '@id': prefix + path,
     name: title[lang],
     image: origin + image,
-
+    isPartOf: { '@type': 'CollectionPage', url: prefix + '/scores/' },
+    ...(cases.length && {
+      subjectOf: cases.map(([url, guide]) => ({
+        '@type': 'TechArticle',
+        url: prefix + url,
+        headline: guide[lang].title,
+      })),
+    }),
     exampleOfWork: {
       '@type': 'MusicComposition',
       name: title[lang],
-      ...(author && { creditText: author[lang] }),
+      ...(alternate !== title[lang] && { alternateName: alternate }),
+      ...(composer
+        ? { composer: { '@type': 'Person', name: author[lang] } }
+        : { creditText: author?.[lang] }),
+      ...(related.length && {
+        workExample: related.map((item) => ({
+          '@id': prefix + '/scores/' + item.slug + '/',
+        })),
+      }),
     },
   });
   const note = rights?.adaptation?.[lang];

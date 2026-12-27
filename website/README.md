@@ -38,7 +38,11 @@ links, and JSON-LD during the build. The production sitemap and robots.txt
 are generated from the same page list and published score collection.
 Both languages share the score files under `/scores/<slug>/` and audio
 under `/audio/`. The viewer replaces the static score summary and first
-page preview when it mounts.
+page preview when it mounts. Score JSON-LD references matching articles via
+each guide's `score` field. Case links in the UI go from article to score only.
+Register verified sibling editions in `editions` in `seo.mjs` and add confirmed
+composer names to `composers` for titles and structured data. Other author
+labels remain credits.
 
 ## Case articles and support
 
