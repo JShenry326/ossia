@@ -90,8 +90,11 @@ test('discover every localized page and read it without scripts', async ({ page,
       await expect(page.locator('#prompt')).not.toBeEmpty();
       if (base === '/cases/pdf-to-sheet-music/') {
         await expect(page.locator('.round:visible')).toHaveCount(4);
-        await expect(page.locator('.round img:visible')).toHaveCount(7);
-      } else await expect(page.locator('.guide-example figure img')).toBeVisible();
+        await expect(page.locator('.round img:visible')).toHaveCount(5);
+      } else {
+        await expect(page.locator('.preview img')).toBeVisible();
+        await expect(page.locator('.activity code').first()).toHaveText(/^ossia_/);
+      }
     } else if (base === '/faq/') {
       expect(result.data['@type']).toBe('FAQPage');
       expect(result.data.mainEntity).toHaveLength(24);

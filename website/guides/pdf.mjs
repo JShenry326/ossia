@@ -1,5 +1,4 @@
-const text = (zh, en) => ({ zh, en });
-const action = (tool, label, detail) => ({ tool, label, detail });
+import { action, text } from './dialogue.mjs';
 const image = (file, width, height, label, focus) => ({ file, width, height, label, focus });
 
 const scan = image('scan', 1829, 382, text('1888 年版第一行', 'First system of the 1888 edition'));
@@ -15,7 +14,6 @@ const edition = image(
 
 export default {
   slug: 'pdf-to-sheet-music',
-  example: 'import-pdf',
   score: 'fur-elise',
   zh: {
     title: '从 PDF 到乐谱：贝多芬《致爱丽丝》',
@@ -33,7 +31,7 @@ export default {
         '/ossia 帮我把这份《致爱丽丝》转成能编辑的谱子。先用本地识别试一下第一页。',
         '/ossia Can you turn this scan of Für Elise into an editable score? Try the first page locally.',
       ),
-      attachment: 'Für Elise.pdf',
+      attachment: { name: 'Für Elise.pdf' },
       blocks: [
         text(
           '我先看看第一页从哪儿起，再查一下 Ossia 里有哪些本地识谱服务。',
@@ -115,7 +113,7 @@ export default {
           'Copisteria 读出的也是升 D。我把初稿里的 C、D 和弦改成了单音升 D，补上同一小节后面的还原号，也恢复了弱起处的 pp，去掉了多余的连线。',
           'Copisteria also read D♯. I replaced the C–D chord with D♯, restored the natural later in the bar and the pp at the pickup, and removed an extra slur.',
         ),
-        { images: [original, draft, corrected] },
+        { images: [corrected] },
       ],
     },
     {

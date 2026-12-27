@@ -88,9 +88,6 @@
                 <a class="case-guide" href="./pdf-to-sheet-music/" data-i18n="cases.demo"
                   >View conversation →</a
                 >
-                <a class="case-guide" href="../scores/fur-elise/" data-i18n="cases.import-pdf.play"
-                  >Explore the full score</a
-                >
               </div>
               <div class="case-editions">
                 <figure>
@@ -100,29 +97,27 @@
                       >Breitkopf &amp; Härtel · 1888 · B. 298 ↗</a
                     >
                   </figcaption>
-                  <a href="../assets/fur-elise/scan.png" data-lightbox=""
-                    ><img
-                      src="../assets/fur-elise/scan.png"
-                      alt="Opening system of Beethoven’s Für Elise in the 1888 print"
-                      data-i18n-alt="cases.import-pdf.scanAlt"
-                      loading="lazy"
-                      width="1829"
-                      height="382"
-                  /></a>
+                  <img
+                    src="../assets/fur-elise/scan.png"
+                    alt="Opening system of Beethoven’s Für Elise in the 1888 print"
+                    data-i18n-alt="cases.import-pdf.scanAlt"
+                    loading="lazy"
+                    width="1829"
+                    height="382"
+                  />
                 </figure>
                 <figure>
                   <figcaption data-i18n="cases.import-pdf.reference">
                     Transcription after review
                   </figcaption>
-                  <a href="../assets/fur-elise/reference.png" data-lightbox=""
-                    ><img
-                      src="../assets/fur-elise/reference.png"
-                      alt="Opening system of the edited score with pedal markings and playback tempo"
-                      data-i18n-alt="cases.import-pdf.referenceAlt"
-                      loading="lazy"
-                      width="1824"
-                      height="400"
-                  /></a>
+                  <img
+                    src="../assets/fur-elise/reference.png"
+                    alt="Opening system of the edited score with pedal markings and playback tempo"
+                    data-i18n-alt="cases.import-pdf.referenceAlt"
+                    loading="lazy"
+                    width="1824"
+                    height="400"
+                  />
                 </figure>
               </div>
             </article>
@@ -132,78 +127,40 @@
                 <p data-i18n="cases.find-score.prompt">
                   Create a score for Bach’s Sheep May Safely Graze, BWV 208.
                 </p>
+                <a class="case-guide" href="./bach-bwv-208/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-find-score.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Create a Bach score"
-                  data-i18n-aria-label="cases.find-score.imageLabel"
-                  ><img
-                    src="../assets/case-find-score.webp"
-                    alt="Create a Bach score"
-                    data-i18n-alt="cases.find-score.title"
-                    loading="lazy"
-                    width="1440"
-                    height="890"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:bach-bwv-208}}"
+                  src="{{score:bach-bwv-208}}"
+                  data-i18n-alt="cases.find-score.title"
+                  loading="lazy"
+                  alt="Create a Bach score"
+                />
               </figure>
             </article>
             <article class="case">
               <div class="case-copy">
                 <h3 data-i18n="cases.import-image.title">Import an image of a score</h3>
                 <p data-i18n="cases.import-image.prompt">
-                  Import this score image, check it carefully against the original, and correct any
-                  errors.
+                  Read The First Noel from a 1922 score image and arrange it for fingerstyle guitar.
                 </p>
-                <a class="case-guide" href="./image-to-sheet-music/" data-i18n="cases.guide"
-                  >View example →</a
+                <a class="case-guide" href="./image-to-sheet-music/" data-i18n="cases.demo"
+                  >View conversation →</a
                 >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-import-image.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Import an image of a score"
-                  data-i18n-aria-label="cases.import-image.imageLabel"
-                  ><img
-                    src="../assets/case-import-image.webp"
-                    alt="Import an image of a score"
-                    data-i18n-alt="cases.import-image.title"
-                    loading="lazy"
-                    width="1440"
-                    height="890"
-                /></a>
-                <!-- case-zoom -->
-              </figure>
-            </article>
-            <article class="case">
-              <div class="case-copy">
-                <h3 data-i18n="cases.transcribe-audio.heading">Transcribe audio into a score</h3>
-                <p data-i18n="cases.transcribe-audio.prompt">
-                  Import audio, adjust the tempo, and organize the layout. The transcription still
-                  needs to be checked against the original recording.
-                </p>
-                <a class="case-guide" href="./audio-to-sheet-music/" data-i18n="cases.guide"
-                  >View example →</a
-                >
-              </div>
-              <figure class="case-stage">
-                <a
-                  href="../assets/case-transcribe-audio.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Transcribe audio into a score"
-                  data-i18n-aria-label="cases.transcribe-audio.imageLabel"
-                  ><img
-                    src="../assets/case-transcribe-audio.webp"
-                    alt="Transcribing audio into a score and refining its tempo and layout"
-                    data-i18n-alt="cases.transcribe-audio.title"
-                    loading="lazy"
-                    width="3248"
-                    height="1960"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:image-to-sheet-music}}"
+                  src="{{score:image-to-sheet-music}}"
+                  data-i18n-alt="cases.import-image.title"
+                  loading="lazy"
+                  alt="Import an image of a score"
+                />
               </figure>
             </article>
           </div>
@@ -217,52 +174,47 @@
         >
           <h2 class="sr-only" data-i18n="cases.group.arrange">Arrange</h2>
           <div class="cases-list">
-            <article class="case">
+            <article class="case featured-case">
               <div class="case-copy">
                 <h3 data-i18n="cases.arrange.title">Arrange for piano four hands</h3>
                 <p data-i18n="cases.arrange.prompt">
                   Arrange Sheep May Safely Graze for piano four hands and save it as a new score.
                 </p>
+                <a class="case-guide" href="./piano-four-hands/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-arrange.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Arrange for piano four hands"
-                  data-i18n-aria-label="cases.arrange.imageLabel"
-                  ><img
-                    src="../assets/case-arrange.webp"
-                    alt="Arrange for piano four hands"
-                    data-i18n-alt="cases.arrange.title"
-                    loading="lazy"
-                    width="1440"
-                    height="890"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:piano-four-hands}}"
+                  src="{{score:piano-four-hands}}"
+                  data-i18n-alt="cases.arrange.title"
+                  loading="lazy"
+                  alt="Arrange for piano four hands"
+                />
               </figure>
             </article>
             <article class="case">
               <div class="case-copy">
                 <h3 data-i18n="cases.guitar-tab.title">Arrange for guitar tablature</h3>
                 <p data-i18n="cases.guitar-tab.prompt">
-                  Arrange Hollow Knight as a new guitar tablature score and add chord diagrams.
+                  Arrange Bach’s Air on the G String for solo guitar with both staff notation and
+                  tab.
                 </p>
+                <a class="case-guide" href="./guitar-tab/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-guitar-tab.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Arrange for guitar tablature"
-                  data-i18n-aria-label="cases.guitar-tab.imageLabel"
-                  ><img
-                    src="../assets/case-guitar-tab.webp"
-                    alt="Arrange for guitar tablature"
-                    data-i18n-alt="cases.guitar-tab.title"
-                    loading="lazy"
-                    width="1440"
-                    height="890"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:guitar-tab}}"
+                  src="{{score:guitar-tab}}"
+                  data-i18n-alt="cases.guitar-tab.title"
+                  loading="lazy"
+                  alt="Arrange for guitar tablature"
+                />
               </figure>
             </article>
             <article class="case">
@@ -271,25 +223,19 @@
                 <p data-i18n="cases.jianpu.prompt">
                   Convert Bach’s Prelude in C major, BWV 846, to numbered notation as a new score.
                 </p>
-                <a class="case-guide" href="./sheet-music-to-jianpu/" data-i18n="cases.guide"
-                  >View example →</a
+                <a class="case-guide" href="./sheet-music-to-jianpu/" data-i18n="cases.demo"
+                  >View conversation →</a
                 >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-jianpu.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Convert to numbered notation"
-                  data-i18n-aria-label="cases.jianpu.imageLabel"
-                  ><img
-                    src="../assets/case-jianpu.webp"
-                    alt="Convert to numbered notation"
-                    data-i18n-alt="cases.jianpu.title"
-                    loading="lazy"
-                    width="1624"
-                    height="1004"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:sheet-music-to-jianpu}}"
+                  src="{{score:sheet-music-to-jianpu}}"
+                  data-i18n-alt="cases.jianpu.title"
+                  loading="lazy"
+                  alt="Convert to numbered notation"
+                />
               </figure>
             </article>
           </div>
@@ -303,28 +249,25 @@
         >
           <h2 class="sr-only" data-i18n="cases.group.compose">Compose</h2>
           <div class="cases-list">
-            <article class="case">
+            <article class="case featured-case">
               <div class="case-copy">
                 <h3 data-i18n="cases.compose.title">Compose a melody and accompaniment</h3>
                 <p data-i18n="cases.compose.prompt">
                   Write a beautiful melody, add harmony, and create an accompaniment part.
                 </p>
+                <a class="case-guide" href="./melody-and-accompaniment/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-compose.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Compose a melody and accompaniment"
-                  data-i18n-aria-label="cases.compose.imageLabel"
-                  ><img
-                    src="../assets/case-compose.webp"
-                    alt="Compose a melody and accompaniment"
-                    data-i18n-alt="cases.compose.title"
-                    loading="lazy"
-                    width="1440"
-                    height="890"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:melody-and-accompaniment}}"
+                  src="{{score:melody-and-accompaniment}}"
+                  data-i18n-alt="cases.compose.title"
+                  loading="lazy"
+                  alt="Compose a melody and accompaniment"
+                />
               </figure>
             </article>
             <article class="case">
@@ -334,22 +277,19 @@
                   Create a 16-bar original piano piece, then refine its melody and dynamics through
                   conversation.
                 </p>
+                <a class="case-guide" href="./original-piano/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-original-piano.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Create an original piano piece"
-                  data-i18n-aria-label="cases.original-piano.imageLabel"
-                  ><img
-                    src="../assets/case-original-piano.webp"
-                    alt="Create an original piano piece"
-                    data-i18n-alt="cases.original-piano.alt"
-                    loading="lazy"
-                    width="1624"
-                    height="1004"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:original-piano}}"
+                  src="{{score:original-piano}}"
+                  data-i18n-alt="cases.original-piano.alt"
+                  loading="lazy"
+                  alt="A Light in the Window, piano score"
+                />
               </figure>
             </article>
           </div>
@@ -363,28 +303,25 @@
         >
           <h2 class="sr-only" data-i18n="cases.group.learn">Study</h2>
           <div class="cases-list">
-            <article class="case">
+            <article class="case featured-case">
               <div class="case-copy">
-                <h3 data-i18n="cases.transpose.title">Analyze and transpose</h3>
+                <h3 data-i18n="cases.transpose.title">Transpose and arrange a song</h3>
                 <p data-i18n="cases.transpose.prompt">
-                  What key is Hollow Knight in? Transpose it to A minor.
+                  Transpose Auld Lang Syne from F to G major and add guitar accompaniment.
                 </p>
+                <a class="case-guide" href="./transpose-to-g-major/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-transpose.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Analyze and transpose"
-                  data-i18n-aria-label="cases.transpose.imageLabel"
-                  ><img
-                    src="../assets/case-transpose.webp"
-                    alt="Analyze and transpose"
-                    data-i18n-alt="cases.transpose.title"
-                    loading="lazy"
-                    width="1440"
-                    height="890"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:transpose-to-g-major}}"
+                  src="{{score:transpose-to-g-major}}"
+                  data-i18n-alt="cases.transpose.title"
+                  loading="lazy"
+                  alt="Transpose and arrange a song"
+                />
               </figure>
             </article>
             <article class="case">
@@ -393,22 +330,19 @@
                 <p data-i18n="cases.harmony-analysis.prompt">
                   Analyze and mark the harmony in Bach’s Prelude in C major, BWV 846.
                 </p>
+                <a class="case-guide" href="./bach-harmony/" data-i18n="cases.demo"
+                  >View conversation →</a
+                >
               </div>
               <figure class="case-stage">
-                <a
-                  href="../assets/case-harmony-analysis.webp"
-                  data-lightbox=""
-                  aria-label="View full image: Analyze and mark harmony"
-                  data-i18n-aria-label="cases.harmony-analysis.imageLabel"
-                  ><img
-                    src="../assets/case-harmony-analysis.webp"
-                    alt="Analyze and mark harmony in Bach’s Prelude in C major"
-                    data-i18n-alt="cases.harmony-analysis.alt"
-                    loading="lazy"
-                    width="1624"
-                    height="1004"
-                /></a>
-                <!-- case-zoom -->
+                <img
+                  class="score-excerpt"
+                  style="{{viewport:bach-harmony}}"
+                  src="{{score:bach-harmony}}"
+                  data-i18n-alt="cases.harmony-analysis.alt"
+                  loading="lazy"
+                  alt="Analyze and mark harmony in Bach’s Prelude in C major"
+                />
               </figure>
             </article>
           </div>

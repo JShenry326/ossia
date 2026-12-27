@@ -567,10 +567,6 @@
     "en": "Scores",
     "zh": "乐谱"
   },
-  "cases.guide": {
-    "en": "View example →",
-    "zh": "查看案例 →"
-  },
   "navigation.download": {
     "en": "Download",
     "zh": "下载"
@@ -603,10 +599,6 @@
     "en": "Use case categories",
     "zh": "案例分类"
   },
-  "cases.zoomHint": {
-    "en": "View full size",
-    "zh": "查看大图"
-  },
   "cases.find-score.title": {
     "en": "Create a Bach score",
     "zh": "创建巴赫乐谱"
@@ -614,10 +606,6 @@
   "cases.find-score.prompt": {
     "en": "Create a score for Bach’s Sheep May Safely Graze, BWV 208.",
     "zh": "创建乐谱：《羊儿可以安静地吃草》，BWV 208。"
-  },
-  "cases.find-score.imageLabel": {
-    "en": "View full image: Create a Bach score",
-    "zh": "查看大图：创建巴赫乐谱"
   },
   "cases.arrange.title": {
     "en": "Arrange for piano four hands",
@@ -627,10 +615,6 @@
     "en": "Arrange Sheep May Safely Graze for piano four hands and save it as a new score.",
     "zh": "把《羊儿可以安静地吃草》改编成钢琴四手连弹，写入新乐谱。"
   },
-  "cases.arrange.imageLabel": {
-    "en": "View full image: Arrange for piano four hands",
-    "zh": "查看大图：改编钢琴四手连弹"
-  },
   "cases.compose.title": {
     "en": "Compose a melody and accompaniment",
     "zh": "创作旋律与伴奏"
@@ -639,37 +623,17 @@
     "en": "Write a beautiful melody, add harmony, and create an accompaniment part.",
     "zh": "写一段优美的旋律，为旋律配和声并加入伴奏声部。"
   },
-  "cases.compose.imageLabel": {
-    "en": "View full image: Compose a melody and accompaniment",
-    "zh": "查看大图：创作旋律与伴奏"
-  },
   "cases.import-image.title": {
     "en": "Import an image of a score",
     "zh": "导入图片乐谱"
   },
   "cases.import-image.prompt": {
-    "en": "Import this score image, check it carefully against the original, and correct any errors.",
-    "zh": "导入这张图片乐谱，仔细核对原谱并改正错误。"
+    "en": "Read The First Noel from a 1922 score image and arrange it for fingerstyle guitar.",
+    "zh": "读出 1922 年《第一个圣诞》的谱图，改编成指弹吉他谱。"
   },
-  "cases.import-image.imageLabel": {
-    "en": "View full image: Import an image of a score",
-    "zh": "查看大图：导入图片乐谱"
-  },
-  "cases.transcribe-audio.title": {
-    "en": "Transcribing audio into a score and refining its tempo and layout",
-    "zh": "将音频转成乐谱并整理速度和排版"
-  },
-  "cases.transcribe-audio.heading": {
-    "en": "Transcribe audio into a score",
-    "zh": "将音频转为乐谱"
-  },
-  "cases.transcribe-audio.prompt": {
-    "en": "Import audio, adjust the tempo, and organize the layout. The transcription still needs to be checked against the original recording.",
-    "zh": "导入音频，修正速度并整理排版。转写结果仍需对照原音频校对。"
-  },
-  "cases.transcribe-audio.imageLabel": {
-    "en": "View full image: Transcribe audio into a score",
-    "zh": "查看大图：音频转谱"
+  "cases.import-pdf.imageLabel": {
+    "en": "View full image: Transcribe a PDF score",
+    "zh": "查看大图：识别 PDF 乐谱"
   },
   "cases.import-pdf.title": {
     "en": "Agent transcribing and checking a PDF score in Ossia",
@@ -683,33 +647,21 @@
     "en": "Turn a scan of the 1888 edition into an interactive digital score and proofread it.",
     "zh": "将 1888 年的扫描谱转成可交互数字乐谱并完成校对"
   },
-  "cases.import-pdf.imageLabel": {
-    "en": "View full image: Transcribe a PDF score",
-    "zh": "查看大图：识别 PDF 乐谱"
-  },
   "cases.transpose.title": {
-    "en": "Analyze and transpose",
-    "zh": "分析调性并移调"
+    "en": "Transpose and arrange a song",
+    "zh": "移调与伴奏编配"
   },
   "cases.transpose.prompt": {
-    "en": "What key is Hollow Knight in? Transpose it to A minor.",
-    "zh": "《空洞骑士》是什么调性？移调到 A 小调。"
-  },
-  "cases.transpose.imageLabel": {
-    "en": "View full image: Analyze and transpose",
-    "zh": "查看大图：分析调性并移调"
+    "en": "Transpose Auld Lang Syne from F to G major and add guitar accompaniment.",
+    "zh": "把《友谊地久天长》从 F 大调移到 G 大调，配上吉他伴奏。"
   },
   "cases.guitar-tab.title": {
     "en": "Arrange for guitar tablature",
     "zh": "改编吉他六线谱"
   },
   "cases.guitar-tab.prompt": {
-    "en": "Arrange Hollow Knight as a new guitar tablature score and add chord diagrams.",
-    "zh": "将《空洞骑士》转成吉他六线谱，保存为新乐谱并标注和弦图。"
-  },
-  "cases.guitar-tab.imageLabel": {
-    "en": "View full image: Arrange for guitar tablature",
-    "zh": "查看大图：改编吉他六线谱"
+    "en": "Arrange Bach’s Air on the G String for solo guitar with both staff notation and tab.",
+    "zh": "把巴赫《G 弦上的咏叹调》改编成吉他独奏，五线谱与六线谱对照排版。"
   },
   "navigation.cases": {
     "en": "Examples",
@@ -735,10 +687,6 @@
     "en": "Convert to numbered notation",
     "zh": "改编为简谱"
   },
-  "cases.jianpu.imageLabel": {
-    "en": "View full image: Convert to numbered notation",
-    "zh": "查看大图：改编为简谱"
-  },
   "cases.jianpu.prompt": {
     "en": "Convert Bach’s Prelude in C major, BWV 846, to numbered notation as a new score.",
     "zh": "把巴赫《C 大调前奏曲》BWV 846 转成简谱，保存为新乐谱。"
@@ -747,13 +695,9 @@
     "en": "Write an original piano piece",
     "zh": "原创钢琴曲"
   },
-  "cases.original-piano.imageLabel": {
-    "en": "View full image: Create an original piano piece",
-    "zh": "查看大图：原创钢琴曲"
-  },
   "cases.original-piano.alt": {
-    "en": "Creating and refining an original piano piece with an agent",
-    "zh": "与 Agent 共同创作并打磨原创钢琴曲"
+    "en": "A Light in the Window, piano score",
+    "zh": "《A Light in the Window》钢琴谱"
   },
   "cases.original-piano.prompt": {
     "en": "Create a 16-bar original piano piece, then refine its melody and dynamics through conversation.",
@@ -762,10 +706,6 @@
   "cases.harmony-analysis.heading": {
     "en": "Analyze and mark harmony",
     "zh": "分析并标记和声"
-  },
-  "cases.harmony-analysis.imageLabel": {
-    "en": "View full image: Analyze and mark harmony",
-    "zh": "查看大图：分析并标记和声"
   },
   "cases.harmony-analysis.alt": {
     "en": "Analyze and mark harmony in Bach’s Prelude in C major",
@@ -794,10 +734,6 @@
   "downloadCta.title": {
     "en": "Get started with Ossia",
     "zh": "开始使用 Ossia"
-  },
-  "cases.import-pdf.play": {
-    "en": "Explore the full score",
-    "zh": "体验完整乐谱"
   },
   "cases.import-pdf.scan": {
     "en": "Original scan",
@@ -910,10 +846,6 @@
   "faq.imageExample": {
     "en": "See the image import example",
     "zh": "查看图片导入案例"
-  },
-  "faq.audioExample": {
-    "en": "See the audio transcription example",
-    "zh": "查看音频转谱案例"
   },
   "faq.midiQuestion": {
     "en": "How do I turn a MIDI file into sheet music?",

@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import { parse, serialize } from 'parse5';
 
 import { guides } from './guides/catalog.mjs';
-import { guideContent } from './guides/pages.mjs';
+import { openingViewport, replayContent } from './guides/replay.mjs';
 import { scorePages } from './scores/pages.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -110,17 +110,24 @@ function websiteHtml() {
         const file = entry.replace(/^zh\//, '');
         const page = file === 'index.html' ? 'intro' : file.split('/')[0];
         const prefix = '../'.repeat(file.split('/').length - 1) || './';
-        if (page === 'cases' && file !== 'cases/index.html') {
+        if (file === 'cases/index.html') {
+          html = html.replace(/{{(score|viewport):([a-z0-9-]+)}}/g, (_, type, slug) => {
+            const { score } = guides['/cases/' + slug + '/'];
+            return type === 'viewport'
+              ? openingViewport(score)
+              : '/scores/' + score + '/pages/1.svg';
+          });
+        } else if (page === 'cases') {
           const path = '/' + file.slice(0, -'index.html'.length);
           html = html
             .replaceAll('{{root}}', prefix)
             .replace('<!-- guide-content -->', () =>
-              guideContent(path, entry.startsWith('zh/') ? 'zh' : 'en'),
+              replayContent(guides[path], entry.startsWith('zh/') ? 'zh' : 'en'),
             );
         }
         return html
           .replace('<html lang="en">', '<html lang="en" data-page="' + page + '">')
-          .replace(/<!-- (header|footer|setup|guide|download-cta|case-zoom) -->/g, (_, name) => {
+          .replace(/<!-- (header|footer|setup|guide|download-cta) -->/g, (_, name) => {
             const path = name === 'guide' ? 'download/guide.html' : 'partials/' + name + '.html';
             const content = readFileSync(join(root, path), 'utf8').replaceAll('{{root}}', prefix);
             if (name !== 'header') return content;
@@ -143,6 +150,13 @@ function websiteHtml() {
             <a href="${target}">${name}</a></html>`,
         });
       }
+      function findImage(node) {
+        if (node.tagName === 'img') return node;
+        for (const child of node.childNodes ?? []) {
+          const image = findImage(child);
+          if (image) return image;
+        }
+      }
       function visit(node, filename) {
         // Social previews need the public URL of the final hashed image.
         if (node.tagName === 'meta' && node.attrs.some((attr) => attr.value === 'og:image')) {
@@ -150,7 +164,7 @@ function websiteHtml() {
           image.value = new URL(image.value, 'https://ossia.apporz.com/' + filename).href;
         }
         if (node.tagName === 'a' && node.attrs.some((attr) => attr.name === 'data-lightbox')) {
-          const image = node.childNodes?.find((child) => child.tagName === 'img');
+          const image = findImage(node);
           const src = image?.attrs.find((attr) => attr.name === 'src')?.value;
           const href = node.attrs.find((attr) => attr.name === 'href');
           if (!src || !href) throw new Error('Lightbox link must contain an image and href');

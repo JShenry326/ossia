@@ -13,9 +13,7 @@ test('navigate the main pages and keep the selected language', async ({ page }) 
   await nav.getByText('案例').click();
   await expect(page).toHaveURL(/\/cases\/$/);
   await expect(nav.locator('[aria-current=page]')).toHaveText('案例');
-  await page.locator('.case [data-lightbox]').first().click();
-  await expect(page.locator('dialog img')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('.case [data-lightbox], .case a:has(img)')).toHaveCount(0);
   const language = page.locator('.language-trigger');
   await language.click();
   await expect(page.locator('[data-language=zh]')).toHaveAttribute('aria-pressed', 'true');
@@ -87,7 +85,7 @@ test('browse all case groups with the keyboard and follow a shared group link', 
   await expect(panel).toHaveCount(1);
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
   await tabs.first().focus();
-  for (const [index, count] of [4, 3, 2, 2].entries()) {
+  for (const [index, count] of [3, 3, 2, 2].entries()) {
     if (index) await page.keyboard.press('ArrowRight');
     const tab = tabs.nth(index);
     await expect(tab).toBeFocused();
@@ -107,8 +105,7 @@ test('browse all case groups with the keyboard and follow a shared group link', 
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
   await expect(tabs).toHaveText(['Create', 'Arrange', 'Compose', 'Study']);
   await expect(panel.locator('.case')).toHaveCount(3);
-  await panel.locator('[data-lightbox]').first().click();
-  await expect(page.locator('dialog img')).toBeVisible();
+  await expect(panel.locator('.score-excerpt').first()).toBeVisible();
 });
 
 test('center the introduction and keep the page within the viewport', async ({ page }) => {
@@ -322,6 +319,24 @@ test('keep both Mac installers together with the English current device label', 
   }
 });
 
+test('align text and score columns across full-width cases', async ({ page }) => {
+  await page.goto('/zh/cases/');
+  for (const group of ['compose', 'learn']) {
+    await page.locator('#tab-cases-' + group).click();
+    const panel = page.getByRole('tabpanel');
+    for (const selector of ['.case-copy', '.case-stage']) {
+      const boxes = await panel.locator(selector).evaluateAll((items) =>
+        items.map((item) => {
+          const { x, width } = item.getBoundingClientRect();
+          return { x, width };
+        }),
+      );
+      expect(boxes).toHaveLength(2);
+      expect(boxes[0]).toEqual(boxes[1]);
+    }
+  }
+});
+
 test('switch groups from the last case and start at the first example', async ({ page }) => {
   for (const width of [1360, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -337,6 +352,31 @@ test('switch groups from the last case and start at the first example', async ({
     await expect(cases.first().locator('h3')).toBeInViewport();
     const bar = (await tabs.boundingBox())!;
     expect((await cases.first().boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  }
+});
+
+test('center the localized examples link below all feature steps', async ({ page }) => {
+  for (const [prefix, label, width] of [
+    ['/zh', '更多案例', 921],
+    ['', 'More examples', 390],
+  ] as const) {
+    await page.setViewportSize({ width, height: 798 });
+    await page.goto('/zh/');
+    if (!prefix) {
+      await page.locator('.language-trigger').click();
+      await page.locator('[data-language=en]').click();
+      await expect(page).toHaveURL('/');
+    }
+    const link = page.getByRole('link', { name: label, exact: true });
+    await expect(link).toHaveClass(/secondary/);
+    await expect(link).toBeVisible();
+    await page.locator('.feature-controls button').nth(1).click();
+    const list = (await page.locator('.feature-list').boundingBox())!;
+    const button = (await link.boundingBox())!;
+    expect(button.y).toBeGreaterThanOrEqual(list.y + list.height);
+    expect(button.x + button.width / 2).toBeCloseTo(list.x + list.width / 2, 0);
+    await link.click();
+    await expect(page).toHaveURL(prefix + '/cases/');
   }
 });
 
@@ -379,31 +419,6 @@ test('zoom from the selected thumbnail and restore focus on dismissal', async ({
     return samples;
   });
   expect(widths[0]).toBeLessThan(widths.at(-1)!);
-test('center the localized examples link below all feature steps', async ({ page }) => {
-  for (const [prefix, label, width] of [
-    ['/zh', '更多案例', 921],
-    ['', 'More examples', 390],
-  ] as const) {
-    await page.setViewportSize({ width, height: 798 });
-    await page.goto('/zh/');
-    if (!prefix) {
-      await page.locator('.language-trigger').click();
-      await page.locator('[data-language=en]').click();
-      await expect(page).toHaveURL('/');
-    }
-    const link = page.getByRole('link', { name: label, exact: true });
-    await expect(link).toHaveClass(/secondary/);
-    await expect(link).toBeVisible();
-    await page.locator('.feature-controls button').nth(1).click();
-    const list = (await page.locator('.feature-list').boundingBox())!;
-    const button = (await link.boundingBox())!;
-    expect(button.y).toBeGreaterThanOrEqual(list.y + list.height);
-    expect(button.x + button.width / 2).toBeCloseTo(list.x + list.width / 2, 0);
-    await link.click();
-    await expect(page).toHaveURL(prefix + '/cases/');
-  }
-});
-
   expect(widths).toEqual([...widths].sort((a, b) => a - b));
   const closeButton = dialog.getByRole('button');
   await expect(dialog).toBeFocused();

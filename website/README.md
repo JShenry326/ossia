@@ -44,11 +44,14 @@ page preview when it mounts.
 
 Register bilingual articles in `guides/catalog.mjs` and link them from
 `cases/index.html`. Vite renders both `/cases/<slug>/` and `/zh/cases/<slug>/`.
-Static articles use steps and prompts. Interactive articles provide rounds
-with localized dialogue and score images. Keep the complete transcript,
-figures and score link readable without scripts. Each exchange has a stable
-fragment link. Score comparisons work inline in the conversation. Redirects for the
-`/guides/` paths stay outside the sitemap.
+Use localized dialogue and expandable tool summaries for each round.
+Label illustrative calls and check names against the MCP contract.
+Set `score` to a published slug to preview the opening system from the
+first SVG page and link to the full score in a new tab. Leave it unset for
+dialogue-only examples. A final image block marked `result` supplies its
+own preview, as in the Für Elise case. Keep figures and the transcript
+readable without scripts. Each exchange has a stable fragment link.
+Redirects for the `/guides/` paths stay outside the sitemap.
 
 Installation and connection checks live under `/download/#guide`. Link
 model settings directly at `/faq/#omr` and `/faq/#audio-transcription`.

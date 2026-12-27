@@ -83,6 +83,13 @@ img {
   height: auto;
   display: block;
 }
+img.score-excerpt {
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  object-fit: cover;
+  object-position: center var(--position);
+  background: white;
+}
 .wrap {
   width: min(100% - 3rem, 1200px);
   margin-inline: auto;

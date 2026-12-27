@@ -14,20 +14,21 @@ test('compare the original and both drafts, then play the published edition', as
   await expect(page.locator('.listen')).toHaveText('体验完整乐谱');
   await expect(page.locator('.round:visible')).toHaveCount(4);
   for (const [index, name] of ['detail', 'audiveris', 'corrected'].entries()) {
-    await page.locator('[data-variant]').nth(index).click();
-    const image = page.locator('#step-3 img:visible');
+    const image = page.locator('#step-' + (index + 1) + ' img:visible').last();
     await expect(image).toHaveAttribute('src', new RegExp(name));
-    await image.click();
-    await expect(page.locator('dialog img')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await expect(image).toBeVisible();
   }
   await page.goto('/zh' + demo + '#step-3');
   await page.locator('.language-trigger').click();
   await page.locator('[data-language=en]').click();
   await expect(page).toHaveURL(demo + '#step-3');
   await expect(page.locator('#step-3')).toBeVisible();
+  const popup = page.waitForEvent('popup');
   await page.locator('.listen').click();
-  await expect(page).toHaveURL('/scores/fur-elise/');
+  const score = await popup;
+  await expect(score).toHaveURL('/scores/fur-elise/');
+  await expect(page).toHaveURL(demo + '#step-3');
+  await score.close();
 });
 
 test('read the conversation continuously with inline scores', async ({ page }) => {
@@ -58,16 +59,38 @@ test('read the conversation continuously with inline scores', async ({ page }) =
   ).toBe(true);
 });
 
-test('read localized cases on a narrow phone and reach setup directly', async ({ page }) => {
+test('read localized cases on a narrow phone and reach the corresponding score', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 780 });
   for (const prefix of ['/zh', '']) {
     await page.goto(prefix + '/cases/');
+    await expect(page.locator('.case-copy a[href*="/scores/"]')).toHaveCount(0);
     const paths = await page
       .locator('.case-guide[href^="./"]')
       .evaluateAll((links) => links.map((el) => (el as HTMLAnchorElement).pathname));
-    expect(paths).toHaveLength(4);
+    expect(paths).toHaveLength(10);
+    await expect(
+      page.locator('.cases-list > .featured-case:first-child [data-i18n="cases.demo"]'),
+    ).toHaveCount(4);
     for (const path of paths) {
       await page.goto(path);
+      await expect(
+        page.locator(
+          '.guide-setting,.variants,.view-options,.conversation button,.answer [data-lightbox],.answer a:has(img)',
+        ),
+      ).toHaveCount(0);
+      if (path.endsWith('/image-to-sheet-music/')) {
+        const attachment = page.locator('.request .image-attachment');
+        await attachment.click();
+        await expect(page.locator('dialog img')).toHaveAttribute('src', /nowell.*jpg/);
+        await page.keyboard.press('Escape');
+      }
+      const score = page.locator('.listen');
+      await expect(score).toHaveAttribute('target', '_blank');
+      await expect(score).toHaveAttribute('rel', 'noopener');
       if (path.endsWith(demo)) {
         await expect(page.locator('.round img:visible')).toHaveCount(5);
         expect(
@@ -76,11 +99,21 @@ test('read localized cases on a narrow phone and reach setup directly', async ({
             .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
         ).toBe(true);
       } else {
-        await expect(page.locator('.guide-example img')).toBeVisible();
-        await expect(page.locator('article section')).toHaveCount(6);
-        const link = page.locator('.guide-setting');
-        await link.click();
-        await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
+        const preview = page.locator('.preview');
+        const href = await score.evaluate((el) => new URL((el as HTMLAnchorElement).href).pathname);
+        expect(href.startsWith(prefix + '/scores/')).toBe(true);
+        const src = await preview
+          .locator('img')
+          .evaluate((el) => new URL((el as HTMLImageElement).src).pathname);
+        expect(src).toBe(href.slice(prefix.length) + 'pages/1.svg');
+        const activity = page.locator('.activity').first();
+        await activity.locator('summary').click();
+        await expect(activity.locator('p')).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          ),
+        ).toBe(true);
       }
       expect(
         await page.evaluate(
