@@ -37,6 +37,11 @@
   max-width: 48ch;
   margin-bottom: 0;
 }
+.feature-stage > .button {
+  justify-self: center;
+  margin-top: 1rem;
+  padding: 0.65rem 1rem;
+}
 .feature-list h3 {
   font-size: clamp(1.3rem, 2vw, 2rem);
   margin-bottom: 0.75rem;
@@ -100,7 +105,7 @@
 }
 .is-pinned .feature-controls {
   position: absolute;
-  top: calc(50% - 7.5rem);
+  top: calc(50% - 9.5rem);
   left: 0;
   width: 36%;
   gap: 0.5rem;

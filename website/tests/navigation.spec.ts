@@ -228,7 +228,7 @@ test('focus the current step when scrolling forward and back', async ({ page }) 
     );
     await expect(controls.nth(i)).toHaveAttribute('aria-pressed', 'true');
     expect((await stage.boundingBox())!.y).toBeCloseTo(60, 0);
-    await expect(step.locator('a')).toBeInViewport();
+    await expect(step.locator('[data-lightbox]')).toBeInViewport();
     await expect(step).toHaveClass(/is-active/);
     await expect(step).toHaveCSS('opacity', '1');
   }
@@ -379,6 +379,31 @@ test('zoom from the selected thumbnail and restore focus on dismissal', async ({
     return samples;
   });
   expect(widths[0]).toBeLessThan(widths.at(-1)!);
+test('center the localized examples link below all feature steps', async ({ page }) => {
+  for (const [prefix, label, width] of [
+    ['/zh', '更多案例', 921],
+    ['', 'More examples', 390],
+  ] as const) {
+    await page.setViewportSize({ width, height: 798 });
+    await page.goto('/zh/');
+    if (!prefix) {
+      await page.locator('.language-trigger').click();
+      await page.locator('[data-language=en]').click();
+      await expect(page).toHaveURL('/');
+    }
+    const link = page.getByRole('link', { name: label, exact: true });
+    await expect(link).toHaveClass(/secondary/);
+    await expect(link).toBeVisible();
+    await page.locator('.feature-controls button').nth(1).click();
+    const list = (await page.locator('.feature-list').boundingBox())!;
+    const button = (await link.boundingBox())!;
+    expect(button.y).toBeGreaterThanOrEqual(list.y + list.height);
+    expect(button.x + button.width / 2).toBeCloseTo(list.x + list.width / 2, 0);
+    await link.click();
+    await expect(page).toHaveURL(prefix + '/cases/');
+  }
+});
+
   expect(widths).toEqual([...widths].sort((a, b) => a - b));
   const closeButton = dialog.getByRole('button');
   await expect(dialog).toBeFocused();

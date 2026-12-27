@@ -71,6 +71,10 @@
     "en": "Give your agent a PDF or a photo of sheet music. Check the result against the original and ask for corrections. You can also start with MusicXML, MIDI, or an audio recording.",
     "zh": "把 PDF 或乐谱照片交给 Agent，对照原谱检查并修正识别结果。也可以从 MusicXML、MIDI 文件或一段录音开始。"
   },
+  "features.moreExamples": {
+    "en": "More examples",
+    "zh": "更多案例"
+  },
   "features.writeDescription": {
     "en": "Describe a melody or ask your agent to arrange a passage for another instrument. Review the score as you go and refine it together.",
     "zh": "描述一段旋律，或让 Agent 把某个乐段改编给另一件乐器演奏。一边看谱，一边用对话调整细节。"
