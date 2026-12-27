@@ -1,3 +1,4 @@
+import './manual-nav.js';
 import { track } from './analytics.js';
 import { detectInstallerTarget } from './site-platform.js';
 const OSSIA_FEED_ORIGIN = 'https://ossia-releases.maisow.com';
@@ -50,28 +51,3 @@ sourceButtons.forEach((button) => {
 void detectInstallerTarget(navigator.userAgentData).then((target) => {
   if (target) document.querySelector(`[data-current-chip="${target}"]`).hidden = false;
 });
-const manualLinks = [...document.querySelectorAll('.manual-nav a[href^="#"]')];
-const manualSections = manualLinks
-  .map((link) => document.getElementById(link.getAttribute('href').slice(1)))
-  .filter(Boolean);
-if ('IntersectionObserver' in window && manualSections.length) {
-  // Highlight the current guide section in the sticky sidebar while scrolling.
-  const setActive = (id) => {
-    manualLinks.forEach((link) => {
-      const active = link.getAttribute('href') === `#${id}`;
-      link.classList.toggle('is-active', active);
-      if (active) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-  };
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]) setActive(visible[0].target.id);
-    },
-    { rootMargin: '-18% 0px -65% 0px' },
-  );
-  manualSections.forEach((section) => observer.observe(section));
-}
