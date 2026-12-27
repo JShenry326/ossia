@@ -157,3 +157,33 @@ for (const prefix of ['/zh', '']) {
     await expect(page).toHaveURL(prefix + demo);
   });
 }
+
+test('check availability with the localized library prompt', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(text: string) {
+          document.body.dataset.copied = text;
+        },
+      },
+    });
+  });
+  for (const [prefix, title, prompt] of [
+    ['/zh', '首次安装说明', '/ossia 检查 Ossia 的可用性，然后列出乐谱库。'],
+    [
+      '',
+      'First-time installation',
+      '/ossia Check whether Ossia is available, then list the scores in my library.',
+    ],
+  ] as const) {
+    await page.goto(prefix + '/download/#verify');
+    await expect(page.locator('.manual-head .callout strong')).toHaveText(title);
+    await expect(page.locator('.manual-nav [aria-current]')).toHaveAttribute('href', '#verify');
+    const heading = prefix ? '验证可用' : 'Check availability';
+    await expect(page.locator('#verify h3')).toHaveText(heading);
+    await expect(page.locator('.manual-nav [href="#verify"]')).toHaveText(heading);
+    await expect(page.locator('#verify a')).toHaveCount(0);
+    await page.locator('#verify button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-copied', prompt);
+  }
+});

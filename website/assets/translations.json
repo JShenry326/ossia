@@ -196,8 +196,8 @@
     "zh": "如果无法下载或太慢请选择 Ossia 源"
   },
   "download.allReleases": {
-    "en": "View all releases",
-    "zh": "查看全部版本"
+    "en": "View release history",
+    "zh": "查看历史版本"
   },
   "guide.landmarkLabel": {
     "en": "Installation guide",
@@ -212,8 +212,8 @@
     "zh": "下方截图可能随版本迭代略有变化，点击任意图片均可放大查看细节。"
   },
   "guide.unsignedTitle": {
-    "en": "First-time install note: installers are not yet signed",
-    "zh": "首次安装说明：安装包尚未签名"
+    "en": "First-time installation",
+    "zh": "首次安装说明"
   },
   "guide.unsignedDescription": {
     "en": "The macOS app is not yet signed or notarized with an Apple Developer ID, and the Windows installer is unsigned, so your OS may block the first launch. Confirm you downloaded from an official source and follow the one-time steps below.",
@@ -816,20 +816,16 @@
     "zh": "帮助"
   },
   "guide.verify": {
-    "en": "Test the connection",
-    "zh": "验证连接"
+    "en": "Check availability",
+    "zh": "验证可用"
   },
   "guide.try": {
-    "en": "Send this to your agent in a new conversation. Check that it can reach Ossia and open your library.",
-    "zh": "在新对话中发送这条提示词，确认 Agent 能连接 Ossia 并打开曲库。"
+    "en": "Send this prompt in a new conversation to check that your agent can use Ossia.",
+    "zh": "在新对话中发送这条提示词，确认 Agent 能使用 Ossia。"
   },
   "guide.test": {
-    "en": "Check the connection to Ossia and open my score library. Do not change any scores.",
-    "zh": "请检查 Ossia 的连接状态，打开我的乐谱库，不要修改任何乐谱。"
-  },
-  "guide.browse": {
-    "en": "Explore examples →",
-    "zh": "浏览案例 →"
+    "en": "/ossia Check whether Ossia is available, then list the scores in my library.",
+    "zh": "/ossia 检查 Ossia 的可用性，然后列出乐谱库。"
   },
   "faq.install": {
     "en": "Installation & Updates",

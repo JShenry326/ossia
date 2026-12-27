@@ -36,8 +36,8 @@ test('navigate the main pages and keep the selected language', async ({ page }) 
     'href',
     /^https:\/\/ossia-releases\.maisow\.com\//,
   );
-  await page.locator('.guide-link').click();
-  await expect(page.locator('#guide')).toBeInViewport();
+  await expect(page.locator('#download a[href="#guide"]')).toHaveCount(0);
+  await expect(page.locator('#guide')).toBeVisible();
   await page.locator('.brand').click();
   await expect(nav.locator('[aria-current=page]')).toHaveText('Home');
 });
