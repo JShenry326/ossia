@@ -44,7 +44,7 @@ function scrollableAncestor(target: EventTarget | null, dialog: HTMLDialogElemen
 }
 
 /** Keep browser zoom out of the score UI and restrict modal scrolling to the dialog. */
-export function useModalGestureLock() {
+export function useModalGestureLock(scope: 'score' | 'dialog' = 'score') {
   useEffect(() => {
     let scrollGesture: {
       element: Element | null;
@@ -52,12 +52,14 @@ export function useModalGestureLock() {
       startScrollTop: number;
     } | null = null;
     const preventPageGesture = (event: Event) => {
+      const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+      // On the public website leave browser gestures alone outside a modal.
+      if (scope === 'dialog' && !dialog) return;
       if (event.type === 'wheel') {
         const wheel = event as WheelEvent;
         if (wheel.cancelable && (wheel.ctrlKey || wheel.metaKey)) wheel.preventDefault();
         return;
       }
-      const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
       // The canvas handles its own pointer pinch and Safari gestures.
       if (!dialog && event.target instanceof Element && event.target.closest('.score-scroll'))
         return;
@@ -95,5 +97,5 @@ export function useModalGestureLock() {
         document.removeEventListener(type, preventPageGesture, { capture: true });
       }
     };
-  }, []);
+  }, [scope]);
 }

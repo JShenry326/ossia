@@ -142,6 +142,32 @@ test('audition, loop both staves and restore the practice session on a direct li
   await page.keyboard.press('Escape');
 });
 
+test('published fullscreen restores keyboard focus and only modals lock browser zoom', async ({
+  page,
+}) => {
+  await page.goto(score);
+  const fullscreen = page.getByRole('button', { name: '全屏', exact: true });
+  await expect(fullscreen).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document.documentElement, 'requestFullscreen', { value: undefined });
+  });
+  await fullscreen.click();
+  await page.getByRole('button', { name: '退出全屏', exact: true }).click();
+  await expect(fullscreen).toBeFocused();
+
+  const zoomAllowed = () =>
+    page.evaluate(() =>
+      document.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, cancelable: true })),
+    );
+  expect(await zoomAllowed()).toBe(true);
+  await page.locator('.topbar-export').click();
+  await expect(page.locator('.export-dialog')).toBeVisible();
+  expect(await zoomAllowed()).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.export-dialog')).toBeHidden();
+  expect(await zoomAllowed()).toBe(true);
+});
+
 test('try export settings without submitting or saving a password', async ({ page }) => {
   page.on('download', (download) => invalid.push(download.suggestedFilename()));
   await page.goto(score);
