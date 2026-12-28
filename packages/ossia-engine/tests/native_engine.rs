@@ -463,7 +463,8 @@ fn native_ossia_converter_lyrics_render_and_measures_are_locatable() {
             .iter()
             .map(|note| note.pitch)
             .collect::<Vec<_>>(),
-        [67, 69]
+        [67, 69, 67, 69],
+        "the repeat signs enclose the single written measure"
     );
 }
 
