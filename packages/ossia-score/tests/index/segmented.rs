@@ -278,3 +278,41 @@ fn staff_switch_resolves_a_local_sibling_when_pianos_reuse_staff_names() {
     assert_eq!(selected(&source, 1, 1), ["d'2", "c2."]);
     assert_eq!(selected(&source, 3, 1), ["c2."]);
 }
+
+#[test]
+fn silent_spanner_voices_outside_the_piano_do_not_create_extra_staves() {
+    let piano = PIANO
+        .trim_start_matches(r"\score { ")
+        .trim_end_matches(" }");
+    let source = format!(
+        r#"\score {{ <<
+        {piano}
+        \context Staff = Upper \new Voice \with {{ \remove "Note_performer" }}
+            {{ \hideNotes c''4( \change Staff = Lower g4) }}
+        \context Staff = Lower \new Voice \with {{ \remove "Note_performer" }}
+            {{ \hideNotes c2~ c4 }}
+    >> }}"#
+    );
+    let index = build_index(&source);
+    assert_eq!(index.staves.len(), 2);
+    assert_eq!(index.note_events, build_index(PIANO).note_events);
+    assert_eq!(index.measure_count(), Ok(2));
+    for staff in 0..2 {
+        assert_eq!(selected(&source, staff, 1), selected(PIANO, staff, 1));
+    }
+}
+
+#[test]
+fn visible_or_performing_voices_still_declare_their_staff() {
+    for voice in [
+        r"\new Voice { \hideNotes c'1 }",
+        r#"\new Voice \with { \remove "Note_performer" } { c'1 }"#,
+        r#"\new Voice \with { \remove "Note_performer" } { \hideNotes c'2 \unHideNotes d'2 }"#,
+    ] {
+        let source =
+            format!(r"\score {{ << \new Staff {{ c1 }} \context Staff = Other {voice} >> }}");
+        let index = build_index(&source);
+        assert_eq!(index.staves.len(), 2, "{voice}");
+        assert!(index.note_events >= 2, "{voice}");
+    }
+}

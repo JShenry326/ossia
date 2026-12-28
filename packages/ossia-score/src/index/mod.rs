@@ -433,6 +433,16 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
                     }
                 }
                 if let Some((open, end)) = syntax.expression(body, task.end) {
+                    // A slur or tie can reopen a grouped staff from outside its scope.
+                    // Its silent anchor voice adds no staff or measures of its own.
+                    if cmd == Some("context")
+                        && what == "Staff"
+                        && label.is_some()
+                        && syntax.silent_anchor_end(body) == Some(end - 1)
+                    {
+                        i = end;
+                        continue;
+                    }
                     // NullVoice supplies timing or lyric anchors without printed notation.
                     if what == "NullVoice" {
                         i = end;

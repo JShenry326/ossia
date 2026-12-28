@@ -74,13 +74,9 @@ impl Syntax {
         let mut count = 0;
         let mut i = 0;
         while i < t.len() {
-            if matches!(t[i].command(), Some("new" | "context"))
-                && t.get(i + 1).is_some_and(|v| v.raw == "Voice")
-            {
-                if let Some(end) = self.silent_anchor_end(i) {
-                    i = end + 1;
-                    continue;
-                }
+            if let Some(end) = self.silent_anchor_end(i) {
+                i = end + 1;
+                continue;
             }
             if matches!(t[i].kind, TokenKind::Note | TokenKind::Drum) {
                 count += 1;
@@ -90,8 +86,13 @@ impl Syntax {
         count
     }
 
-    fn silent_anchor_end(&self, start: usize) -> Option<usize> {
+    pub(super) fn silent_anchor_end(&self, start: usize) -> Option<usize> {
         let t = &self.tokens;
+        if !matches!(t.get(start)?.command(), Some("new" | "context"))
+            || t.get(start + 1)?.raw != "Voice"
+        {
+            return None;
+        }
         let body = self.context_body(start, t.len())?;
         let end = self.close[body]?;
         let removed = t[start..body].windows(2).any(|pair| {
