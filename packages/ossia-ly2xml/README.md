@@ -29,6 +29,23 @@ The same messages appear in `warnings` and in the document's
 articulations and unresolved glissandi. A clean report does not establish
 that arbitrary LilyPond markup or engraving overrides survived.
 
+## Lyrics and first-page credits
+
+Linked lyrics use the associated voice. For independently timed lyrics,
+exactly one pitched or tablature voice under the parent context must have
+an attack at every syllable onset. Rests and fully tied continuations do
+not count as attacks. If multiple voices match, use a named voice with
+`\lyricsto` to disambiguate the line.
+
+The exporter writes page dimensions, margins and staff scaling alongside
+first-page credits for the title, subtitle, composer, poet and copyright.
+Simple credit columns retain their line breaks. A custom
+`oddFooterMarkup` guarded by `\if \on-first-page` triggers pagination
+during extraction. When a second page starts at a measure boundary, the
+exporter marks that boundary so readers can place the footer on page one.
+The footer remains separate from the copyright credit. Receiving editors
+can still reflow the music.
+
 ## Timing and notation
 
 The converter stores score time as exact rational subdivisions. Each

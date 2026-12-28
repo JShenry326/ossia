@@ -57,6 +57,7 @@ pub(super) fn encode(score: &Score, check: &Check<'_>) -> Result<Vec<u8>> {
         xml.end("miscellaneous")?;
     }
     xml.end("identification")?;
+    crate::credits::write(&mut xml, &score.metadata)?;
 
     xml.start("part-list", &[])?;
     for (i, part) in score.parts.iter().enumerate() {

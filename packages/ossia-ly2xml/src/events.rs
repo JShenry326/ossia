@@ -142,6 +142,17 @@ pub(super) struct Metadata {
     pub title: String,
     pub composer: String,
     pub poet: String,
+    #[serde(default)]
+    pub page: Option<TitlePage>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct TitlePage {
+    pub subtitle: String,
+    pub copyright: String,
+    pub footer: String,
+    // Staff height, paper width and height, left/right/top/bottom margins in µm.
+    pub size: [i32; 7],
 }
 
 #[derive(Debug, Deserialize)]
@@ -200,12 +211,7 @@ impl Notation {
                     return Err(super::source_error(source, &position, text.into()));
                 }
                 "metadata" if metadata.is_none() => {
-                    let (title, composer, poet) = decode_fields(&row[1..])?;
-                    metadata = Some(Metadata {
-                        title,
-                        composer,
-                        poet,
-                    });
+                    metadata = Some(decode_fields(&row[1..])?);
                 }
                 "context" => {
                     let (id, parent, kind, name) = decode_fields(&row[1..])?;
