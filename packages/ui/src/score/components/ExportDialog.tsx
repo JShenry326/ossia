@@ -39,6 +39,7 @@ import type { DrawingController } from '../hooks/useDrawing.ts';
 import type { Api } from '../utils/api.ts';
 import { readExportSettings, rememberExportSettings } from '../utils/exportSettingsMemory.ts';
 import type { ExportFormat, ExportSettings } from '../utils/exportSettingsMemory.ts';
+import { ExportAgentHint } from './ExportAgentHint.tsx';
 import { ExportFailure } from './ExportFailure.tsx';
 import { MusicXmlWarnings } from './MusicXmlWarnings.tsx';
 
@@ -686,6 +687,7 @@ export function ExportDialog({
         />
       </div>
       <div className="export-dialog-footer">
+        <ExportAgentHint exporting={exporting} />
         {exporting &&
           exportProgress &&
           (() => {

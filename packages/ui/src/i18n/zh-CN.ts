@@ -287,6 +287,8 @@ export const zhCN: Record<MessageKey, string> = {
   drawingSaveFailed: '绘画保存失败',
   drawingUnsaved: '请先保存绘画后再切换乐谱。',
   exportQueued: '等待导出',
+  exportAgentHint: '可以直接让 Agent 为你导出，并解决可能遇到的错误。',
+  dismissExportAgentHint: '不再提示',
   exportPreparing: '准备导出',
   exportGenerating: '生成文件',
   exportPages: '生成页面',

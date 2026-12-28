@@ -305,6 +305,9 @@ export const enUS = {
   drawingSaveFailed: 'Could not save drawing.',
   drawingUnsaved: 'Save the drawing before switching scores.',
   exportQueued: 'Waiting to export',
+  exportAgentHint:
+    'You can ask an Agent to export the score for you and fix any errors that come up.',
+  dismissExportAgentHint: 'Don’t show again',
   exportPreparing: 'Preparing export',
   exportGenerating: 'Generating file',
   exportPages: 'Generating pages',

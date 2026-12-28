@@ -47,6 +47,24 @@ test('export settings persist per score without saving the PDF password', async 
   await expect(dialog.getByLabel('文件名')).not.toHaveValue('我的导出');
 });
 
+test('dismissing the Agent tip keeps export open and applies across scores', async ({
+  context,
+  page,
+}) => {
+  await mockScoreRuntime(context);
+  await page.goto(`/scores?documentId=${firstId}`);
+  await page.getByRole('button', { name: '导出' }).click();
+  const dialog = page.locator('.export-dialog');
+  const dismiss = dialog.getByRole('button', { name: '不再提示' });
+  await dismiss.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/Agent/)).toBeHidden();
+  await page.goto(`/scores?documentId=${secondId}`);
+  await page.getByRole('button', { name: '导出' }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dismiss).toBeHidden();
+});
+
 test('export settings handle invalid or unavailable browser storage', async ({ context, page }) => {
   await mockScoreRuntime(context);
   await page.goto(`/scores?documentId=${firstId}`);
@@ -259,8 +277,11 @@ test('export displays actual stage progress and clears it on failure', async ({
   await page.goto(`/scores?documentId=${firstId}`);
   await page.getByRole('button', { name: '导出', exact: true }).click();
   const dialog = page.locator('.export-dialog');
+  const agentHint = dialog.getByText(/Agent.*导出.*解决可能遇到的错误/);
+  await expect(agentHint).toBeVisible();
   await dialog.getByRole('button', { name: '导出', exact: true }).click();
   await expect(dialog.getByRole('progressbar', { name: '等待导出' })).toBeVisible();
+  await expect(agentHint).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveJSProperty('open', true);
   phase = 'pages';
@@ -273,6 +294,7 @@ test('export displays actual stage progress and clears it on failure', async ({
   phase = 'error';
   await expect(dialog.getByRole('progressbar')).toHaveCount(0);
   await expect(dialog.getByText('export failed')).toBeVisible();
+  await expect(agentHint).toBeVisible();
   await expect(dialog.getByRole('button', { name: '导出', exact: true })).toBeEnabled();
 });
 
