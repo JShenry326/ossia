@@ -26,6 +26,12 @@ The default MusicXML converter runs in a supervised child of the host executable
 
 `Engine::compile` compiles an immutable `SourceSnapshot` into requested SVG, PDF and MIDI formats. Each format can fail independently and contribute a `formatErrors` entry; cancellation and deadline failures abort the operation. `render_wav` produces WAV from a playback timeline and an explicit audio resource directory. Configure an `Engine` with `with_audio_root` before using it as a library backend for WAV export.
 
+### PDF text and printing
+
+For scores containing Chinese, Japanese or Korean text, the PDF pass uses LilyPond’s Cairo backend to preserve Unicode mappings. It keeps the existing font selection and rejects LastResort placeholder fonts and composite fonts without a Unicode map. Scores using raw `\postscript` retain the PostScript backend. Font coverage still depends on the installed fonts.
+
+Set `pdfOutline` to `true` on a PDF output request to convert text to vector paths with the bundled Ghostscript. This removes text selection and search. The library applies drawings and page selection before outlining and password protection afterwards. The cached PDF retains its text.
+
 ## Source mapping and artifact identity
 
 Interactive SVG compilation uses [`src/interaction.ily`](src/interaction.ily) and derived source to attach source origins, graphic ownership and geometry. Original source bytes remain authoritative: inserted derivative text has no original source position. Static exports can omit the interactive instrumentation.

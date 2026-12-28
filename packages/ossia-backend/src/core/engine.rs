@@ -116,6 +116,10 @@ impl RuntimeEngine {
 }
 
 impl EngineBackend for RuntimeEngine {
+    fn outline_pdf(&self, bytes: &[u8], context: &RunContext) -> Result<Vec<u8>> {
+        self.engine.outline_pdf(bytes, context)
+    }
+
     fn render_musicxml(
         &self,
         snapshot: &SourceSnapshot,

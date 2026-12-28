@@ -20,6 +20,7 @@ png = "=0.18.1"
 ossia-types = { path = "../ossia-types" }
 ossia-score = { path = "../ossia-score" }
 ossia-midi2xml = { path = "../ossia-midi2xml" }
+uuid.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 regex.workspace = true

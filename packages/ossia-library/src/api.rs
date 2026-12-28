@@ -5,6 +5,12 @@ use std::path::Path;
 
 /// Native Engine is the production adapter; deterministic adapters exercise failure/race paths.
 pub trait EngineBackend: Send + Sync {
+    fn outline_pdf(&self, _bytes: &[u8], _context: &RunContext) -> Result<Vec<u8>> {
+        Err(AppError::unsupported(
+            "PDF outlining unavailable in this engine backend",
+        ))
+    }
+
     /// Export one complete layout score with its editable notation.
     fn render_musicxml(
         &self,
@@ -74,6 +80,10 @@ pub trait EngineBackend: Send + Sync {
 }
 
 impl EngineBackend for Engine {
+    fn outline_pdf(&self, bytes: &[u8], context: &RunContext) -> Result<Vec<u8>> {
+        Engine::outline_pdf(self, bytes, context)
+    }
+
     fn render_musicxml(
         &self,
         snapshot: &SourceSnapshot,

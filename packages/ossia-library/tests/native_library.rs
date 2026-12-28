@@ -211,6 +211,7 @@ fn native_visual_outputs_include_the_same_page_drawing() {
             pages: Some(vec![1]),
             width: (format == OutputFormat::Png).then_some(800),
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: (format == OutputFormat::Png).then_some(true),
             include_drawing: Some(true),
@@ -276,6 +277,7 @@ fn native_visual_outputs_include_the_same_page_drawing() {
         if format == OutputFormat::Pdf {
             assert!(marked.windows(5).any(|part| part == b"1 J 1"));
             let mut protected = base.clone();
+            protected.pdf_outline = Some(true);
             protected.pdf_password = Some("secret".into());
             let protected_path = work.path().join("protected.pdf");
             library
@@ -701,6 +703,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                 pages: None,
                 width: None,
                 pdf_password: None,
+                pdf_outline: None,
                 png_quality: None,
                 png_transparent: None,
                 output_path: Some(original_svg_path.to_string_lossy().into_owned()),
@@ -767,6 +770,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                     pages: None,
                     width: None,
                     pdf_password: None,
+                    pdf_outline: None,
                     png_quality: None,
                     png_transparent: None,
                     output_path: Some(path.to_string_lossy().into_owned()),
@@ -815,6 +819,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                     pages: None,
                     width: None,
                     pdf_password: None,
+                    pdf_outline: None,
                     png_quality: None,
                     png_transparent: None,
                     output_path: Some(path.to_string_lossy().into_owned()),
@@ -856,6 +861,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                 pages: None,
                 width: Some(1200),
                 pdf_password: None,
+                pdf_outline: None,
                 png_quality: None,
                 png_transparent: None,
                 output_path: None,
@@ -903,6 +909,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                 pages: None,
                 width: Some(1200),
                 pdf_password: None,
+                pdf_outline: None,
                 png_quality: None,
                 png_transparent: None,
                 output_path: None,
@@ -937,6 +944,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                 pages: None,
                 width: None,
                 pdf_password: None,
+                pdf_outline: None,
                 png_quality: None,
                 png_transparent: None,
                 output_path: Some(old_svg_path.to_string_lossy().into_owned()),
@@ -968,6 +976,7 @@ fn native_scale_expectations_gate_commit_before_output() {
                 pages: None,
                 width: Some(4097),
                 pdf_password: None,
+                pdf_outline: None,
                 png_quality: None,
                 png_transparent: None,
                 output_path: Some(invalid_path.to_string_lossy().into_owned()),
@@ -1134,6 +1143,7 @@ lower = { \\time 4/4 c2 g,2 | }\n\
                 pages: None,
                 width: Some(1200),
                 pdf_password: None,
+                pdf_outline: None,
                 png_quality: None,
                 png_transparent: None,
                 output_path: None,

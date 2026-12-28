@@ -41,6 +41,30 @@ fn reflow_layout(log: &str) -> Option<String> {
     ))
 }
 
+// Ghostscript can omit Unicode maps for CJK subsets. Keep the PostScript backend
+// for scores that rely on raw PostScript stencils, which Cairo cannot paint.
+fn use_cairo_pdf(source: &str) -> bool {
+    static CJK: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"[\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}\p{Han}]").unwrap()
+    });
+    if !CJK.is_match(source) {
+        return false;
+    }
+    let mut has_cjk = false;
+    for token in ossia_score::tokenize(source) {
+        if token.kind == ossia_score::TokenKind::Comment {
+            continue;
+        }
+        if token.raw == r"\postscript"
+            || (token.kind == ossia_score::TokenKind::Scheme && token.raw.contains("postscript"))
+        {
+            return false;
+        }
+        has_cjk = has_cjk || CJK.is_match(&token.raw);
+    }
+    has_cjk
+}
+
 impl Engine {
     pub fn compile(
         &self,
@@ -171,6 +195,10 @@ impl Engine {
         let original = snapshot.source();
         let jianpu = format != RenderFormat::Midi && ossia_score::is_jianpu_source(original);
         let mut args = vec!["-dno-strip-output-dir", "-o", "score"];
+        let cairo = format == RenderFormat::Pdf && use_cairo_pdf(original);
+        if cairo {
+            args.push("-dbackend=cairo");
+        }
         if options.point_and_click {
             args.push("-dpoint-and-click=#t");
         } else {
@@ -283,6 +311,9 @@ impl Engine {
                 RenderFormat::Pdf => {
                     if !bytes.starts_with(b"%PDF-") {
                         return Err(AppError::invalid("invalid PDF output"));
+                    }
+                    if cairo {
+                        pdf::validate_cairo_fonts(&bytes)?;
                     }
                     "pdf"
                 }

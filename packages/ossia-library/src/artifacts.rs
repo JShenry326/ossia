@@ -244,7 +244,8 @@ impl Library {
                 && request.format != OutputFormat::Pdf
                 && (!paged || pages.is_some_and(|pages| pages.len() != 1)))
             || (request.width.is_some() && request.format != OutputFormat::Png)
-            || (request.pdf_password.is_some() && request.format != OutputFormat::Pdf)
+            || ((request.pdf_password.is_some() || request.pdf_outline.is_some())
+                && request.format != OutputFormat::Pdf)
             || ((request.png_quality.is_some() || request.png_transparent.is_some())
                 && request.format != OutputFormat::Png)
         {
@@ -417,6 +418,9 @@ impl Library {
                     }
                     if let Some(pages) = pages {
                         bytes = ossia_engine::select_pdf_pages(&bytes, pages)?;
+                    }
+                    if request.pdf_outline == Some(true) {
+                        bytes = engine.outline_pdf(&bytes, context)?;
                     }
                     if let Some(password) = request.pdf_password.as_deref() {
                         ossia_engine::protect_pdf(&bytes, password)?

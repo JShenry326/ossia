@@ -58,6 +58,7 @@ async fn visual_output_captures_drawing_when_queued() {
             pages: Some(vec![1]),
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             include_drawing: Some(true),
@@ -271,6 +272,7 @@ async fn output_and_render_keys_enforce_version_ownership_and_do_not_overwrite()
         pages: None,
         width: None,
         pdf_password: None,
+        pdf_outline: None,
         png_quality: None,
         png_transparent: None,
         output_path: Some(target.to_string_lossy().into_owned()),
@@ -284,6 +286,12 @@ async fn output_and_render_keys_enforce_version_ownership_and_do_not_overwrite()
         include_drawing: None,
         wait_ms: None,
     };
+    let mut invalid = args.clone();
+    invalid.pdf_outline = Some(true);
+    assert_eq!(
+        f.runtime.output(invalid).unwrap_err().code,
+        ErrorCode::InvalidRequest
+    );
     let job = f.runtime.output(args.clone()).unwrap();
     assert_eq!(wait_job(&f.runtime, job.job_id).await.state, JobState::Done);
     assert_eq!(std::fs::read(&target).unwrap(), SOURCE);
@@ -338,6 +346,7 @@ async fn crop_requests_accept_page_and_single_file_destinations() {
         pages: None,
         width: None,
         pdf_password: None,
+        pdf_outline: None,
         png_quality: None,
         png_transparent: None,
         output_path: None,
@@ -440,6 +449,7 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: None,
@@ -471,6 +481,7 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: None,
@@ -505,6 +516,7 @@ async fn page_outputs_validate_page_lists_and_batch_errors() {
         pages: None,
         width: None,
         pdf_password: None,
+        pdf_outline: None,
         png_quality: None,
         png_transparent: None,
         output_path: None,
@@ -623,6 +635,7 @@ async fn job_outputs_use_the_captured_snapshot_and_validate_pages() {
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: Some(svg_path.to_string_lossy().into_owned()),
@@ -649,6 +662,7 @@ async fn job_outputs_use_the_captured_snapshot_and_validate_pages() {
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: Some(ly_path.to_string_lossy().into_owned()),
@@ -675,6 +689,7 @@ async fn job_outputs_use_the_captured_snapshot_and_validate_pages() {
             pages: Some(vec![2]),
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: Some(missing_page.to_string_lossy().into_owned()),
@@ -782,6 +797,7 @@ async fn running_import_restore_output_cancellation_finishes_before_publishing()
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: Some(path.to_string_lossy().into_owned()),
@@ -910,6 +926,7 @@ async fn reveal_only_resolves_intact_completed_output_results() {
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             output_path: Some(target.to_string_lossy().into_owned()),
@@ -949,6 +966,7 @@ async fn output_progress_is_live_and_cleared_after_cancellation() {
             pages: None,
             width: None,
             pdf_password: None,
+            pdf_outline: None,
             png_quality: None,
             png_transparent: None,
             include_drawing: None,

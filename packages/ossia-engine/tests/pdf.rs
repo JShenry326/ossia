@@ -49,6 +49,18 @@ fn encrypted_pdf_requires_the_configured_password() {
 }
 
 #[test]
+fn password_protects_pdf_without_a_file_identifier() {
+    let mut doc = Document::load_mem(&minimal_pdf()).unwrap();
+    doc.trailer.remove(b"ID");
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let protected = protect_pdf(&bytes, "test").unwrap();
+    let reopened =
+        Document::load_mem_with_options(&protected, LoadOptions::with_password("test")).unwrap();
+    assert_eq!(reopened.get_pages().len(), 1);
+}
+
+#[test]
 fn malformed_pdf_is_rejected() {
     assert_eq!(
         protect_pdf(b"not a pdf", "secret").unwrap_err().code,
@@ -210,4 +222,18 @@ fn selected_pdf_pages_keep_original_drawing_and_password() {
     assert!(select_pdf_pages(&input, &[3]).is_err());
     assert!(select_pdf_pages(&input, &[]).is_err());
     assert!(select_pdf_pages(&input, &[1, 1]).is_err());
+}
+
+#[test]
+fn cairo_font_check_rejects_placeholder_and_unmapped_fonts() {
+    for name in ["ABCDEF+LastResort", "Unknown"] {
+        let mut doc = Document::load_mem(&minimal_pdf()).unwrap();
+        doc.add_object(dictionary! {
+            "Type" => "Font", "BaseFont" => name,
+            "Subtype" => if name == "Unknown" { "Type0" } else { "TrueType" },
+        });
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).unwrap();
+        assert!(validate_cairo_fonts(&bytes).is_err());
+    }
 }

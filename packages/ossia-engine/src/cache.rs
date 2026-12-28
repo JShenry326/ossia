@@ -85,10 +85,12 @@ impl Cache {
         options: &ContentHash,
         format: RenderFormat,
     ) -> String {
-        ContentHash::of(
-            &serde_json::to_vec(&(source, build, options, format)).expect("cache key serializes"),
-        )
-        .to_string()
+        let key = if format == RenderFormat::Pdf {
+            serde_json::to_vec(&(source, build, options, format, "cjk-cairo-v1"))
+        } else {
+            serde_json::to_vec(&(source, build, options, format))
+        };
+        ContentHash::of(&key.expect("cache key serializes")).to_string()
     }
     pub fn lock(&self, key: &str, context: &RunContext) -> Result<File, AppError> {
         let path = confined(&self.root, &format!("locks/{key}.lock"))?;

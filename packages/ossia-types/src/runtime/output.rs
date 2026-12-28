@@ -74,6 +74,10 @@ pub struct OutputArgs {
     /// PDF open password. Omit for an unprotected file.
     #[schemars(length(min = 1, max = 128))]
     pub pdf_password: Option<String>,
+    /// PDF only. Convert text to vector paths for printing. Disables text search and copying.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pdf_outline: Option<bool>,
     /// PNG quantization quality. Omit for lossless output.
     #[schemars(range(min = 1, max = 100))]
     pub png_quality: Option<u8>,

@@ -231,7 +231,7 @@ pub(crate) fn run(
     let log_path = log_file.path();
     let log = log_file.reopen().map_err(io_error)?;
     let program = executable_path(program);
-    let mut command = Command::new(program);
+    let mut command = Command::new(&program);
     command
         .args(prefix)
         .args(args)
@@ -253,6 +253,9 @@ pub(crate) fn run(
         .stdin(Stdio::null())
         .stdout(log.try_clone().map_err(io_error)?)
         .stderr(log);
+    if program.file_stem().is_some_and(|name| name == "gs") {
+        command.env_remove("GS_OPTIONS").env_remove("GS_LIB");
+    }
     #[cfg(windows)]
     command.env("FONTCONFIG_FILE", scratch.fontconfig());
     let mut tree = ossia_process::ProcessTree::spawn(&mut command).map_err(|_| {

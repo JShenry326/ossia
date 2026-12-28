@@ -573,6 +573,9 @@ impl Runtime {
         if let OutputSource::Version { version_id } = &args.source {
             self.library.get_version(document_id, *version_id)?;
         }
+        if args.pdf_outline.is_some() && args.format != OutputFormat::Pdf {
+            return Err(invalid("pdfOutline supports only PDF"));
+        }
         if args.include_drawing == Some(true)
             && !matches!(
                 args.format,

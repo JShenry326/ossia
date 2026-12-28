@@ -3496,6 +3496,13 @@
           ],
           "uniqueItems": true
         },
+        "pdfOutline": {
+          "description": "PDF only. Convert text to vector paths for printing. Disables text search and copying.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "pdfPassword": {
           "description": "PDF open password. Omit for an unprotected file.",
           "maxLength": 128,

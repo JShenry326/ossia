@@ -228,3 +228,14 @@ fn reflow_accepts_only_complete_exact_moments_and_deduplicates_staves() {
     let layout = reflow_layout(log).unwrap();
     assert!(layout.starts_with("#(define ossia-overfull '((0 . 3/4)(5/8 . 8)))"));
 }
+
+#[test]
+fn cairo_pdf_ignores_comments_and_keeps_postscript_stencils() {
+    assert!(!use_cairo_pdf("% 中文\n{ c4 }"));
+    assert!(!use_cairo_pdf(
+        r#"\markup { "月" \postscript "0 0 moveto" }"#
+    ));
+    for text in [r#"\header { title = "明月" }"#, "の", "달빛", "ㄩㄝ"] {
+        assert!(use_cairo_pdf(text));
+    }
+}

@@ -49,6 +49,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         pages: None,
         width: Some(width),
         pdf_password: None,
+        pdf_outline: None,
         png_quality: None,
         png_transparent: None,
         include_drawing: None,
