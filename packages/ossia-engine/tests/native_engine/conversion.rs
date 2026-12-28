@@ -72,7 +72,17 @@ fn native_conversion_compilation_cache_and_original_mapping() {
             if entry.file_type().unwrap().is_dir() {
                 copy_tree(&entry.path(), &to.join(entry.file_name()));
             } else {
-                fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+                let target = to.join(entry.file_name());
+                fs::copy(entry.path(), &target).unwrap();
+                // Preserve the installer's ordering of Guile sources and compiled modules.
+                // Copy order alone can make a .scm newer than its .go on Linux.
+                fs::File::options()
+                    .read(true)
+                    .write(cfg!(windows))
+                    .open(target)
+                    .unwrap()
+                    .set_modified(entry.metadata().unwrap().modified().unwrap())
+                    .unwrap();
             }
         }
     }
