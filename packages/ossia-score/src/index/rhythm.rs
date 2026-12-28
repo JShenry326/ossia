@@ -150,6 +150,7 @@ fn rhythmic_atoms(events: &[Token]) -> Option<RhythmScan> {
 enum Scan {
     MeasureBoundaries,
     EventDurations,
+    PrintedOrder,
 }
 
 fn scan_rhythm(events: &[Token], scan: Scan) -> Option<RhythmScan> {
@@ -274,7 +275,7 @@ fn scan_rhythm(events: &[Token], scan: Scan) -> Option<RhythmScan> {
         }
         // Written durations inherit in input order across parallel branches.
         // Their elapsed times overlap, so never sum them to infer a bar line.
-        if scan == Scan::MeasureBoundaries && matches!(token.raw.as_str(), "<<" | ">>") {
+        if scan != Scan::EventDurations && matches!(token.raw.as_str(), "<<" | ">>") {
             return None;
         }
         if token.command() == Some("time") {
@@ -286,7 +287,9 @@ fn scan_rhythm(events: &[Token], scan: Scan) -> Option<RhythmScan> {
             index += 1;
             continue;
         }
-        if scan == Scan::EventDurations && token.command() == Some("partial") {
+        if (scan != Scan::MeasureBoundaries && token.command() == Some("partial"))
+            || (scan == Scan::PrintedOrder && token.command() == Some("alternative"))
+        {
             index += 1;
             continue;
         }
@@ -499,8 +502,17 @@ pub(super) fn scaled_measure_boundaries(
 
 /// Exact durations, including inherited values and tuplet scaling.
 pub(super) fn event_durations(events: &[Token]) -> Option<Vec<(usize, usize, u64, u64)>> {
+    durations(events, Scan::EventDurations)
+}
+
+/// Sequential durations in printed order, counting each written ending once.
+pub(crate) fn printed_durations(events: &[Token]) -> Option<Vec<(usize, usize, u64, u64)>> {
+    durations(events, Scan::PrintedOrder)
+}
+
+fn durations(events: &[Token], scan: Scan) -> Option<Vec<(usize, usize, u64, u64)>> {
     Some(
-        scan_rhythm(events, Scan::EventDurations)?
+        scan_rhythm(events, scan)?
             .atoms
             .into_iter()
             .map(|a| {
@@ -514,3 +526,7 @@ pub(super) fn event_durations(events: &[Token]) -> Option<Vec<(usize, usize, u64
             .collect(),
     )
 }
+
+#[cfg(test)]
+#[path = "../../tests/index/rhythm.rs"]
+mod tests;

@@ -11,7 +11,7 @@ pub(super) fn plan(
     mode: order::MidiOrder,
 ) -> Option<Plan> {
     let events = engraved_events(index, layout, ppqn)?;
-    from_events(index, &events, end, mode, None)
+    from_events(&Syntax::new(index.source()), &events, end, mode, None)
 }
 
 type Events = BTreeMap<usize, Range<u64>>;
@@ -90,13 +90,62 @@ pub(super) fn segmented(
         }
     }
     let plan = from_events(
-        index,
+        &Syntax::new(index.source()),
         &events,
         times.last()?.end_tick,
         order::MidiOrder::Folded,
         Some(&bars),
     )?;
     plan.bar_order(&times.iter().map(|t| t.start_tick).collect::<Vec<_>>())
+}
+
+/// Recover exact jumps when a section ends inside a bar or a silent
+/// timing voice spans several bars. Require a complete printed clock.
+pub(super) fn timed(index: &ScoreIndex, layout: &ScoreLayout, ppqn: u64, end: u64) -> Option<Plan> {
+    let mut events = engraved_events(index, layout, ppqn)?;
+    let syntax = Syntax::new(index.source());
+    for voice in &index.voices {
+        let span = &voice.music_span;
+        let tokens = &syntax.tokens;
+        let first = tokens.partition_point(|t| t.byte_start < span.byte_start);
+        let last = tokens.partition_point(|t| t.byte_start < span.byte_end);
+        let tokens = &tokens[first..last];
+        if !tokens.iter().any(|t| t.command() == Some("repeat")) {
+            continue;
+        }
+        if tokens.iter().any(is_spacer) {
+            add_spacers(&mut events, tokens, ppqn, end)?;
+        }
+    }
+    if events.values().map(|r| r.end).max()? != end {
+        return None;
+    }
+    from_events(&syntax, &events, end, order::MidiOrder::Folded, None)
+}
+
+fn is_spacer(token: &crate::Token) -> bool {
+    token.kind == crate::TokenKind::Skip || token.command() == Some("skip")
+}
+
+/// Invisible spacers can extend either edge of a repeat. Use the full
+/// written rhythm only if its visible events agree with the engraving.
+fn add_spacers(events: &mut Events, tokens: &[crate::Token], ppqn: u64, end: u64) -> Option<()> {
+    let mut tick = 0u64;
+    let mut tokens_left = tokens.iter();
+    for (from, to, n, d) in crate::index::printed_durations(tokens)? {
+        let start = tick;
+        tick = tick.checked_add(engraved::moment_ticks(n.into(), d, ppqn)?)?;
+        if tick <= start || tick > end {
+            return None;
+        }
+        let token = tokens_left.find(|t| t.byte_start == from)?;
+        if is_spacer(token) {
+            events.insert(from, start..tick);
+        } else if bounds(events, from..to)? != (start..tick) {
+            return None;
+        }
+    }
+    (tick == end).then_some(())
 }
 
 fn bounds(events: &Events, bytes: Range<usize>) -> Option<Range<u64>> {
@@ -110,13 +159,12 @@ fn bounds(events: &Events, bytes: Range<usize>) -> Option<Range<u64>> {
 }
 
 fn from_events(
-    index: &ScoreIndex,
+    syntax: &Syntax,
     events: &Events,
     end: u64,
     mode: order::MidiOrder,
     bars: Option<&Events>,
 ) -> Option<Plan> {
-    let syntax = Syntax::new(index.source());
     if syntax.malformed {
         return None;
     }
@@ -145,7 +193,7 @@ fn from_events(
         {
             continue;
         }
-        let (sections, order) = order::sections(&syntax, i)?;
+        let (sections, order) = order::sections(syntax, i)?;
         let mut ranges = Vec::new();
         let mut aligned = true;
         for bytes in sections {

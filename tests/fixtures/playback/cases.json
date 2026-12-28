@@ -240,6 +240,9 @@
     "origin": "Sor study, pickup, simultaneous voices and notehead positions",
     "selection": { "measures": 26, "staves": 2 },
     "checks": [
+      { "kind": "playhead", "time": 24, "pitch": 60, "needle": "c8.^1 h16^0" },
+      { "kind": "playhead", "time": 48, "pitch": 67, "needle": "g'8.^4 f16^1" },
+      { "kind": "playhead", "time": 96, "pitch": 67, "needle": "g'8.^4 f16^1" },
       {
         "kind": "playhead",
         "time": 0,
@@ -267,26 +270,26 @@
       },
       {
         "kind": "playhead",
-        "time": 27.75,
+        "time": 51.75,
         "pitch": 69,
         "needle": "a'4..^4 g16^4"
       },
       {
         "kind": "playhead",
-        "time": 33.75,
+        "time": 57.75,
         "pitch": 67,
         "needle": "g'4..^4 f16^1"
       },
       {
         "kind": "playhead",
-        "time": 51,
+        "time": 75,
         "pitch": 65,
         "needle": "a8. h16 c8. d16 e4 f |",
         "offset": 19
       },
       {
         "kind": "playhead",
-        "time": 53.25,
+        "time": 77.25,
         "pitch": 56,
         "needle": "{ a gis }",
         "offset": 4
@@ -500,7 +503,11 @@
     "source": "violin-partita.ly",
     "origin": "Bach Partita No. 1, BWV 1002, complete violin score",
     "selection": { "measures": 27, "staves": 1 },
-    "checks": []
+    "checks": [
+      { "kind": "mapped", "time": 90.46875, "pitch": 78, "needle": "fis''16\n  \\stemUp" },
+      { "kind": "playhead", "time": 180.9375, "pitch": 73, "needle": "cis''16.[  d''64  e''64" },
+      { "kind": "playhead", "time": 270.9375, "pitch": 73, "needle": "cis''16.[  d''64  e''64" }
+    ]
   },
   {
     "id": "bach-sheep-four-hands",

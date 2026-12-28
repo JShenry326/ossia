@@ -77,6 +77,7 @@ fn unsupported(message: impl Into<String>) -> AppError {
 
 /// Full playback and excerpt clipping must apply the same holds on every pass.
 struct PerformanceTiming {
+    ppqn: u64,
     last_tick: u64,
     pickup: Option<crate::FirstMeasure>,
     times: Vec<MeasureTime>,
@@ -161,6 +162,7 @@ impl PerformanceTiming {
             }
         }
         Self {
+            ppqn,
             last_tick,
             pickup,
             times,
@@ -532,7 +534,7 @@ fn build_timeline(
         } else {
             &timeline.times
         };
-        repeats::expand(index, layout, times, ppqn, &timeline, &mut playback, midi);
+        repeats::expand(index, layout, times, pages, &timeline, &mut playback, midi);
     }
     Ok(playback)
 }

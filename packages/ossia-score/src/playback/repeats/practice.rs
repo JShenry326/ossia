@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 /// Anchor barlines to rhythmic objects in the same printed column. A change of
 /// clef or key can occupy an empty column without advancing musical time.
-fn printed_bars(
+pub(super) fn printed_bars(
     index: &ScoreIndex,
     layout: &ScoreLayout,
     pages: &[GeometryPage],

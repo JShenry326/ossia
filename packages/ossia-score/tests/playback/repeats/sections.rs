@@ -190,3 +190,27 @@ fn adjacent_repeats_require_independent_boundary_evidence() {
         Some(vec![0, 0, 1, 1, 2])
     );
 }
+
+#[test]
+fn spacers_fill_both_edges_only_when_the_printed_clock_matches() {
+    let source = r"{ s8 <c' e'>4 r4 \skip 8*3 }";
+    let syntax = super::Syntax::new(source);
+    let chord = source.find("c'").unwrap();
+    let rest = source.find("r4").unwrap();
+    let original = super::Events::from([(chord, 48..144), (rest, 144..240)]);
+    let mut events = original.clone();
+    super::add_spacers(&mut events, &syntax.tokens, 96, 384).unwrap();
+    assert_eq!(events[&source.find("s8").unwrap()], 0..48);
+    assert_eq!(events[&source.find(r"\skip").unwrap()], 240..384);
+    for end in [383, 385] {
+        assert!(super::add_spacers(&mut original.clone(), &syntax.tokens, 96, end).is_none());
+    }
+    for wrong in [None, Some(47..144), Some(48..145)] {
+        let mut events = original.clone();
+        events.remove(&chord);
+        if let Some(range) = wrong {
+            events.insert(chord, range);
+        }
+        assert!(super::add_spacers(&mut events, &syntax.tokens, 96, 384).is_none());
+    }
+}

@@ -45,7 +45,9 @@ fn jumps_preserve_the_prefix_gap_tail_and_pass_numbers() {
     )
     .unwrap();
     let (times, spans) = grid();
-    let order = sequence(&index, &layout, &times, 96, &spans, false).unwrap();
+    let order = sequence(&index, &layout, &times, 96, &spans, false, 1536)
+        .unwrap()
+        .order;
     assert_eq!(
         order.iter().map(|v| v.bar).collect::<Vec<_>>(),
         [0, 1, 1, 2, 3, 3, 3]
@@ -85,8 +87,33 @@ fn ambiguous_measure_spans_cannot_trigger_jumps() {
     )
     .unwrap();
     let (times, mut spans) = grid();
-    assert!(sequence(&index, &layout, &times, 96, &spans, false).is_some());
-    assert!(sequence(&index, &layout, &times, 96, &spans[..3], false).is_none());
+    assert!(sequence(&index, &layout, &times, 96, &spans, false, 1536).is_some());
+    assert!(sequence(&index, &layout, &times, 96, &spans[..3], false, 1536).is_none());
     spans[1].measure_end = 3;
-    assert!(sequence(&index, &layout, &times, 96, &spans, false).is_none());
+    assert!(sequence(&index, &layout, &times, 96, &spans, false, 1536).is_none());
+}
+
+#[test]
+fn exact_jump_preserves_the_meter_on_both_sides_of_a_split() {
+    let (times, _) = grid();
+    let mut plan = super::super::Plan::default();
+    plan.once(0..480);
+    plan.once(480..1536);
+    plan.order.insert(1, plan.order[0].clone());
+    let route = Route::split(plan, &times, 1536).unwrap();
+    assert_eq!(route.starts, [0, 384, 480, 768, 1152]);
+    assert_eq!(route.measures, [0, 1, 1, 2, 3]);
+    assert_eq!(
+        route.order.iter().map(|v| v.bar).collect::<Vec<_>>(),
+        [0, 1, 0, 1, 2, 3, 4]
+    );
+}
+
+#[test]
+fn exact_jump_rejects_a_boundary_outside_the_midi_track() {
+    let (times, _) = grid();
+    let mut plan = super::super::Plan::default();
+    plan.once(0..1536);
+    plan.once(1536..1920);
+    assert!(Route::split(plan, &times, 1536).is_none());
 }

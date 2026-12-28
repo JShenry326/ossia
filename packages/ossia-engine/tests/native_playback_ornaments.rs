@@ -41,11 +41,24 @@ fn compile_with_midi(source: &str) -> (ScoreLayout, Vec<u8>, ScorePlayback) {
         "{:?}",
         render.format_errors
     );
-    let svg = fs::read_to_string(assets.join(&render.pages[0].artifact.path)).unwrap();
+    let svgs = render
+        .pages
+        .iter()
+        .map(|page| {
+            (
+                page.page,
+                fs::read_to_string(assets.join(&page.artifact.path)).unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    let pages = svgs
+        .iter()
+        .map(|(page, svg)| SvgPage { page: *page, svg })
+        .collect::<Vec<_>>();
     let bytes = fs::read(assets.join(render.midi.unwrap().path)).unwrap();
     let midi = parse_midi(&bytes).unwrap();
     let index = build_index(source);
-    let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
+    let layout = build_layout(&index, &pages).unwrap();
     let playback = build_playback(&index, &layout, &midi, snapshot.source_hash().clone()).unwrap();
     (layout, bytes, playback)
 }
@@ -1020,4 +1033,195 @@ fn unrelated_repeats_do_not_disable_staff_voltas() {
             "{source}"
         );
     }
+}
+
+fn check_folded_performance(source: &str, seconds: f64, ticks: u64) -> ScorePlayback {
+    let (layout, bytes, playback) = compile_with_midi(source);
+    let index = build_index(source);
+    let expanded = ossia_score::expand_midi_repeats(&index, &layout, bytes).unwrap();
+    let midi = parse_midi(&expanded).unwrap();
+    assert!((playback.duration_seconds - seconds).abs() < 0.001);
+    assert_eq!(midi.end_tick, ticks);
+    assert_eq!(
+        ossia_score::expand_midi_repeats(&index, &layout, expanded.clone()).unwrap(),
+        expanded
+    );
+    playback
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn folded_adjacent_repeats_share_a_measure() {
+    let source = r#"\version "2.26.0"
+theme = { \time 3/4 \partial 4
+  \repeat volta 2 { c'4 | d'2 }
+  \repeat volta 3 { e'4 | f'2 }
+}
+\score { \new Staff \theme \layout {} \midi { \tempo 4 = 60 } }
+"#;
+    let p = check_folded_performance(source, 15., 15 * 384);
+    assert_eq!(
+        p.notes.iter().map(|n| n.pitch).collect::<Vec<_>>(),
+        [60, 62, 60, 62, 64, 65, 64, 65, 64, 65]
+    );
+    assert_eq!(
+        p.systems
+            .iter()
+            .map(|s| (s.measure_start, s.start_seconds as u32))
+            .collect::<Vec<_>>(),
+        [
+            (1, 0),
+            (2, 1),
+            (1, 3),
+            (2, 4),
+            (3, 6),
+            (4, 7),
+            (3, 9),
+            (4, 10),
+            (3, 12),
+            (4, 13)
+        ]
+    );
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn folded_compressed_control_voice_matches_explicit_bars() {
+    let source = r#"\version "2.26.0"
+control = { \time 3/4 \repeat volta 2 { s2.*3 } \alternative { { s2. } { s2. } } }
+theme = { c'2. | d'2. | e'2. | f'2. | g'2. | }
+\score { \new Staff << \theme \control >> \layout {} \midi { \tempo 4 = 60 } }
+"#;
+    let p = check_folded_performance(source, 24., 24 * 384);
+    let explicit =
+        check_folded_performance(&source.replace("s2.*3", "s2. | s2. | s2."), 24., 24 * 384);
+    let pitches = |p: &ScorePlayback| p.notes.iter().map(|n| n.pitch).collect::<Vec<_>>();
+    assert_eq!(pitches(&p), [60, 62, 64, 65, 60, 62, 64, 67]);
+    assert_eq!(pitches(&p), pitches(&explicit));
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn folded_study_repeats_both_pickups_in_their_printed_columns() {
+    let p = check_folded_performance(
+        include_str!("../../../tests/fixtures/playback/sor-original.ly"),
+        144.,
+        73728,
+    );
+    let order = (1..=9).chain(1..=9).chain(10..=26).chain(10..=26);
+    assert!(p.systems.iter().map(|s| s.measure_start).eq(order));
+    assert_eq!(p.notes.len(), 404);
+    for (i, time) in [(0, 0.), (9, 24.), (18, 48.), (35, 96.)] {
+        let span = &p.systems[i];
+        assert_eq!(span.start_seconds, time);
+        assert_eq!(
+            span.repeat_passes.as_ref().unwrap()[0].start_measure,
+            span.measure_start
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn folded_partita_visits_each_ending_once() {
+    let p = check_folded_performance(
+        include_str!("../../../tests/fixtures/playback/violin-partita.ly"),
+        360.46875,
+        73824,
+    );
+    let order = (1..=13)
+        .chain(1..=12)
+        .chain(14..=26)
+        .chain(15..=25)
+        .chain([27]);
+    assert!(p.systems.iter().map(|s| s.measure_start).eq(order));
+}
+
+fn check_mixed_spacers(music: &str, beats: u64, expected: &[(u64, u8)]) {
+    let source = format!(
+        r#"\version "2.26.0"
+theme = {{ \time 4/4 {music} }}
+\score {{ \new Staff \theme \layout {{}} \midi {{ \tempo 4 = 60 }} }}
+"#
+    );
+    let (layout, bytes, playback) = compile_with_midi(&source);
+    let index = build_index(&source);
+    let expanded = ossia_score::expand_midi_repeats(&index, &layout, bytes).unwrap();
+    let midi = parse_midi(&expanded).unwrap();
+    let attacks = midi
+        .tracks
+        .iter()
+        .flat_map(|t| &t.notes)
+        .map(|n| (n.time, n.note))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        attacks,
+        expected
+            .iter()
+            .map(|(beat, pitch)| (beat * 384, *pitch))
+            .collect::<Vec<_>>(),
+        "{music}"
+    );
+    assert_eq!(midi.end_tick, beats * 384);
+    assert_eq!(playback.duration_seconds, beats as f64);
+    assert!(playback
+        .notes
+        .iter()
+        .map(|n| (n.start_seconds, n.pitch))
+        .eq(expected.iter().map(|&(b, p)| (b as f64, p))));
+    assert_eq!(
+        ossia_score::expand_midi_repeats(&index, &layout, expanded.clone()).unwrap(),
+        expanded
+    );
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn mixed_spacer_starts_a_repeat() {
+    check_mixed_spacers(
+        r"\repeat volta 2 { s4 d'4 } e'2 |",
+        6,
+        &[(1, 62), (3, 62), (4, 64)],
+    );
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn mixed_spacer_ends_a_repeat() {
+    for skip in ["s4", r"\skip 8*2"] {
+        check_mixed_spacers(
+            &format!(r"\repeat volta 2 {{ c'4 {skip} }} e'2 |"),
+            6,
+            &[(0, 60), (2, 60), (4, 64)],
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn mixed_spacer_completes_a_short_ending_before_the_next_pickup() {
+    check_mixed_spacers(
+        r"\partial 4 \repeat volta 2 { c'4 | d'2 s4 } \repeat volta 2 { e'4 | f'2. }",
+        16,
+        &[
+            (0, 60),
+            (1, 62),
+            (4, 60),
+            (5, 62),
+            (8, 64),
+            (9, 65),
+            (12, 64),
+            (13, 65),
+        ],
+    );
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn mixed_spacer_at_the_end_of_the_score_keeps_its_silence() {
+    check_mixed_spacers(
+        r"c'2 \repeat volta 2 { d'4 s4 }",
+        6,
+        &[(0, 60), (2, 62), (4, 62)],
+    );
 }

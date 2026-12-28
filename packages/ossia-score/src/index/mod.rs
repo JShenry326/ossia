@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 mod locator;
 mod rhythm;
+pub(crate) use rhythm::printed_durations;
 pub use rhythm::StaffMismatch;
 mod segmented;
 mod staccato;
