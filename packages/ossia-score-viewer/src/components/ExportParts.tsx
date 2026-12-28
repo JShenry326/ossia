@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   AudioLines,
+  CircleHelp,
   FileMusic,
   FileText,
   Image,
@@ -20,6 +21,7 @@ import { useI18n } from '../i18n.tsx';
 import { DrawingLayer } from './DrawingLayer.tsx';
 import { Button } from './ui/button.tsx';
 import { Slider } from './ui/slider.tsx';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip.tsx';
 
 export const PNG_QUALITY_MIN = 30;
 export const PNG_QUALITY_MAX = 100;
@@ -34,6 +36,35 @@ const FORMATS = [
 ] as const;
 
 export type ExportFormat = (typeof FORMATS)[number]['value'];
+
+/** Check saved preferences against the formats offered by the dialog. */
+export function isExportFormat(value: unknown): value is ExportFormat {
+  return FORMATS.some((format) => format.value === value);
+}
+
+/** Display a setting's help inside the active modal. */
+export function ExportOptionHelp({
+  label,
+  hint,
+  container,
+}: {
+  label: string;
+  hint: string;
+  container: HTMLDialogElement | null;
+}) {
+  return (
+    <TooltipProvider delayDuration={300} disableHoverableContent>
+      <Tooltip>
+        <TooltipTrigger type="button" className="export-repeat-help" aria-label={label}>
+          <CircleHelp aria-hidden="true" size={15} />
+        </TooltipTrigger>
+        <TooltipContent container={container} side="top">
+          {hint}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 /** The empty choice follows the room captured when the export is submitted. */
 export function ExportReverb({

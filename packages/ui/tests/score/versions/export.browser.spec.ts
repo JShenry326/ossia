@@ -84,7 +84,7 @@ test('export settings handle invalid or unavailable browser storage', async ({ c
 });
 
 test('export preview can recover from a page loading error', async ({ context, page }) => {
-  await mockScoreRuntime(context);
+  const runtime = await mockScoreRuntime(context);
   await page.goto(`/scores?documentId=${firstId}`);
   await expect(page.locator('.score-image')).toHaveCount(2);
   let fail = true;
@@ -96,10 +96,60 @@ test('export preview can recover from a page loading error', async ({ context, p
   const dialog = page.getByRole('dialog', { name: '导出' });
   await expect(dialog.getByRole('alert')).toContainText('无法载入谱面');
   await expect(dialog.locator('.export-page-count')).toHaveCount(0);
+  expect(runtime.versionRenders).toHaveLength(1);
   fail = false;
   await dialog.getByRole('button', { name: '重试' }).click();
   await expect(dialog.locator('.export-preview-stage img')).toHaveCount(2);
+  expect(runtime.versionRenders).toHaveLength(2);
   await expect(dialog.getByText('第 1 页 / 共 2 页')).toBeVisible();
+});
+
+test('closing export releases preview URLs and cancels pending pages', async ({
+  context,
+  page,
+}) => {
+  const runtime = await mockScoreRuntime(context);
+  await page.goto('/scores?documentId=' + firstId);
+  await expect(page.locator('.score-image')).toHaveCount(2);
+  const open = page.locator('.topbar-export');
+  const dialog = page.getByRole('dialog', { name: '导出' });
+  await open.click();
+  const images = dialog.locator('.export-preview-stage img');
+  await expect(images).toHaveCount(2);
+  const urls = await images.evaluateAll((items: HTMLImageElement[]) => items.map((img) => img.src));
+  const probe = await page.evaluateHandle(() => {
+    const revoked = new Set<string>();
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (url) => {
+      revoked.add(url);
+      revoke(url);
+    };
+    const signals: AbortSignal[] = [];
+    const request = window.fetch;
+    window.fetch = (input, init) => {
+      if (typeof input !== 'string' || !input.includes('/pages/') || !init?.signal)
+        return request(input, init);
+      const signal = init.signal;
+      signals.push(signal);
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener('abort', () => reject(new DOMException('Abort', 'AbortError')), {
+          once: true,
+        });
+      });
+    };
+    return { revoked, signals };
+  });
+  await dialog.getByRole('button', { name: '关闭' }).click();
+  await expect
+    .poll(() => probe.evaluate(({ revoked }, urls) => urls.every((url) => revoked.has(url)), urls))
+    .toBe(true);
+  await open.click();
+  await expect.poll(() => probe.evaluate(({ signals }) => signals.length)).toBe(2);
+  await dialog.getByRole('button', { name: '关闭' }).click();
+  await expect
+    .poll(() => probe.evaluate(({ signals }) => signals.every((signal) => signal.aborted)))
+    .toBe(true);
+  expect(runtime.versionRenders).toHaveLength(1);
 });
 
 test('whole MIDI export defaults to repeats and remembers the original MIDI option', async ({

@@ -250,7 +250,6 @@ export const enUS = {
   confirmRestore: 'Restore',
   converting: 'Converting and engraving…',
   current: 'Current',
-  exportMeasureLoadFailed: 'Could not load the measure range.',
   musicXmlLosses: 'Exported. Check the following notation.',
   musicXmlTechnicalDetails: 'Technical details ({count})',
   musicXmlSlur: 'Incomplete slur markings were omitted.',
@@ -302,7 +301,6 @@ export const enUS = {
   soundReload: 'Reload',
   drawingStylusEnabled: 'Stylus only for drawing and erasing',
   drawingTouchEnabled: 'Finger drawing and erasing enabled',
-  drawingSaveFailed: 'Could not save drawing.',
   drawingUnsaved: 'Save the drawing before switching scores.',
   exportQueued: 'Waiting to export',
   exportAgentHint:
@@ -315,7 +313,6 @@ export const enUS = {
   exportWriting: 'Writing file',
   exportDownloading: 'Preparing download',
   exportPackaging: 'Packaging files',
-  exporting: 'Exporting…',
   realignScores: 'Realign both scores',
   comparisonHistory: '{count} revisions',
   comparisonPage: 'Page {page}',

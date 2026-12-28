@@ -1,10 +1,7 @@
 import { PlaybackIndicators } from '@ossia/viewer/components/PlaybackIndicators.tsx';
 import { ScoreAnnotationBadge } from '@ossia/viewer/components/ScoreAnnotationBadge.tsx';
-import { ScoreHeaderActions } from '@ossia/viewer/components/ScoreHeaderActions.tsx';
-import { ScoreHelpDialog } from '@ossia/viewer/components/ScoreHelpDialog.tsx';
+import { ScoreHeader } from '@ossia/viewer/components/ScoreHeader.tsx';
 import { ScoreLoading } from '@ossia/viewer/components/ScoreLoading.tsx';
-import { ScoreQrCode } from '@ossia/viewer/components/ScoreQrCode.tsx';
-import { ScoreSettingsPanel } from '@ossia/viewer/components/ScoreSettingsPanel.tsx';
 import { ScoreView } from '@ossia/viewer/components/ScoreView.tsx';
 import { Button } from '@ossia/viewer/components/ui/button.tsx';
 import { TooltipHint } from '@ossia/viewer/components/ui/tooltip.tsx';
@@ -13,7 +10,6 @@ import type { useScorePlayback } from '@ossia/viewer/hooks/useScorePlayback.ts';
 import type { ScoreViewPan } from '@ossia/viewer/hooks/useScoreViewMemory.ts';
 import type { ScoreLayout } from '@ossia/viewer/utils/scoreLayout.ts';
 import { FileMusic, X } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 
 import { lanScoreUrl } from '../../components/ScoreQrPanel.tsx';
@@ -33,9 +29,9 @@ import type { useSelection } from '../hooks/useSelection.ts';
 import type { useVersionRender } from '../hooks/useVersionRender.ts';
 import type { Api } from '../utils/api.ts';
 import { ComparisonNavigation, CompareView } from './CompareView.tsx';
+import { EditorExport } from './EditorExport.tsx';
 import { ScoreNotFound } from './ScoreNotFound.tsx';
 import { ScoreTitleMenu } from './ScoreTitleMenu.tsx';
-import { ScoreToolbar } from './ScoreToolbar.tsx';
 import { ScoreVersionMenu } from './ScoreVersionMenu.tsx';
 
 type PlaybackController = ReturnType<typeof useScorePlayback>;
@@ -92,15 +88,6 @@ export function ScorePageHeader({
   onRefreshVersions,
 }: ScorePageHeaderProps) {
   const { t } = useI18n();
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
-  const qrUrl = lanScoreUrl(
-    webBaseUrl,
-    doc && !notFound && !compareVersion ? doc.documentId : null,
-  );
-  useLayoutEffect(() => {
-    if (!qrUrl) setQrOpen(false);
-  }, [qrUrl]);
   const versionControl = doc && !notFound && (
     <ScoreVersionMenu
       api={api}
@@ -112,7 +99,6 @@ export function ScorePageHeader({
       editing={doc.editState === 'active'}
       viewingVersionId={historyVersion}
       onCompare={(id) => {
-        setOverflowOpen(false);
         onCompare(id);
         onClearNotice();
       }}
@@ -124,36 +110,11 @@ export function ScorePageHeader({
       documentHint={documentHint}
     />
   );
-  const actions =
-    doc && !notFound
-      ? [
-          <ScoreToolbar
-            key="export"
-            scoreReverb={scoreSettings.settings ? scoreSettings.settings.reverb : null}
-            api={api}
-            versions={versions}
-            viewingVersionId={historyVersion}
-            documentTitle={doc.title}
-            currentRender={render}
-            exportVersionId={exportVersionId}
-            drawing={drawing}
-            documentId={doc.documentId}
-          />,
-          <ScoreQrCode key="qr" url={qrUrl} open={qrOpen} onOpenChange={setQrOpen} />,
-          <ScoreSettingsPanel
-            key="settings"
-            onLanguageChange={api.setLanguage}
-            settings={scoreSettings}
-            parts={playbackParts}
-            onError={onError}
-          />,
-          <ScoreHelpDialog key="help" />,
-        ]
-      : [<ScoreHelpDialog key="help" />];
   return (
-    <header className="bar score-topbar" data-comparing={compareVersion ? true : undefined}>
-      <div className="score-document-controls">
-        {doc && !notFound ? (
+    <ScoreHeader
+      mode="editor"
+      documentControls={
+        doc && !notFound ? (
           <ScoreTitleMenu
             api={api}
             documentId={doc.documentId}
@@ -164,43 +125,67 @@ export function ScorePageHeader({
           <span className="topbar-title topbar-title-static">
             {notFound ? t('scoreNotFoundTitle') : (doc?.title ?? '')}
           </span>
-        )}
-      </div>
-      <div className="score-feature-slot">
-        {compareVersion ? <ComparisonNavigation session={comparison} /> : featureToolbar}
-      </div>
-      {compareVersion ? (
-        <div className="topbar-right">
-          {comparison.data?.partial && comparison.count > 0 && (
-            <TooltipHint label={t('partialComparison')} side="bottom">
-              <span role="status" className="comparison-partial">
-                {t('partialComparison')}
-              </span>
+        )
+      }
+      versionControl={versionControl}
+      actions={
+        doc && !notFound && !compareVersion
+          ? {
+              qrUrl: lanScoreUrl(webBaseUrl, doc.documentId),
+              settings: {
+                onLanguageChange: api.setLanguage,
+                settings: scoreSettings,
+                parts: playbackParts,
+                onError,
+              },
+              exportDisabled: !exportVersionId,
+              renderExport: ({ open, onClose }) => (
+                <EditorExport
+                  api={api}
+                  open={open}
+                  onClose={onClose}
+                  scoreReverb={scoreSettings.settings ? scoreSettings.settings.reverb : null}
+                  documentTitle={doc.title}
+                  viewingVersion={
+                    versions.find((item) => item.versionId === historyVersion) ?? null
+                  }
+                  currentRender={render}
+                  exportVersionId={exportVersionId}
+                  drawing={drawing}
+                  documentId={doc.documentId}
+                />
+              ),
+            }
+          : undefined
+      }
+      comparisonActions={
+        compareVersion && (
+          <>
+            {comparison.data?.partial && comparison.count > 0 && (
+              <TooltipHint label={t('partialComparison')} side="bottom">
+                <span role="status" className="comparison-partial">
+                  {t('partialComparison')}
+                </span>
+              </TooltipHint>
+            )}
+            <TooltipHint label={t('exitCompare')} side="bottom">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="exit-comparison"
+                aria-label={t('exitCompare')}
+                onClick={() => onCompare(null)}
+              >
+                <X size={16} />
+                <span>{t('exitCompare')}</span>
+              </Button>
             </TooltipHint>
-          )}
-          <TooltipHint label={t('exitCompare')} side="bottom">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="exit-comparison"
-              aria-label={t('exitCompare')}
-              onClick={() => onCompare(null)}
-            >
-              <X size={16} />
-              <span>{t('exitCompare')}</span>
-            </Button>
-          </TooltipHint>
-        </div>
-      ) : (
-        <ScoreHeaderActions
-          versionControl={versionControl}
-          actions={actions}
-          qrOpen={qrOpen}
-          overflowOpen={overflowOpen}
-          setOverflowOpen={setOverflowOpen}
-        />
-      )}
-    </header>
+          </>
+        )
+      }
+    >
+      {compareVersion ? <ComparisonNavigation session={comparison} /> : featureToolbar}
+    </ScoreHeader>
   );
 }
 

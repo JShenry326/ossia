@@ -294,6 +294,7 @@ test('version selection, restore order and export dialog use the viewed version'
     'WAV',
   ]);
   await expect(dialog.locator('.export-preview-stage img')).toHaveCount(2);
+  expect(h.versionRenders).toEqual([olderVersionId]);
   await expect(dialog.getByText('第 1 页 / 共 2 页')).toBeVisible();
   await expect(dialog.locator('.export-page-count')).toHaveCSS('border-top-width', '0px');
   await dialog.locator('.export-preview-stage').evaluate((stage) => {
@@ -318,6 +319,14 @@ test('version selection, restore order and export dialog use the viewed version'
   await expect(includeDrawing).not.toBeChecked();
   await page.keyboard.press('Space');
   await expect(includeDrawing).toBeChecked();
+  const outline = dialog.getByRole('checkbox', { name: '增强字体兼容性', exact: true });
+  await expect(outline).not.toBeChecked();
+  const help = dialog.getByRole('button', { name: '增强字体兼容性说明' });
+  await help.hover();
+  await expect(dialog.getByRole('tooltip')).toContainText('文字无法搜索或复制');
+  await dialog.getByLabel('文件名').hover();
+  await expect(dialog.getByRole('tooltip')).toHaveCount(0);
+  await outline.check();
   const password = dialog.getByLabel('PDF 密码');
   expect(await password.evaluate((input: HTMLInputElement) => input.form !== null)).toBe(true);
   await password.fill('secret');
@@ -339,6 +348,7 @@ test('version selection, restore order and export dialog use the viewed version'
     pages: [2],
     width: null,
     pdfPassword: 'secret',
+    pdfOutline: true,
     pngQuality: null,
     pngTransparent: null,
     source: { kind: 'version', versionId: olderVersionId },
@@ -356,6 +366,8 @@ test('version selection, restore order and export dialog use the viewed version'
   await dialog.getByRole('button', { name: '导出', exact: true }).click();
   expect((await wavDownload).suggestedFilename()).toBe('合成钢琴练习 - v1.wav');
   expect(h.outputs).toHaveLength(2);
+  await expect(outline).toBeHidden();
+  expect(h.outputs[1]).not.toHaveProperty('pdfOutline');
   expect(h.outputs[1]).toMatchObject({
     format: 'wav',
     pages: null,

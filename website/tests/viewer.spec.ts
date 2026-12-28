@@ -157,6 +157,13 @@ test('try export settings without submitting or saving a password', async ({ pag
   await file.press('Enter');
   await expect(dialog).toBeVisible();
   const password = dialog.getByLabel('PDF 密码');
+  await expect(password).toHaveJSProperty('form', null);
+  const outline = dialog.getByLabel('增强字体兼容性', { exact: true });
+  await expect(outline).not.toBeChecked();
+  await dialog.getByRole('button', { name: '增强字体兼容性说明' }).hover();
+  await expect(dialog.getByRole('tooltip')).toContainText('文字无法搜索或复制');
+  await outline.click();
+  await expect(outline).toBeChecked();
   await password.fill('preview');
   await dialog.getByRole('button', { name: '显示密码' }).click();
   await expect(password).toHaveAttribute('type', 'text');
@@ -167,6 +174,7 @@ test('try export settings without submitting or saving a password', async ({ pag
   );
   await dialog.getByLabel('包含绘画').click();
   await choose('PNG');
+  await expect(outline).toBeHidden();
   await expect(file).toHaveValue('练习曲');
   await expect(dialog.getByLabel('包含绘画')).not.toBeChecked();
   await dialog.getByLabel('像素宽度').fill('1024');
@@ -194,6 +202,7 @@ test('try export settings without submitting or saving a password', async ({ pag
   await page.locator('.topbar-export').click();
   await choose('PDF');
   await expect(password).toHaveValue('');
+  await expect(outline).not.toBeChecked();
   await expect(password).toHaveAttribute('type', 'password');
 });
 
