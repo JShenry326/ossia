@@ -387,10 +387,10 @@ jobs:
         run: |
           cargo test -p ossia-engine --lib compile::tests:: -- --ignored --test-threads=1
           cargo test -p ossia-engine --test native_engine -- --ignored --exact --test-threads=1 \
-            native_playback_expands_folded_volta_on_the_same_printed_notes \
-            native_ossia_converter_lyrics_render_and_measures_are_locatable
+            playback::native_playback_expands_folded_volta_on_the_same_printed_notes \
+            musicxml::native_ossia_converter_lyrics_render_and_measures_are_locatable
           cargo test -p ossia-engine --test native_selection -- --ignored --exact \
-            long_score_preserves_dot_and_accidental_owners_across_pages
+            source_bounds::long_score_preserves_dot_and_accidental_owners_across_pages
       - name: Verify native playback ornaments
         run: cargo test -p ossia-engine --test native_playback_ornaments -- --ignored --test-threads=1
       - name: Verify native drums
