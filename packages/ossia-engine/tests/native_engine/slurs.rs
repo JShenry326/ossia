@@ -142,13 +142,14 @@ fn native_ossia_converter_grace_cross_voice_slurs_preserve_playback_and_location
 }
 
 fn assert_cross_voice_slurs(xml: &str) {
+    // Both written measures are inside a two-pass repeat.
     assert_cross_voice_slurs_with_expectations(xml, 2, Some(12), 4);
 }
 
 fn assert_cross_voice_slurs_with_expectations(
     xml: &str,
     measures: u32,
-    expected_notes: Option<usize>,
+    notes_per_repeat: Option<usize>,
     expected_slur_pieces: usize,
 ) {
     let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
@@ -286,8 +287,12 @@ fn assert_cross_voice_slurs_with_expectations(
             .sum::<usize>();
         results.push((notes, groups, slur_warnings, slur_pieces));
     }
-    if let Some(expected_notes) = expected_notes {
-        assert_eq!(results[0].0.len(), expected_notes);
+    if let Some(count) = notes_per_repeat {
+        let notes = &results[0].0;
+        assert_eq!(notes.len(), count * 2);
+        let (first, second) = notes.split_at(count);
+        assert!(first.iter().map(|n| n.0).eq(second.iter().map(|n| n.0)));
+        assert!(f64::from_bits(first.last().unwrap().1) < f64::from_bits(second[0].1));
     }
     assert!(!results[0].0.is_empty());
     assert_eq!(results[0].0, results[1].0, "cross-staff slurs changed MIDI");
