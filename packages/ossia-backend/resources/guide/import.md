@@ -4,17 +4,16 @@ For score creation and editing, see [Create and edit](editing.md). For verificat
 
 ## Import a score
 
-1. Identify the local input and its format below. Call `ossia_convert` first when
-   you need to inspect or repair a candidate before publishing.
-2. Call `ossia_import` with the absolute path. Pass `expect` or `reference` only
-   when the task establishes the expected result. Both tools return jobs; see
-   [Operations](operations.md) for waiting, polling and cancellation.
-3. Review the report and verification. `needs-confirmation` creates no document:
-   review losses and `playbackError`, explain unavailable playback, and obtain
+1. Use `ossia_import` directly unless you need to inspect, compare or repair
+   candidates first. Import summaries omit source, so use `ossia_convert` for
+   that work. See [Operations](operations.md) for job handling.
+2. Set `expect` or `reference` only when the task establishes the expected result.
+3. Review the report and verification. `needs-confirmation` creates no document.
+   Review losses and `playbackError`, explain unavailable playback, and obtain
    the user's choice. To proceed, retry with the report's `confirmation` value
-   and the same options. A refused input cannot be forced. If an expectation or
-   reference fails, no document is created; the job error includes
-   `verification.differences` and actual pitches.
+   and the same input, service and options. A refused input cannot be forced.
+   If an expectation or reference fails, no document is created. The job
+   error includes `verification.differences` and actual pitches.
 4. When a document is created, inspect the rendered score as needed. Call
    `ossia_context` for its score link and include the link in the reply. For
    image and PDF transcription, see the workflow below.
@@ -23,24 +22,14 @@ For score creation and editing, see [Create and edit](editing.md). For verificat
 
 ### LilyPond (`.ly`)
 
-Import the original file directly. Its top-level `\version` declarations must
-agree and specify a three-part version from 2.14.0 through the bundled LilyPond version. Ossia
-automatically migrates all supported sources to the bundled version and preserves the
-original file alongside the editable score. For migration warnings, review
-the losses and retry the import with the same original file after confirmation.
-
-To preview the candidate, call `ossia_convert` with `includeSource: true`.
-The preview follows the same version policy. With `migrateLilypond: true`, invalid
-version declarations return an error directly. Review diagnostics,
-losses and `playbackError` before using the candidate.
+Import the original file directly. Top-level `\version` declarations must
+agree and fall between 2.14.0 and the bundled version. A missing patch number
+means zero. Ossia preserves the original file alongside the migrated score.
 
 ### MusicXML (`.musicxml`, `.xml`, `.mxl`)
 
-Ossia is the default converter for MusicXML, including scores produced by
-OMR, MIDI notation and audio transcription. To compare results or handle
-unsupported notation, select `musicxmlConverter: "lilypond"` for LilyPond's
-`musicxml2ly`. Review the loss report and rendered score. Keep the same
-converter when confirming.
+Try the alternate converter when notation is unsupported or a comparison
+would help resolve a discrepancy.
 
 For unpitched parts, follow each note's instrument reference and check its sound
 against the source. Compare staff position and notehead separately. Flag
@@ -55,10 +44,8 @@ not infer pickups. `modelsUsed` lists models in pipeline order, including
 cached results and models run before fallback. An empty list means none.
 An absent list means unknown.
 
-Use `midiNotation` with `engine: "ossia"` for part selection or to specify
-a beat source, meter, score start or pickup. A fixed meter replaces meter
-changes. Reuse the same options when confirming. If the user requests
-another engine, check its availability and supported options first.
+Part selection and timing overrides require the Ossia engine. If the user
+requests another engine, check its availability and supported options first.
 
 #### Select parts for notation
 
@@ -67,22 +54,7 @@ attacks by track, channel, program and family. A track may contain several
 instruments. For unpitched notes, check the sound ID and name. A generic
 label such as `Percussion 82` identifies only a key.
 
-Use Ossia notation and omit `partSelection` to keep the ensemble. For example,
-to keep bass and percussion except for guide track 3, pass this `midiNotation`.
-
-```json
-{
-  "engine": "ossia",
-  "partSelection": {
-    "include": { "families": ["bass", "percussion"] },
-    "exclude": { "tracks": [3] }
-  }
-}
-```
-
-Indices are zero-based. Channel 9 matches the `percussion` family, never a
-melodic program. Match any value within a field and every specified field.
-Exclusions win. Consult the tool schema for allowed values.
+Channel 9 matches the `percussion` family, never a melodic program.
 
 Check first entrances against the original bar grid and verify written
 transposition separately from playback. Report missing parts, unmapped sounds,
@@ -93,9 +65,8 @@ transcription may represent a whole instrument family.
 
 Call `ossia_model_services` and compare each ready `audio_transcription`
 service's `purpose` and `capabilities` with the recording, target parts and
-requested options. Honor the user's choice. Query the selected service by
-`id` to check its limitations and licensing. Pass its ID as `modelService`
-when converting or importing.
+requested options. Honor the user's choice. Check the selected service's
+limitations and licensing.
 
 If no service qualifies, explain what is missing and direct the user to
 **Model services → Audio transcription**. MCP and CLI cannot change settings.
@@ -103,42 +74,37 @@ Notify the user before sending audio to a remote service. Wait for one job
 to finish before trying another.
 
 If isolating a part would help with transcription or verification, use a
-ready `audio_separation` service. Call `ossia_utils` with
-`action: "separate-audio"` and the service ID as `model`. Audition the WAV
-stems in `outputDir` and transcribe the ones you need.
+ready `audio_separation` service. Audition the stems before choosing which
+ones to transcribe.
 
 For part extraction, verify that the service supports multi-instrument
-transcription and part selection. Apply `midiNotation.partSelection` to the
-transcribed MIDI as above. Supply `audioOptions.instruments` only if the
-service accepts it and the complete instrumentation is known. Reuse the
-same service and options for confirmation. If the cached result has been
-cleaned up, transcribe again.
+transcription and part selection. Select the requested parts after transcription.
+Only specify instrumentation when the full ensemble is known.
+If the cached result has been cleaned up, transcribe again.
 
-If the report provides MIDI in `audioSource`, inspect it with `ossia_midi_notes`
-and follow `nextOffset`. Report any count of omitted notes. Check the meter,
-rhythm, voices and playback against the recording. Uniform velocities cannot
-establish accents. If you cannot analyze the audio, say so.
+If the report provides MIDI in `audioSource`, inspect it as above. Report any
+count of omitted notes. Check the meter, rhythm, voices and playback against
+the recording. Uniform velocities cannot establish accents. If you cannot
+analyze the audio, say so.
 
 ### Image and PDF (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`)
 
 Call `ossia_model_services` (CLI: `ossia model-services`) to find a suitable
 `score_transcription` service. Honor the user's choice or restrictions, and read
 each selected model's limitations and licensing before using it. Notify the user
-before uploading the original to a remote service; use the same service when
-confirming.
+before uploading the original to a remote service.
 
 If image quality may be causing errors, use `ossia_utils` (CLI: `ossia utils`)
 to resize an image, enhance it with a ready `image_enhancement` model, or render
-a PDF page to an image. Retry using the copy and compare with the original;
-consult the tool schema for options and wait for enhancement jobs to finish.
+a PDF page to an image. Retry using the copy and compare with the original.
 
 Compare the candidate with the original image or PDF, including notes, rhythm,
 voices and markings. If the result is unusable or materially inaccurate, try
 other enabled, ready services that support the input, unless the user restricted
-the service choice. Use `ossia_convert` with each service's `modelService` and
-`includeSource: true` to compare candidates before importing. Select the best candidate, import it, then compare the
-result with the original and correct remaining errors through the editing
-workflow. Report uncertain or unreadable passages and any uncorrected errors.
+the service choice. Compare candidates before importing the best one. Check
+the imported score against the original and correct remaining errors through
+the editing workflow. Report uncertain or unreadable passages and any
+uncorrected errors.
 
 If a service fails, report the failure and remedy; do not silently switch.
 Other eligible services may still be tried subject to the user's choice and
@@ -157,11 +123,7 @@ Do not probe the endpoint with a guessed key or edit `preferences.json` directly
 
 ## Import reports and validation
 
-Use `includeSource: true` on `ossia_convert` to inspect or repair a candidate,
-including a refused candidate; import summaries omit source. Use
-`verifyRender: false` only for fast inspection. `noteEvents` counts written note
-tokens, not performed MIDI notes. For evidence and unavailable comparisons, see
-[Evidence and checks](evidence.md).
+`noteEvents` counts written note tokens, not performed MIDI notes.
 
 Review the loss report and rendered score for notation, spacing and collisions.
 Successful conversion, compilation or MIDI checks do not establish accuracy or

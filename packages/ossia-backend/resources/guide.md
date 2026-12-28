@@ -2,35 +2,29 @@
 
 Ossia edits one self-contained LilyPond file locally.
 
-Read documents relevant to the task with `ossia_guide`, setting `document` to
-each linked path and resolving links relative to the containing document.
+Read the relevant chapters with `ossia_guide`. Resolve links relative to the
+containing document.
 
 ## Capability index
 
-- [MCP and CLI](guide/mcp-cli.md): transport, commands and schemas.
-- [Skills](guide/skills.md): skill discovery and management.
-- [Create and edit](guide/editing.md): score creation, selections, user
-  annotations, freehand drawings, editing, library titles, instrumental parts, Jianpu
-  and LilyPond reference.
-- [Import and transcription](guide/import.md): supported inputs, conversion,
-  selecting instruments from MIDI or audio, remote score transcription,
-  import reports and validation.
-- [Evidence and checks](guide/evidence.md): musical evidence, expectations,
-  reference comparisons, existing-version review and paged job results.
-- [History and deletion](guide/library.md): history, restoration, trash and
-  permanent deletion.
-- [Rendering and output](guide/output.md): rendered structure, source locations,
-  exports and output options.
-- [Operations](guide/operations.md): background jobs, paged responses and
-  application and dependency update status.
+- [MCP and CLI](guide/mcp-cli.md) — transport fallback and schema lookup.
+- [Skills](guide/skills.md) — conflicts and management limits.
+- [Create and edit](guide/editing.md) — scaffolds, instruments, selections,
+  annotations, drawings, edit sessions, titles, LilyPond and Jianpu.
+- [Import and transcription](guide/import.md) — input formats, part selection,
+  model services, confirmation and recovery.
+- [Evidence and checks](guide/evidence.md) — written and performed music,
+  expectations, references and commit eligibility.
+- [History and deletion](guide/library.md) — restoration, trash and deletion.
+- [Rendering and output](guide/output.md) — layout, exports and fidelity checks.
+- [Operations](guide/operations.md) — jobs, progress and update status.
 
 ## Task fit
 
-Distinguish analysis, source editing, rendering/export and verification; run
-only the operations needed for the requested outcome. Treat concrete keys,
-counts, measures, tracks, paper sizes and note arrays in examples as examples,
-not defaults. Use optional expectations or reference comparisons only when the
-request, supplied artifact or target version establishes the expected result.
+Run only the operations needed for the requested outcome. Examples do not
+set musical or layout defaults. Use expectations or reference comparisons
+only when the request, supplied artifact or target version establishes the
+expected result.
 
 ## Update notices
 
@@ -52,26 +46,19 @@ it opens in an in-app or external browser. Without a specific document,
 
 ## Evidence selection
 
-Use Ossia evidence for the current score's written or performed content. Do not
-infer pitch from preview pixels. For external artifacts, rendered appearance or
-content unavailable in evidence, inspect the artifact and explain why evidence
-was insufficient. See [Evidence and checks](guide/evidence.md) for selecting
-and reading evidence.
+Use [score evidence](guide/evidence.md) for pitch and timing. Inspect the
+artifact for appearance or information missing from evidence. Explain gaps
+and never infer pitch from preview pixels.
 
 ## User-facing responses
 
-Refer to scores by title and saved changes as new versions. Do not volunteer
-standalone machine identifiers or content hashes, including
-`documentId`, `versionId`, `editId`, `jobId`, `renderKey`, `sourceHash`,
-`expectedSourceHash`, or UUID/hash fragments. Provide requested technical values,
-but keep `editId` private even when requested. Score URLs and output paths may
-contain identifiers and can be shared as returned or as Markdown links.
+Use score titles and musical language. Describe saved changes as new versions.
+Share score URLs and output paths as returned, including any embedded IDs.
+Omit standalone identifiers and hashes unless requested. Always keep `editId`
+private.
 
-Use musical and product language. Name source syntax, evidence sections, fields
-or internal types only when requested or needed for clarity, and explain them.
-
-Report what changed, what was checked, whether a new version was saved, output
-files and any consequence the user must handle, such as cleared annotations.
+Report what changed, what was checked, whether a version was saved, output
+files and any consequences such as cleared annotations.
 
 When an Ossia capability limitation prevents the requested result, explain the
 limitation and any practical workaround, and suggest reporting it to the

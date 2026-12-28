@@ -9,7 +9,8 @@ Work with the local Ossia score library through MCP or CLI.
 
 ## Start a score task
 
-1. Call `ossia_guide` and read its `text`.
+1. Call `ossia_guide` and read its `text`. If MCP is unavailable, follow
+   [CLI fallback](#cli-fallback).
 2. Before opening topic guides or calling score tools, call `ossia_skills_list`
    (CLI `skills-list`). Match the request against the titles and descriptions of
    returned entries. Read each matching skill with `ossia_skills_read`
@@ -22,17 +23,20 @@ Work with the local Ossia score library through MCP or CLI.
 
 ## CLI fallback
 
-If MCP is unavailable, get the guide path through this instance's CLI:
+Run this instance's command and read the returned `text`.
 
 {{OSSIA_CLI_GUIDE}}
 
-Keep the executable path and global options from this command for subsequent CLI
-operations. The entry is published in the data directory when Ossia starts.
+Keep the executable path and global options. Replace only the final `guide`
+with each command and its arguments. Complete the skill lookup in step 2,
+then run `guide --document guide/mcp-cli.md` before reading other chapters.
+
+Use `--help` to discover commands. Before calling an unfamiliar operation,
+run `schema <command>` to check its inputs and `<command> --help` for CLI syntax.
 
 ## Capability index
 
 - Backend, documentation health and diagnostics: `ossia_status` (CLI `doctor` for offline resources).
-- CLI operation schemas: `ossia schema <command>`, or `schema <command>` through the published CLI.
 - Immutable version/job music evidence and measure filters: `ossia_evidence`.
 - Offline LilyPond syntax reference: `ossia_docs`.
 - List enabled model services: `ossia_model_services`.

@@ -74,6 +74,7 @@ Keep `ossia-integrations`, `ossia-models` and `ossia-api` independent of
 - Before changing code, follow [coding conventions](docs/coding.md). Use the
   [glossary](GLOSSARY.md) for score terminology and the
   [design system](DESIGN.md) for UI work.
+- When editing the Agent guide, follow its [writing rules](docs/agent-guide.md).
 - Bare `cargo test` covers only workspace default members. Select other crates
   with `cargo test -p <crate>`. Rebuild and restart the resident backend before
   testing Rust changes through the app or HTTP.

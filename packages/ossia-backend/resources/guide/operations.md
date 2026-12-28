@@ -1,17 +1,14 @@
 # Operations
 
-## Background jobs and paged responses
+## Background jobs
 
-Use paged evidence when event details are needed. For a version or a job without
-stored analysis, use `ossia_evidence`. Submit interrupted work again.
+Resubmit interrupted work. Poll `ossia_job` until `job.state` is terminal.
+Progress alone cannot establish completion.
 
-For live import, conversion and export progress, poll `ossia_job`. Interpret
-`completed` and `total` within the current phase. Units vary by service and
-operation, for example pages, audio windows or a percentage. Counts may be
-null. Do not infer a percentage without them or estimate time remaining.
-`audioTranscriptionReused` indicates that a validated cached MIDI was reused.
-Report the phase, elapsed time and cache reuse when relevant. Use `job.state` to
-determine whether the job has finished; progress updates do not end the wait.
+Interpret `completed` and `total` within the current phase. Units vary by
+service and operation. Avoid percentages when counts are missing and do not
+estimate remaining time. Report phase, elapsed time and cache reuse when
+relevant. `audioTranscriptionReused` means a validated cached MIDI was reused.
 
 ## Update notices
 

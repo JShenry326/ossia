@@ -6,16 +6,21 @@ Ossia publishes `<data-root>/ossia` on macOS and `<data-root>\ossia.exe` on
 Windows at startup. Keep `--home` and any resource options from that command so
 both transports address the same library.
 
-CLI subcommands use kebab-case names derived from the MCP tool without the
-`ossia_` prefix: `ossia_write_source` becomes `write-source`. Operations with
-parameters accept a single JSON object with the same fields as MCP, for example
-`job '{"action":"get","jobId":"…"}'`.
-CLI `doctor` provides offline diagnostics. Run `guide` to get the manual's path,
-byte size and line count; `--help` lists commands and options. CLI results are
-JSON. Score operations start the resident backend on demand.
-For an operation's JSON schema, run `ossia schema <command>` (CLI or `ossia_`
-tool name); this does not start the backend. MCP and CLI expose input schemas,
-not output schemas. Use the returned response and topic guides to interpret results.
+CLI subcommands drop `ossia_` and use kebab case. For example,
+`ossia_write_source` becomes `write-source`. Most operations take one JSON
+object matching the MCP input schema. Three commands use different syntax.
+
+- `guide [--document <path>]`
+- `model-services [--all] [--id <id>]`
+- `status` takes no arguments.
+
+Use `<command> --help` for CLI syntax. `ossia schema <command>` accepts either
+the CLI or MCP name and returns the tool description and input schema.
+Inspect the returned JSON for output fields. For example, submitting a job
+returns `state` directly, while polling with `job` returns `job.state`.
+
+Score operations start the backend on demand. Schema lookup and offline
+diagnostics (`doctor`) work without starting it.
 
 An operation error does not mean MCP is unavailable. If a write loses its
 response, inspect current state before retrying through another transport.

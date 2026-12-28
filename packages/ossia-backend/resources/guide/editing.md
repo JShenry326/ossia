@@ -71,47 +71,35 @@ ask the user to select and annotate again after editing.
 
 ## Freehand drawing data
 
-For backup or migration, export the drawing with `ossia_read_drawing` and import
-it with `ossia_write_drawing`. The exported revision belongs to the source and
-does not authorize a destination write. Read again after a conflict rather than
-overwriting another editor's changes. Drawings are independent of score versions.
-Points use page-relative coordinates from 0 to 1; width is greater than 0 and at
-most 1.
+Drawings are independent of score versions. When copying a drawing, use the
+destination's current revision. The exported revision belongs to the source.
+After a conflict, reread the drawing before applying changes.
+
+Stroke pages start at 1. Each stroke needs at least one point. Coordinates
+range from 0 to 1 inclusive. Width is a fraction of page width in (0, 1].
 
 ## Edit an existing score
 
-1. Use `ossia_list` to identify the score when needed, then call `ossia_context`
-   with the selected `documentId` to inspect its current state.
-2. Call `ossia_edit` with action `begin`, the current `baseVersionId`, and the
-   exact `expectedSourceHash`. Keep `editId` private. For whole-score changes, omit
-   `targetMeasures` to highlight each page. Never enumerate the entire score.
-   For local changes, include only the affected staves and measures.
-3. Read through `ossia_read_source` even when you authored the host file: its
-   spans are authoritative. Do not compute byte offsets yourself. Use
-   `includeLineSpans:true` for editable line fragments.
-4. If the scope changes, update it with `focus` before writing. Report all
-   local targets for the new batch together, using zero-based printed staff
-   indices and one-based inclusive measures. Omit the range to return to
-   page highlights. Use an empty list to hide highlights while locating
-   uncertain targets. Highlights do not constrain edits.
-5. Use `ossia_write_source` for non-overlapping edits. Reserve whole-source
-   replacement for a deliberate rewrite. Do not edit the source file directly.
-   Keep the returned new `sourceHash` for the check.
-6. Call `ossia_check` with the returned source hash and the same `editId`. Add
-   `expect` or `reference` when musical intent is known. Pass `waitMs`, or poll `ossia_job`.
-   Inspect the check result and verification, then inspect a preview. Repeat
-   write/check within the same edit; do not re-import drafts. A done job means the
-   check ran: declared expectations must also have verification status `passed`
-   before commit. See [Evidence and checks](evidence.md) for verification and
-   [Rendering and output](output.md) for rendered structure.
-7. Call `ossia_commit` when ready. If it conflicts, reread context and do not
-   overwrite another task. Auto-preview does not authorize commit.
+1. Identify the score and refresh `ossia_context` before calling `ossia_edit`.
+   Use the current head and workspace hash, even if you authored the original.
+2. Keep highlights aligned with the work. Use page highlights for whole-score
+   changes and update the focus before switching local targets. Highlights
+   do not restrict writes.
+3. Use spans returned by `ossia_read_source`. Never calculate byte offsets or
+   edit the managed file directly. Reserve whole-source replacement for a
+   deliberate rewrite.
+4. After `ossia_write_source`, check the returned hash in the same edit with
+   `ossia_check`. Inspect [verification](evidence.md) and the [preview](output.md).
+   Repeat writes and checks within the edit without reimporting drafts.
+5. Call `ossia_commit` only after an explicit check passes, including requested
+   verification. A completed job or automatic preview alone is insufficient.
+   On conflict, refresh context before deciding how to proceed.
 
 ## Edit sessions
 
-`ossia_edit` end preserves files; discard is explicit and hash-guarded. Resume
-requires the original interrupted `editId`. Backend restarts preserve document
-URLs and workspaces; refresh context, then explicitly resume interrupted work.
+Ending an edit preserves the draft. Discard only with explicit authorization.
+After a backend restart, refresh context and resume interrupted work with the
+original `editId`. The workspace and score URL survive the restart.
 
 ## Library title
 
@@ -134,15 +122,8 @@ subset. Use a check to verify the actual result.
 
 ## Text and chord symbols
 
-Prefer markup for simple visual text:
-
-```lilypond
-c'4^\markup { "I" }
-```
-
-When a request adds chord symbols without changing playback, remove the
-performer from `ChordNames`; otherwise chord-mode events can become new MIDI
-notes:
+Use markup for visual labels such as Roman numerals. Chord mode can add MIDI
+notes. For visual-only chord symbols, remove the performer from `ChordNames`:
 
 ```lilypond
 \new ChordNames \with {
@@ -151,46 +132,26 @@ notes:
 } \chordmode { c1 }
 ```
 
-Roman numerals can use the same markup or a dedicated markup context. When the
-request requires a visual-only annotation, check against the pre-edit version
-with `reference.comparison:"performance"`. If playback is intentionally part of
-the change, use the relevant musical expectation instead. A passing reference
-proves equal performed pitch, start and duration; it does not prove note
-spelling, staff assignment, annotation text or placement. Inspect the rendered
-region as well.
+For visual-only changes, compare the performance against the pre-edit version
+and inspect the rendered region for spelling, staff assignment and placement.
 
 ## Jianpu
 
-### Convert or edit a score in place
+Put `% ossia:notation=jianpu` on the first line and retain it in subsequent
+edits. Keep the music intact when switching notation.
 
-Use [Edit an existing score](#edit-an-existing-score) to keep the score's link
-and version history. To switch to Jianpu, use `ossia_write_source` to insert
-`% ossia:notation=jianpu` on the first line and keep the music intact. In
-`ossia_check`, when the conversion must preserve the music, compare against the
-pre-edit version with
-`reference: {"source":{"kind":"version","versionId":…},"comparison":"tracks"}`.
-After the required checks pass, save with `ossia_commit`.
-For changes to an existing Jianpu score, use the same source edit workflow
-and keep the declaration.
+- To preserve the score's link and history, [edit in place](#edit-an-existing-score).
+- For a separate score, export the chosen version as `ly`, add the declaration
+  to the copy and import it under a distinct title.
 
-### Create a Jianpu score from a saved version
-
-Use this workflow when the user wants a separate score with its own link and
-version history.
-
-1. Export `ly` from the chosen `versionId` using `ossia_output`. Add
-   `% ossia:notation=jianpu` on the first line of the exported file and keep the
-   music intact. See `references/jianpu.ly` for a two-staff example.
-2. Import the copy with `ossia_import` and a distinct title. When preserving the
-   original music, pass `reference: {"source":{"kind":"version","versionId":…},"comparison":"tracks"}`
-   using the exported version. Inspect the result after verification.
+When preserving the music, use the original version as a `tracks` reference
+during check or import. Inspect the result after verification.
 
 ### Playback and export
 
-Click inside a measure, away from its symbols, to cue playback there. Use the
-usual score controls or `ossia_output` for visual and audio exports. A LilyPond
-export keeps the first-line declaration for reimport into Ossia. Outside Ossia,
-LilyPond prints the original staff notation.
+Click inside a measure away from its symbols to cue playback. A LilyPond
+export retains the declaration for Ossia. Standalone LilyPond prints the
+original staff notation.
 
 ### Supported notation
 
