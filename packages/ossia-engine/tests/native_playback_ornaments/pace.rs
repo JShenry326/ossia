@@ -1,4 +1,6 @@
-use super::*;
+use super::compile_playback;
+use ossia_score::{build_index, playback_measure_bounds};
+use ossia_types::MeasureRange;
 
 #[test]
 #[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
