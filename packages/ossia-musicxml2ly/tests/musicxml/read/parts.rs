@@ -189,10 +189,11 @@ fn missing_part_id_uses_the_first_declaration_and_unknown_ids_are_skipped() {
     </score-partwise>"#).unwrap();
     let parts = score.parts();
     assert_eq!(parts.len(), 1);
-    assert!(parts[0]
-        .leaves()
-        .iter()
-        .any(|(_, el)| matches!(el, StreamElement::Note(n) if n.pitch().name_with_octave()=="D4")));
+    assert!(
+        parts[0].leaves().iter().any(
+            |(_, el)| matches!(el, StreamElement::Note(n) if n.pitch().name_with_octave()=="D4")
+        )
+    );
 }
 
 #[test]

@@ -10,10 +10,12 @@ fn printed_metronome_and_sound_tempo_create_one_dotted_mark() {
     </direction></measure>"#,
     )
     .unwrap();
-    let [Item {
-        element: StreamElement::MetronomeMark(mark),
-        ..
-    }] = measure.items.as_slice()
+    let [
+        Item {
+            element: StreamElement::MetronomeMark(mark),
+            ..
+        },
+    ] = measure.items.as_slice()
     else {
         panic!("expected exactly one tempo mark");
     };
@@ -27,10 +29,12 @@ fn printed_metronome_and_sound_tempo_create_one_dotted_mark() {
 fn sound_only_tempo_is_unprinted_and_zero_tempo_is_ignored() {
     let measure =
         parse_measure(r#"<measure><sound tempo="0"/><sound tempo="72"/></measure>"#).unwrap();
-    let [Item {
-        element: StreamElement::MetronomeMark(mark),
-        ..
-    }] = measure.items.as_slice()
+    let [
+        Item {
+            element: StreamElement::MetronomeMark(mark),
+            ..
+        },
+    ] = measure.items.as_slice()
     else {
         panic!("expected a single sounding tempo");
     };
@@ -306,10 +310,12 @@ fn sostenuto_does_not_emit_sustain_playback_boundaries() {
     .unwrap();
     assert_eq!(spans[0].pedal.pedal_type, Some(PedalType::Sostenuto));
     assert!(spans[0].complete);
-    assert!(!measure
-        .items
-        .iter()
-        .any(|item| matches!(item.element, StreamElement::PedalBoundary(_))));
+    assert!(
+        !measure
+            .items
+            .iter()
+            .any(|item| matches!(item.element, StreamElement::PedalBoundary(_)))
+    );
 }
 
 #[test]

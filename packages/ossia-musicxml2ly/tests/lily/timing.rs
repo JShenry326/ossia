@@ -74,10 +74,12 @@ fn closing_a_measure_emits_its_explicit_barline_only_once() {
         let mut converter = Converter::new();
         converter.current_measure = Some(&measure);
         let bar = converter.close_measure().unwrap();
-        assert!(converter
-            .tree
-            .str_of(bar)
-            .contains(&format!(r#"\bar "{sign}""#)));
+        assert!(
+            converter
+                .tree
+                .str_of(bar)
+                .contains(&format!(r#"\bar "{sign}""#))
+        );
         assert!(converter.close_measure().is_none());
     }
 }
@@ -106,7 +108,9 @@ fn triplet_closes_before_the_next_regular_note() {
     let text = converter.tree.str_of(converter.top);
     assert_eq!(
         text.split_whitespace().collect::<Vec<_>>(),
-        [r"\tuplet", "3/2", "{", "c'", "8", "c'", "8", "c'", "8", "}", "d'", "4"]
+        [
+            r"\tuplet", "3/2", "{", "c'", "8", "c'", "8", "c'", "8", "}", "d'", "4"
+        ]
     );
 }
 
@@ -319,9 +323,11 @@ fn short_bar_can_share_the_restored_meter_after_an_overfull_bar() {
     let upper = metered_part(&[4.0, 5.0, 4.0], 4);
     let lower = metered_part(&[4.0, 4.0, 3.5], 4);
     let mut converter = Converter::new();
-    assert!(converter
-        .prepare_irregular_measures(&[&upper, &lower])
-        .unwrap());
+    assert!(
+        converter
+            .prepare_irregular_measures(&[&upper, &lower])
+            .unwrap()
+    );
     let key = lower.measures()[2] as *const Stream as usize;
     assert_eq!(
         converter.irregular_measures.get(&key),
@@ -386,9 +392,11 @@ fn implicit_and_suffixed_fragments_do_not_claim_the_rest_of_a_bar() {
         last.insert(0.0, Rest::new(Duration::new(3.0).unwrap()));
         lower.insert(4.0, last);
         let mut converter = Converter::new();
-        assert!(!converter
-            .prepare_irregular_measures(&[&upper, &lower])
-            .unwrap());
+        assert!(
+            !converter
+                .prepare_irregular_measures(&[&upper, &lower])
+                .unwrap()
+        );
         assert!(converter.irregular_measures.is_empty());
     }
 }

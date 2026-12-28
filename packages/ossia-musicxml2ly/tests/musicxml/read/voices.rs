@@ -24,10 +24,13 @@ fn overlapping_intervals_share_only_free_voices() {
     let ids: std::collections::HashSet<_> = voices.iter().map(|voice| voice.id()).collect();
     assert_eq!(ids.len(), 4);
     for voice in voices {
-        assert!(voice
-            .events()
-            .windows(2)
-            .all(|pair| pair[0].offset() + pair[0].element().quarter_length() <= pair[1].offset()));
+        assert!(
+            voice
+                .events()
+                .windows(2)
+                .all(|pair| pair[0].offset() + pair[0].element().quarter_length()
+                    <= pair[1].offset())
+        );
     }
 }
 

@@ -347,11 +347,10 @@ fn free_meter_advances_by_the_music_before_a_return_to_cut_time() {
         })
         .collect();
     assert_eq!(meters, [(0.0, Some("senza:libero")), (1.5, Some("cut"))]);
-    assert!(score
-        .leaves()
-        .iter()
-        .any(|(at, el)| *at == 1.5
-            && matches!(el, StreamElement::KeySignature(k) if k.sharps() == -2)));
+    assert!(
+        score.leaves().iter().any(|(at, el)| *at == 1.5
+            && matches!(el, StreamElement::KeySignature(k) if k.sharps() == -2))
+    );
 }
 
 #[test]

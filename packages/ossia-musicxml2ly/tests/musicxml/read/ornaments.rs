@@ -43,8 +43,10 @@ fn a_single_tremolo_stays_on_the_note_without_starting_a_span() {
     };
     assert_eq!(note.color(), Some("#112233"));
     assert_eq!(note.tie().unwrap().tie_type(), TieType::Start);
-    let [Expression::Arpeggio(ArpeggioType::NonArpeggio), Expression::Ornament(tremolo)] =
-        note.expressions()
+    let [
+        Expression::Arpeggio(ArpeggioType::NonArpeggio),
+        Expression::Ornament(tremolo),
+    ] = note.expressions()
     else {
         panic!("expected non-arpeggiation and a single tremolo")
     };
