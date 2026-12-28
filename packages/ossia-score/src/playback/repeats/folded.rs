@@ -1,5 +1,5 @@
 use super::{order, sections};
-use crate::playback::{Clock, MeasureTime};
+use crate::playback::{engraved, seconds_at, timing, MeasureTime, PerformanceTiming};
 use crate::{ScoreIndex, ScoreLayout};
 use ossia_types::ScorePlayback;
 
@@ -30,8 +30,28 @@ fn sequence(
         let starts = times.iter().map(|time| time.start_tick).collect::<Vec<_>>();
         return plan.bar_order(&starts);
     }
+    if index.voices.iter().any(|v| !v.music_fragments.is_empty()) {
+        return sections::segmented(index, layout, times, ppqn);
+    }
     let onsets = super::printed_onsets(index, layout, times, ppqn)?;
     order::parse(index, times.len(), order::MidiOrder::Folded, Some(&onsets))
+}
+
+fn grace_prefix(index: &ScoreIndex, layout: &ScoreLayout, ppqn: u64) -> u64 {
+    if timing::lead_in_ticks(index.source(), ppqn) != 0 {
+        return 0;
+    }
+    engraved::midi_origin(index, layout, ppqn)
+}
+
+/// Reserve time for the returning grace before each jump to the opening.
+/// The initial offset is part of the MIDI clock only once.
+fn runs(order: &[order::Visit]) -> impl Iterator<Item = (&[order::Visit], bool)> {
+    let mut chunks = order.chunk_by(|a, b| a.bar + 1 == b.bar).peekable();
+    std::iter::from_fn(move || {
+        let run = chunks.next()?;
+        Some((run, chunks.peek().is_some_and(|next| next[0].bar == 0)))
+    })
 }
 
 /// Use MIDI ticks directly, preserving the original performance tempo map.
@@ -45,17 +65,21 @@ pub(in crate::playback) fn tick_runs(
     irregular: bool,
 ) -> Option<Vec<std::ops::Range<u64>>> {
     let order = sequence(index, layout, times, ppqn, spans, irregular)?;
-    let runs = order
-        .chunk_by(|a, b| a.bar + 1 == b.bar)
-        .map(|run| {
+    let origin = grace_prefix(index, layout, ppqn);
+    runs(&order)
+        .map(|(run, returns)| {
             let first = run[0].bar;
             let end = times
                 .get(first + run.len())
                 .map_or(end_tick, |bar| bar.start_tick);
-            times[first].start_tick..end
+            let stop = if returns {
+                end.checked_sub(origin)?
+            } else {
+                end
+            };
+            (stop > times[first].start_tick).then_some(times[first].start_tick..stop)
         })
-        .collect::<Vec<_>>();
-    Some(runs)
+        .collect()
 }
 
 /// Repeat the finished performance so that ornaments, pedal releases, holds
@@ -65,10 +89,12 @@ pub(in crate::playback) fn expand(
     layout: &ScoreLayout,
     times: &[MeasureTime],
     ppqn: u64,
-    clock: &Clock,
+    timeline: &PerformanceTiming,
     playback: &mut ScorePlayback,
-    irregular: bool,
+    midi: &crate::MidiFile,
 ) {
+    let irregular = timeline.times.is_empty();
+    let clock = &timeline.clock;
     let Some(order) = sequence(index, layout, times, ppqn, &playback.systems, irregular) else {
         return;
     };
@@ -85,9 +111,10 @@ pub(in crate::playback) fn expand(
     };
     // Keep ties and sustained notes intact within each continuous run. A jump
     // ends any sound still ringing at the right edge.
-    for run in order.chunk_by(|a, b| a.bar + 1 == b.bar) {
+    let prefix = clock.time(seconds_at(grace_prefix(index, layout, ppqn), ppqn, midi));
+    for (run, returns) in runs(&order) {
         let start = boundary(run[0].bar);
-        let end = boundary(run[0].bar + run.len());
+        let end = boundary(run[0].bar + run.len()) - if returns { prefix } else { 0. };
         if end <= start {
             return;
         }
@@ -95,7 +122,7 @@ pub(in crate::playback) fn expand(
         for visit in run {
             let mut span = playback.systems[visit.bar].clone();
             span.start_seconds = shift(boundary(visit.bar));
-            span.end_seconds = shift(boundary(visit.bar + 1));
+            span.end_seconds = shift(boundary(visit.bar + 1).min(end));
             span.repeat_passes = (!visit.passes.is_empty()).then(|| visit.passes.clone());
             systems.push(span);
         }
@@ -148,3 +175,7 @@ pub(in crate::playback) fn expand(
     playback.columns = (!columns.is_empty()).then_some(columns);
     playback.beats = (!beats.is_empty()).then_some(beats);
 }
+
+#[cfg(test)]
+#[path = "../../../tests/playback/repeats/folded.rs"]
+mod tests;

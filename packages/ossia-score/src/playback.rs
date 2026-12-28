@@ -85,6 +85,44 @@ struct PerformanceTiming {
 }
 
 impl PerformanceTiming {
+    /// Resolve the same written bars for playback and MIDI export. Export
+    /// needs selection geometry only when extra barlines require disambiguation.
+    fn written_spans(
+        &self,
+        index: &ScoreIndex,
+        layout: &ScoreLayout,
+        midi: &MidiFile,
+        ppqn: u64,
+        geometry: Option<&SelectionGeometry>,
+    ) -> Result<Vec<ossia_types::PlaybackSystemSpan>, AppError> {
+        if layout.columns.len() > self.times.len()
+            && !self.times.is_empty()
+            && index.max_measures as usize == self.times.len()
+        {
+            let owned;
+            let geometry = match geometry {
+                Some(geometry) => geometry,
+                None => {
+                    owned = crate::selection_geometry(index, layout)?;
+                    &owned
+                }
+            };
+            if let Some(grid) =
+                repeats::metered_grid(index, layout, &geometry.pages, midi, ppqn, &self.times)
+            {
+                return Ok(grid);
+            }
+        }
+        Ok(system_spans(
+            layout,
+            midi,
+            ppqn,
+            self.last_tick,
+            &self.times,
+            crate::is_jianpu_source(index.source()),
+        ))
+    }
+
     fn new(index: &ScoreIndex, layout: &ScoreLayout, midi: &MidiFile, ppqn: u64) -> Self {
         let mut fermatas = Fermatas::from_layout(index, layout, midi, ppqn, &Default::default());
         let last_tick = midi
@@ -95,13 +133,27 @@ impl PerformanceTiming {
             .chain([fermatas.last_release_tick])
             .max()
             .unwrap_or(0);
-        let pickup = timing::first_measure(
-            index.source(),
-            midi,
-            ppqn,
-            engraved::midi_origin(index, layout, ppqn),
-        );
-        let times = timing::measure_times(midi, ppqn, last_tick, pickup).unwrap_or_default();
+        // A final silent bar counts towards the performed order too.
+        let last_tick = if index.source().contains(r"\repeat")
+            && index.voices.iter().any(|v| !v.music_fragments.is_empty())
+        {
+            last_tick.max(midi.end_tick)
+        } else {
+            last_tick
+        };
+        let origin = engraved::midi_origin(index, layout, ppqn);
+        let pickup = timing::first_measure(index.source(), midi, ppqn, origin);
+        let mut times = timing::measure_times(midi, ppqn, last_tick, pickup).unwrap_or_default();
+        // A MIDI track can end before a written rest. Clip a short final
+        // span only when the engraved clock confirms the same ending.
+        if let Some(last) = times.last_mut() {
+            if midi.end_tick >= last_tick
+                && midi.end_tick < last.end_tick
+                && engraved::follows_printed_time(layout, midi, ppqn, origin)
+            {
+                last.end_seconds = seconds_at(midi.end_tick, ppqn, midi);
+            }
+        }
         let visits = repeats::Visits::new(index, layout, midi, &times, ppqn);
         if let Some(visits) = &visits {
             if fermatas.last_release_tick > 0 {
@@ -151,14 +203,7 @@ pub fn expand_midi_repeats(
         merge_meter_changes(&mut times);
         (spans, times)
     } else {
-        let spans = system_spans(
-            layout,
-            &midi,
-            ppqn,
-            timing.last_tick,
-            &timing.times,
-            crate::is_jianpu_source(index.source()),
-        );
+        let spans = timing.written_spans(index, layout, &midi, ppqn, None)?;
         (spans, timing.times)
     };
     let Some(runs) = repeats::tick_runs(
@@ -300,14 +345,7 @@ fn build_timeline(
     let (build, mut systems) = if let Some(visits) = &timeline.visits {
         visits.map(index, layout, pages, midi, &timeline.times, ppqn)?
     } else {
-        let systems = system_spans(
-            layout,
-            midi,
-            ppqn,
-            timeline.last_tick,
-            &timeline.times,
-            crate::is_jianpu_source(index.source()),
-        );
+        let systems = timeline.written_spans(index, layout, midi, ppqn, Some(geometry))?;
         let build = note_groups(index, layout, pages, midi, &programs, ppqn, &systems)?;
         let systems =
             systems::refine_system_spans(layout, &build.groups, &build.element_positions, systems);
@@ -494,15 +532,7 @@ fn build_timeline(
         } else {
             &timeline.times
         };
-        repeats::expand(
-            index,
-            layout,
-            times,
-            ppqn,
-            &timeline.clock,
-            &mut playback,
-            irregular,
-        );
+        repeats::expand(index, layout, times, ppqn, &timeline, &mut playback, midi);
     }
     Ok(playback)
 }

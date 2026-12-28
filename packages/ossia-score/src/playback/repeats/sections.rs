@@ -10,10 +10,13 @@ pub(super) fn plan(
     end: u64,
     mode: order::MidiOrder,
 ) -> Option<Plan> {
-    let syntax = Syntax::new(index.source());
-    if syntax.malformed {
-        return None;
-    }
+    let events = engraved_events(index, layout, ppqn)?;
+    from_events(index, &events, end, mode, None)
+}
+
+type Events = BTreeMap<usize, Range<u64>>;
+
+fn engraved_events(index: &ScoreIndex, layout: &ScoreLayout, ppqn: u64) -> Option<Events> {
     let origin = engraved::midi_origin(index, layout, ppqn);
     let mut events = BTreeMap::new();
     for object in layout.pages.iter().flat_map(|page| &page.objects) {
@@ -52,43 +55,133 @@ pub(super) fn plan(
             return None;
         }
     }
-    let bounds = |bytes: Range<usize>| {
-        let mut ticks = events.range(bytes).map(|(_, range)| range);
-        let mut result = ticks.next()?.clone();
-        for tick in ticks {
-            result.start = result.start.min(tick.start);
-            result.end = result.end.max(tick.end);
+    Some(events)
+}
+
+/// A converted staff wraps its numbered voice fragments in staff-level
+/// repeats. Map those declarations to the meter, retaining engraved ticks
+/// separately so each jump must also have a matching performed boundary.
+pub(super) fn segmented(
+    index: &ScoreIndex,
+    layout: &ScoreLayout,
+    times: &[super::MeasureTime],
+    ppqn: u64,
+) -> Option<Vec<order::Visit>> {
+    if index.max_measures as usize != times.len() {
+        return None;
+    }
+    let mut events = engraved_events(index, layout, ppqn)?;
+    let mut bars = Events::new();
+    let origin = engraved::midi_origin(index, layout, ppqn);
+    for voice in index
+        .voices
+        .iter()
+        .filter(|v| !v.music_fragments.is_empty())
+    {
+        for measure in &voice.measures {
+            let time = times.get(measure.measure_start.checked_sub(1)? as usize)?;
+            bars.insert(measure.span.byte_start, time.start_tick..time.end_tick);
         }
-        Some(result)
-    };
-    let mut repeats = BTreeMap::new();
+    }
+    // The opening grace belongs to the first bar, before its main attack.
+    if origin > 0 {
+        for range in events.values_mut().filter(|r| r.start == origin) {
+            range.start = 0;
+        }
+    }
+    let plan = from_events(
+        index,
+        &events,
+        times.last()?.end_tick,
+        order::MidiOrder::Folded,
+        Some(&bars),
+    )?;
+    plan.bar_order(&times.iter().map(|t| t.start_tick).collect::<Vec<_>>())
+}
+
+fn bounds(events: &Events, bytes: Range<usize>) -> Option<Range<u64>> {
+    let mut ticks = events.range(bytes).map(|(_, range)| range);
+    let mut result = ticks.next()?.clone();
+    for tick in ticks {
+        result.start = result.start.min(tick.start);
+        result.end = result.end.max(tick.end);
+    }
+    Some(result)
+}
+
+fn from_events(
+    index: &ScoreIndex,
+    events: &Events,
+    end: u64,
+    mode: order::MidiOrder,
+    bars: Option<&Events>,
+) -> Option<Plan> {
+    let syntax = Syntax::new(index.source());
+    if syntax.malformed {
+        return None;
+    }
+    // Unreferenced definitions have no engraved occurrences. Do not
+    // discard a real jump just because another definition contains one.
+    let references = syntax
+        .tokens
+        .iter()
+        .filter_map(|t| t.command())
+        .collect::<std::collections::HashSet<_>>();
+    let mut unused = syntax
+        .assignments()
+        .into_iter()
+        .filter(|a| !references.contains(a.name.as_str()))
+        .peekable();
+    let mut repeats = BTreeMap::<u64, (Repeat, bool)>::new();
     for (i, token) in syntax.tokens.iter().enumerate() {
         if token.command() != Some("repeat") {
             continue;
         }
+        while unused.peek().is_some_and(|a| a.end <= i) {
+            unused.next();
+        }
+        if unused.peek().is_some_and(|a| a.rhs <= i)
+            || syntax.tokens.get(i + 1)?.raw.trim_matches('"') == "tremolo"
+        {
+            continue;
+        }
         let (sections, order) = order::sections(&syntax, i)?;
-        let ranges = sections
-            .into_iter()
-            .map(bounds)
-            .collect::<Option<Vec<_>>>()?;
+        let mut ranges = Vec::new();
+        let mut aligned = true;
+        for bytes in sections {
+            let actual = bounds(events, bytes.clone())?;
+            // Ordinary staves have no fragment numbers. Keep their actual
+            // times, which bar_order also checks against the MIDI downbeats.
+            let written = bars.and_then(|map| bounds(map, bytes));
+            aligned &= written.as_ref().is_none_or(|range| *range == actual);
+            ranges.push(written.unwrap_or(actual));
+        }
         let start = ranges.first()?.start;
         let entry = (ranges, order);
-        if let Some(previous) = repeats.get(&start) {
-            if previous == &entry || shares_first_pass(&entry, previous) {
+        if let Some((previous, confirmed)) = repeats.get_mut(&start) {
+            if previous == &entry {
+                *confirmed |= aligned;
                 continue;
             }
-            if !shares_first_pass(previous, &entry) {
+            if bars.is_none() && shares_first_pass(&entry, previous) {
+                continue;
+            }
+            if bars.is_some() || !shares_first_pass(previous, &entry) {
                 return None;
             }
         }
-        repeats.insert(start, entry);
+        repeats.insert(start, (entry, aligned));
     }
     if repeats.is_empty() {
         return None;
     }
     let mut plan = Plan::default();
     let mut cursor = 0;
-    for (start, (ranges, order)) in repeats {
+    for (start, ((ranges, order), confirmed)) in repeats {
+        // A staff with no matching declaration cannot validate this jump.
+        if !confirmed {
+            return None;
+        }
         if start > cursor {
             plan.once(cursor..start);
             cursor = start;

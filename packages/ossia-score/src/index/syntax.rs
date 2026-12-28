@@ -47,6 +47,26 @@ impl Syntax {
         }
     }
 
+    pub(crate) fn assignments(&self) -> Vec<Assignment> {
+        self.tokens
+            .windows(3)
+            .enumerate()
+            .filter_map(|(i, t)| {
+                if self.depth[i] != 0 || t[0].kind != TokenKind::Ident || t[1].raw != "=" {
+                    return None;
+                }
+                let (open, end) = self.expression(i + 2, self.tokens.len())?;
+                Some(Assignment {
+                    name: t[0].raw.clone(),
+                    start: i,
+                    rhs: i + 2,
+                    open,
+                    end,
+                })
+            })
+            .collect()
+    }
+
     // Cross-voice arcs can use a separate voice with invisible anchors.
     // Hidden notes in a performing voice still represent real attacks.
     pub(super) fn note_events(&self) -> usize {
@@ -129,6 +149,14 @@ impl Syntax {
 
     /// Half-open token ranges for the direct branches of simultaneous music.
     pub(crate) fn branches(&self, open: usize) -> Option<Vec<(usize, usize)>> {
+        self.branches_with_references(open, |_| false)
+    }
+
+    pub(crate) fn branches_with_references(
+        &self,
+        open: usize,
+        is_music: impl Fn(&str) -> bool,
+    ) -> Option<Vec<(usize, usize)>> {
         let end = self.close[open]?;
         let mut start = open + 1;
         let mut ranges = Vec::new();
@@ -163,7 +191,7 @@ impl Syntax {
                 }
                 _ => {
                     let (_, next) = self.expression(start, end)?;
-                    if next == start + 1 {
+                    if next == start + 1 && !token.command().is_some_and(&is_music) {
                         return None;
                     }
                     next

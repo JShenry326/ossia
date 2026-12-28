@@ -7,6 +7,18 @@ use ossia_types::{MeasureRange, ScorePlayback};
 use std::{fs, path::PathBuf};
 
 fn compile_playback(source: &str) -> (ScoreLayout, MidiFile, ScorePlayback, ScorePlayback) {
+    let (layout, bytes, playback) = compile_with_midi(source);
+    let midi = parse_midi(&bytes).unwrap();
+    let index = build_index(source);
+    let mut plain = layout.clone();
+    for object in plain.pages.iter_mut().flat_map(|page| &mut page.objects) {
+        object.ornament = None;
+    }
+    let baseline = build_playback(&index, &plain, &midi, index.source_hash.clone()).unwrap();
+    (layout, midi, playback, baseline)
+}
+
+fn compile_with_midi(source: &str) -> (ScoreLayout, Vec<u8>, ScorePlayback) {
     let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
     let work = tempfile::tempdir().unwrap();
     let context = RunContext::default();
@@ -30,16 +42,12 @@ fn compile_playback(source: &str) -> (ScoreLayout, MidiFile, ScorePlayback, Scor
         render.format_errors
     );
     let svg = fs::read_to_string(assets.join(&render.pages[0].artifact.path)).unwrap();
-    let midi = parse_midi(&fs::read(assets.join(render.midi.unwrap().path)).unwrap()).unwrap();
+    let bytes = fs::read(assets.join(render.midi.unwrap().path)).unwrap();
+    let midi = parse_midi(&bytes).unwrap();
     let index = build_index(source);
-    let mut layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
+    let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
     let playback = build_playback(&index, &layout, &midi, snapshot.source_hash().clone()).unwrap();
-    let original = layout.clone();
-    for object in layout.pages.iter_mut().flat_map(|page| &mut page.objects) {
-        object.ornament = None;
-    }
-    let baseline = build_playback(&index, &layout, &midi, snapshot.source_hash().clone()).unwrap();
-    (original, midi, playback, baseline)
+    (layout, bytes, playback)
 }
 
 #[test]
@@ -750,3 +758,266 @@ mod dynamics;
 mod balance;
 #[path = "native_playback_ornaments/pace.rs"]
 mod pace;
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn segmented_repeats_follow_shared_bar_numbers_despite_extra_barlines() {
+    let staff = |name: &str, durations: [&str; 4]| {
+        let [a,b,c,d] = durations.map(|duration| format!(
+            r#"<< {{ \context Voice = "ossia-voice-{name}" {{ c'{duration} }} }} \new Voice {{ }} >>"#
+        ));
+        format!(
+            r#"\new Staff {{ \time 4/4 \tempo 4 = 60
+          \repeat volta 2 {{ {a} }}
+          \repeat volta 2 {{ {b} \bar "|" {c} }}
+          {d} \bar "|." }}"#
+        )
+    };
+    let short = staff("short", ["1", "2.", "2.", "1"]);
+    let full = staff("full", ["1"; 4]);
+    for staves in [format!("{short} {full}"), format!("{full} {short}")] {
+        let source = format!(
+            r#"\version "2.27.6"
+          \score {{ << {staves} >> \layout {{}} \midi {{}} }}"#
+        );
+        let (layout, bytes, playback) = compile_with_midi(&source);
+        assert!(layout.columns.len() > 4);
+        let index = build_index(&source);
+        let expanded = ossia_score::expand_midi_repeats(&index, &layout, bytes).unwrap();
+        let midi = parse_midi(&expanded).unwrap();
+        let ossia_score::MidiDivision::Ppqn { ticks_per_quarter } = midi.division else {
+            panic!("expected a metered MIDI");
+        };
+        assert_eq!(midi.end_tick, 28 * u64::from(ticks_per_quarter));
+        let mut attacks = midi
+            .tracks
+            .iter()
+            .flat_map(|t| &t.notes)
+            .map(|n| n.time)
+            .collect::<Vec<_>>();
+        attacks.sort_unstable();
+        assert_eq!(
+            attacks,
+            playback
+                .notes
+                .iter()
+                .map(|n| (n.start_seconds * f64::from(ticks_per_quarter)).round() as u64)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            playback
+                .systems
+                .iter()
+                .map(|s| s.measure_start)
+                .collect::<Vec<_>>(),
+            [1, 1, 2, 3, 2, 3, 4]
+        );
+        assert_eq!(playback.duration_seconds, 28.);
+        assert_eq!(playback.beats.unwrap().len(), 28);
+        // The short staff enters its last fragment two beats early.
+        // Both staves must jump together at beat 12.
+        let crossing = playback
+            .notes
+            .iter()
+            .filter(|n| n.start_seconds == 14. || n.start_seconds == 22.)
+            .map(|n| (n.start_seconds, n.duration_seconds))
+            .collect::<Vec<_>>();
+        assert_eq!(crossing, [(14., 2.), (22., 4.)]);
+        assert_eq!(
+            playback.systems[4].repeat_passes.as_ref().unwrap()[0].pass,
+            2
+        );
+        assert_eq!(playback.systems[6].start_seconds, 24.);
+    }
+
+    let conflicting = full
+        .replace("ossia-voice-full", "ossia-voice-other")
+        .replacen("volta 2", "volta 3", 1);
+    let source = format!(
+        r#"\version "2.27.6"
+          \score {{ << {full} {conflicting} >> \layout {{}} \midi {{}} }}"#
+    );
+    let (layout, bytes, playback) = compile_with_midi(&source);
+    let index = build_index(&source);
+    assert_eq!(
+        ossia_score::expand_midi_repeats(&index, &layout, bytes.clone()).unwrap(),
+        bytes
+    );
+    assert_eq!(playback.duration_seconds, 16.);
+    assert!(playback.systems.iter().all(|s| s.repeat_passes.is_none()));
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn pickup_clock_ignores_grace_time_and_follows_named_music() {
+    for body in [r"\grace { d'16 } \partial 4", r"\partial 4 \grace { d'16 }"] {
+        let source = format!(
+            r#"\version "2.27.6"
+        \score {{ \new Staff {{ \time 4/4 \tempo 4 = 60 {body} c'4 | d'1 | e'1 }} \layout {{}} \midi {{}} }}"#
+        );
+        let (_, _, playback) = compile_with_midi(&source);
+        assert_eq!(playback.beats.unwrap()[0].index, 3);
+        assert!((playback.systems[1].start_seconds - 1.).abs() < 0.1);
+    }
+    for (defs, intro) in [(r"intro = { c'1 }", r"\intro"), ("", "c'1")] {
+        let source = format!(
+            r#"\version "2.27.6"
+        {defs}
+        \score {{ \new Staff {{ \time 4/4 \tempo 4 = 60 {intro} \partial 2 d'2 }} \layout {{}} \midi {{}} }}"#
+        );
+        let (_, _, playback) = compile_with_midi(&source);
+        assert_eq!(playback.beats.unwrap()[0].index, 0);
+        assert_eq!(playback.systems[1].start_seconds, 4.);
+        assert_eq!(playback.duration_seconds, 6., "{intro}");
+    }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn mixed_repeat_requires_a_witness_at_the_declared_jump() {
+    let fragments = |duration: &str| {
+        format!(
+            r#"\new Staff {{ \time 4/4 \tempo 4 = 60
+        \repeat volta 2 {{ << {{ \context Voice = "ossia-voice-a" {{ c'{duration} }} }} \new Voice {{}} >> }}
+        << {{ \context Voice = "ossia-voice-a" {{ d'1 }} }} \new Voice {{}} >> \bar "|"
+        << {{ \context Voice = "ossia-voice-a" {{ e'1 }} }} \new Voice {{}} >> \bar "|." }}"#
+        )
+    };
+    for (duration, other, order) in [
+        (
+            "1",
+            r"\new Staff { \repeat volta 2 { g1 } a1 | b1 }",
+            vec![1, 1, 2, 3],
+        ),
+        ("2", r"\new Staff { g1 | a1 | b1 }", vec![1, 2, 3]),
+        (
+            "2",
+            r"\new Staff { \repeat volta 2 { g1 } a1 | b1 }",
+            vec![1, 1, 2, 3],
+        ),
+    ] {
+        let source = format!(
+            r#"\version "2.27.6"
+          \score {{ << {} {other} >> \layout {{}} \midi {{}} }}"#,
+            fragments(duration)
+        );
+        let (layout, bytes, playback) = compile_with_midi(&source);
+        let expanded =
+            ossia_score::expand_midi_repeats(&build_index(&source), &layout, bytes.clone())
+                .unwrap();
+        assert_eq!(
+            playback
+                .systems
+                .iter()
+                .map(|s| s.measure_start)
+                .collect::<Vec<_>>(),
+            order,
+            "{source}"
+        );
+        assert_eq!(playback.duration_seconds, order.len() as f64 * 4.);
+        assert_eq!(expanded == bytes, order.len() == 3);
+    }
+}
+
+fn repeated_fragments(first: &str, last: &str) -> String {
+    let fragment = |music: &str| {
+        format!(r#"<< {{ \context Voice = "ossia-voice-test" {{ {music} }} }} \new Voice {{}} >>"#)
+    };
+    format!(
+        r#"\new Staff {{ \time 4/4 \tempo 4 = 60
+        \repeat volta 2 {{ {} }} {} \bar "|" {} \bar "|." }}"#,
+        fragment(first),
+        fragment("e'1"),
+        fragment(last)
+    )
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn final_rest_survives_folded_and_unfolded_repeats() {
+    let staff = repeated_fragments("c'1", "r1");
+    for unfold in ["", r"\unfoldRepeats"] {
+        let source = format!(
+            r#"\version "2.27.6"
+          theme = {staff}
+          \score {{ \theme \layout {{}} }}
+          \score {{ {unfold} \theme \midi {{}} }}"#
+        );
+        let (layout, bytes, p) = compile_with_midi(&source);
+        let index = build_index(&source);
+        let expanded = ossia_score::expand_midi_repeats(&index, &layout, bytes.clone()).unwrap();
+        assert_eq!(
+            p.systems
+                .iter()
+                .map(|s| s.measure_start)
+                .collect::<Vec<_>>(),
+            [1, 1, 2, 3]
+        );
+        assert_eq!(
+            p.notes.iter().map(|n| n.pitch).collect::<Vec<_>>(),
+            [60, 60, 64]
+        );
+        assert_eq!(p.duration_seconds, 16.);
+        if !unfold.is_empty() {
+            assert_eq!(expanded, bytes);
+        }
+        assert_eq!(
+            ossia_score::expand_midi_repeats(&index, &layout, expanded.clone()).unwrap(),
+            expanded
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn initial_grace_does_not_add_an_extra_beat_offset_on_repeats() {
+    let staff = repeated_fragments(r"\grace { d'16 } c'1", "f'1");
+    let source = format!(r#"\version "2.27.6" \score {{ {staff} \layout {{}} \midi {{}} }}"#);
+    let (layout, bytes, p) = compile_with_midi(&source);
+    let original = parse_midi(&bytes).unwrap();
+    let expanded = ossia_score::expand_midi_repeats(&build_index(&source), &layout, bytes).unwrap();
+    let midi = parse_midi(&expanded).unwrap();
+    let ossia_score::MidiDivision::Ppqn { ticks_per_quarter } = midi.division else {
+        panic!()
+    };
+    assert_eq!(
+        midi.end_tick,
+        original.end_tick + 4 * u64::from(ticks_per_quarter)
+    );
+    assert_eq!(
+        p.notes.iter().map(|n| n.pitch).collect::<Vec<_>>(),
+        [62, 60, 62, 60, 64, 65]
+    );
+    assert!((p.notes[3].start_seconds - p.notes[1].start_seconds - 4.).abs() < 0.001);
+    assert!(
+        (p.duration_seconds - midi.end_tick as f64 / f64::from(ticks_per_quarter)).abs() < 0.001
+    );
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn unrelated_repeats_do_not_disable_staff_voltas() {
+    let staff = repeated_fragments("c'1", "f'1");
+    for (defs, other) in [
+        (r"unused = { \repeat volta 2 { d1 } }", ""),
+        (
+            "",
+            r"\new Staff { \repeat volta 2 { g1 } \repeat tremolo 4 { a8 b8 } c1 }",
+        ),
+    ] {
+        let source = format!(
+            r#"\version "2.27.6"
+            {defs}
+            \score {{ << {staff} {other} >> \layout {{}} \midi {{}} }}"#
+        );
+        let (_, _, p) = compile_with_midi(&source);
+        assert_eq!(
+            p.systems
+                .iter()
+                .map(|s| s.measure_start)
+                .collect::<Vec<_>>(),
+            [1, 1, 2, 3],
+            "{source}"
+        );
+    }
+}

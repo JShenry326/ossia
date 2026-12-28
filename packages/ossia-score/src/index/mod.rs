@@ -260,22 +260,10 @@ pub fn build_index(source: &str) -> ScoreIndex {
 fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
     let t = &syntax.tokens;
     let mut assignments = HashMap::<String, Assignment>::new();
-    let mut ordered = Vec::new();
+    let ordered = syntax.assignments();
     let mut duplicate = false;
-    for i in 0..t.len().saturating_sub(2) {
-        if syntax.depth[i] == 0 && t[i].kind == TokenKind::Ident && t[i + 1].raw == "=" {
-            if let Some((open, end)) = syntax.expression(i + 2, t.len()) {
-                let a = Assignment {
-                    name: t[i].raw.clone(),
-                    start: i,
-                    rhs: i + 2,
-                    open,
-                    end,
-                };
-                ordered.push(a.clone());
-                duplicate |= assignments.insert(a.name.clone(), a).is_some();
-            }
-        }
+    for a in &ordered {
+        duplicate |= assignments.insert(a.name.clone(), a.clone()).is_some();
     }
     let decorations = decoration_assignments(&assignments, t);
     let mut voices = Vec::new();
