@@ -29,7 +29,7 @@ pub use version::declared_version;
 pub const MIN_VERSION: [u32; 3] = [2, 14, 0];
 
 /// Newest syntax supported by the rule set.
-pub const TARGET: &str = "2.27.6";
+pub use ossia_types::LILYPOND_VERSION as TARGET;
 
 /// A migration result. A stopped migration contains only the last successful
 /// revision, for diagnosis. It must never be imported as a successful result.

@@ -6,6 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+ossia-types = { path = "../ossia-types" }
 ossia-score = { path = "../ossia-score" }
 fancy-regex = "0.21"
 

@@ -30,3 +30,14 @@ fn convert_part(measures: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+
+#[test]
+fn generated_source_declares_bundled_version() {
+    let score = convert_part(
+        r#"<measure number="1"><attributes><divisions>1</divisions></attributes><note><rest/><duration>4</duration><type>whole</type></note></measure>"#,
+    );
+    assert!(
+        score.starts_with(&format!(r#"\version "{}" "#, ossia_types::LILYPOND_VERSION)),
+        "{score}"
+    );
+}

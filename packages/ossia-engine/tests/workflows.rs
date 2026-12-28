@@ -663,7 +663,8 @@ fn ordinary_lilypond_import_migrates_all_supported_versions() {
             .convert(input, InputFormat::Ly, confirmation, &context)
     };
     for version in [
-        "2.14.0", "2.16.0", "2.22.2", "2.23.99", "2.24.0", "2.24.4", "2.25.1", "2.26.0", "2.27.5",
+        "2.14", "2.24", "2.14.0", "2.16.0", "2.22.2", "2.23.99", "2.24.0", "2.24.4", "2.25.1",
+        "2.26.0", "2.27.5",
     ] {
         let input = format!("\\version \"{version}\"\r\n{{ c'4 }}");
         let report = convert(input.as_bytes(), None).unwrap();

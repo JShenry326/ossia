@@ -109,12 +109,8 @@ impl fmt::Display for Diagnostic {
 pub fn convert_with_diagnostics(xml: &str, options: Options) -> Result<Conversion, Error> {
     let (score, diagnostics) =
         crate::musicxml::read_score(xml).map_err(|error| Error::Read(error.to_string()))?;
-    let source = crate::lily::to_lilypond_with_layout(
-        score,
-        &crate::lily::LilyOptions::default(),
-        options.ignore_page_layout,
-    )
-    .map_err(|error| Error::Write(error.to_string()))?;
+    let source = crate::lily::to_lilypond_with_layout(score, options.ignore_page_layout)
+        .map_err(|error| Error::Write(error.to_string()))?;
     Ok(Conversion {
         source,
         diagnostics,

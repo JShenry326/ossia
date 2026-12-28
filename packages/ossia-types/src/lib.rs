@@ -7,6 +7,9 @@ use uuid::Uuid;
 mod score_copy;
 pub use score_copy::*;
 
+/// LilyPond syntax emitted by converters and required by the bundled engine.
+pub const LILYPOND_VERSION: &str = "2.27.6";
+
 pub const PROTOCOL_VERSION: u32 = 17;
 /// Version of interactive SVG metadata and derived render caches.
 pub const INTERACTION_VERSION: u32 = 18;

@@ -21,7 +21,10 @@ fn reads_only_consistent_top_level_versions() {
         "%{ \\version \"2.14.0\" %}",
         "\\version \"2.23.7\"\n\\version \"foobar\"",
         "\\version \"2.14.0\" \\version \"2.16.0\"",
-        "\\version \"2.14\"",
+        "\\version \"2.14.\"",
+        "\\version \"2\"",
+        "\\version \"2.24\" \\version \"2.24.1\"",
+        "\\version \"2.x\"",
         "\\version \"2.13.99\"",
         &format!("\\version \"{prefix}.{next}\""),
         "\\version \"2.24.0.1\"",
@@ -122,4 +125,13 @@ fn scheme_exporters_do_not_leak_between_scores() {
     assert!(first.source.contains("$(chant x)"));
     let second = migrate("\\version \"2.14.0\"\n#(chant x)").unwrap();
     assert!(second.source.contains("#(chant x)"));
+}
+
+#[test]
+fn missing_patch_means_zero() {
+    let result = migrate(r#"\version "2.24" \version "2.24.0" { c1 }"#).unwrap();
+    assert_eq!(
+        result.source,
+        format!(r#"\version "{TARGET}" \version "{TARGET}" {{ c1 }}"#)
+    );
 }

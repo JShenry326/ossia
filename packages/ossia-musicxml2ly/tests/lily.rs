@@ -325,9 +325,7 @@ fn a_cross_staff_grace_slur_keeps_both_endpoints_at_the_same_onset() {
         vec![0, 1],
     ));
     let mut converter = Converter::new();
-    converter
-        .load_score(&score, &LilyOptions::default())
-        .unwrap();
+    converter.load_score(&score).unwrap();
     let [slur] = converter.cross_voice_slurs.as_slice() else {
         panic!("expected one cross-staff slur");
     };
@@ -535,7 +533,7 @@ fn written(stream: &Stream) -> String {
             &wrapped
         }
     };
-    to_lilypond_with_layout(score.clone(), &LilyOptions::default(), false).unwrap()
+    to_lilypond_with_layout(score.clone(), false).unwrap()
 }
 
 fn assert_in_order(text: &str, fragments: &[&str]) {
@@ -970,7 +968,7 @@ fn ignoring_page_breaks_keeps_the_single_line_staff() {
     part.insert(0.0, measure);
     score.insert(0.0, part);
     for ignore in [false, true] {
-        let text = to_lilypond_with_layout(score.clone(), &LilyOptions::default(), ignore).unwrap();
+        let text = to_lilypond_with_layout(score.clone(), ignore).unwrap();
         assert_eq!(text.matches(r"\new Staff ").count(), 1);
         assert!(text.contains(r"\override StaffSymbol.line-count = #1"));
         assert_eq!(text.contains(r"\pageBreak"), !ignore);
@@ -1232,7 +1230,7 @@ fn an_unclosed_tuplet_reports_a_notation_error_when_finishing_the_score() {
     part.insert(0.0, Note::from_name("C4").unwrap().with_duration(duration));
     let mut score = Stream::with_kind(StreamKind::Score);
     score.insert(0.0, part);
-    let error = to_lilypond_with_layout(score, &LilyOptions::default(), false).unwrap_err();
+    let error = to_lilypond_with_layout(score, false).unwrap_err();
     assert!(
         matches!(error, Error::Notation(message) if message.contains("tuplet opened and never closed"))
     );

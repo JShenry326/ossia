@@ -35,20 +35,6 @@ use crate::stream::{Stream, StreamElement, StreamKind};
 use crate::tempo::MetronomeMark;
 use std::collections::HashMap;
 
-/// How a LilyPond file is written.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct LilyOptions {
-    /// Major and minor LilyPond version declared in the output.
-    pub version: (u32, u32),
-}
-
-impl Default for LilyOptions {
-    fn default() -> Self {
-        Self { version: (2, 24) }
-    }
-}
-
 fn lily_error(message: impl Into<String>) -> Error {
     Error::Notation(message.into())
 }
@@ -1082,7 +1068,7 @@ impl<'a> Converter<'a> {
     }
 
     /// `loadObjectFromScore`.
-    fn load_score(&mut self, score: &'a Stream, options: &LilyOptions) -> Result<()> {
+    fn load_score(&mut self, score: &'a Stream) -> Result<()> {
         let (repairs, isolated) = beams::repairs(score);
         self.beam_repairs = repairs;
         collect_note_owners(score, "", "", &mut self.note_owners);
@@ -1092,7 +1078,7 @@ impl<'a> Converter<'a> {
         self.prepare_boundaries(score);
         let version = self.embedded(format!(
             "\\version {}",
-            quote(&format!("{}.{}", options.version.0, options.version.1))
+            quote(ossia_types::LILYPOND_VERSION)
         ));
         let header = self.tree.add(Kind::Header { body: None });
         let score_block = self.score_block(score)?;
@@ -3144,11 +3130,7 @@ fn stream_lyrics(stream: &Stream) -> Vec<(i64, Vec<Option<&crate::notation::Lyri
 /// # Errors
 ///
 /// Returns an error when a duration or musical structure cannot be written.
-pub fn to_lilypond_with_layout(
-    mut score: Stream,
-    options: &LilyOptions,
-    ignore_page_layout: bool,
-) -> Result<String> {
+pub fn to_lilypond_with_layout(mut score: Stream, ignore_page_layout: bool) -> Result<String> {
     let mut converter = Converter::new();
     converter.ignore_page_layout = ignore_page_layout;
     let aligned = converter.prepare_irregular_measures(&score.parts())?;
@@ -3160,7 +3142,7 @@ pub fn to_lilypond_with_layout(
                 .map_or(0.0, |(_, gap)| *gap)
         });
     }
-    converter.load_score(&score, options)?;
+    converter.load_score(&score)?;
     let written = converter.tree.str_of(converter.top);
     Ok(collapse_blank_lines(&written).trim().to_string())
 }
