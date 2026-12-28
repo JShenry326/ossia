@@ -378,23 +378,21 @@ jobs:
         run: pnpm verify:jianpu
       - name: Verify MusicXML export
         run: pnpm verify:musicxml
-      - name: Verify LilyPond migration and native score imports
+      - name: Verify LilyPond migration and compilation
         run: |
           cargo test -p ossia-convert-ly --test differential official_rules -- --ignored
-          cargo test -p ossia-engine --test native_engine native_convert_ly -- --ignored
-          cargo test -p ossia-library --test native_library native_import -- --ignored --test-threads=1
-      - name: Verify native compilation, repeats and long-score selection
-        run: |
           cargo test -p ossia-engine --lib compile::tests:: -- --ignored --test-threads=1
-          cargo test -p ossia-engine --test native_engine -- --ignored --exact --test-threads=1 \
-            playback::native_playback_expands_folded_volta_on_the_same_printed_notes \
-            musicxml::native_ossia_converter_lyrics_render_and_measures_are_locatable
-          cargo test -p ossia-engine --test native_selection -- --ignored --exact \
-            source_bounds::long_score_preserves_dot_and_accidental_owners_across_pages
-      - name: Verify native playback ornaments
-        run: cargo test -p ossia-engine --test native_playback_ornaments -- --ignored --test-threads=1
-      - name: Verify native drums
-        run: cargo test -p ossia-engine --test native_drums -- --ignored --test-threads=1
+      - name: Install fonts for native PDF checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-dejavu-core
+      - name: Verify native engine, selection, playback and library workflows
+        env:
+          OSSIA_TEST_LY_INPUTS: ${{ github.workspace }}/tests/fixtures/inputs/inline-staff.ly
+        run: |
+          cargo test --no-fail-fast -p ossia-engine -p ossia-library \
+            --test native_engine --test native_selection --test native_playback_ornaments \
+            --test native_drums --test native_library -- --include-ignored --test-threads=2
       - name: Verify MusicXML converter corpus
         id: musicxml-corpus
         env:

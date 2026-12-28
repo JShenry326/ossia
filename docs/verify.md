@@ -326,17 +326,29 @@ score or MIDI evidence and add a focused regression test before fixing them.
 
 ## Native integration tests
 
-CI runs the MusicXML export and playback ornament Rust tests with the locked
-engine. The `@ci-native` browser tests exercise the real backend, Jianpu
-playback, score editing, drawing, history and exports.
+CI runs MusicXML export checks and the full engine, selection, playback
+ornament, drum and library integration targets with the locked LilyPond
+distribution. The Linux runner installs Noto CJK and DejaVu fonts for PDF
+export. Run the five integration targets locally from the repository root
+with the engine installed.
+
+```sh
+export OSSIA_TEST_LILYPOND_ROOT="$(node scripts/engine/engine.mjs path)"
+export OSSIA_TEST_LY_INPUTS="$PWD/tests/fixtures/inputs/inline-staff.ly"
+cargo test --no-fail-fast -p ossia-engine -p ossia-library \
+  --test native_engine --test native_selection --test native_playback_ornaments \
+  --test native_drums --test native_library -- --include-ignored --test-threads=2
+```
+
+The `@ci-native` browser tests exercise the real backend, Jianpu playback,
+score editing, drawing, history and exports.
 
 The native browser tests use the installed engine for the current platform and
 the built backend by default. `OSSIA_TEST_LILYPOND_ROOT` and
 `OSSIA_TEST_EXECUTABLE` select other builds; `OSSIA_TEST_SELECTION_SOURCE` can
 replace the included score for the audition test.
 
-Other ignored Rust tests cover native engine selection and conversion, library
-recovery and outputs, backend CLI/MCP lifecycle, and installed Agent hosts.
+Other ignored Rust tests cover backend CLI/MCP lifecycle and installed Agent hosts.
 Their prerequisites are stated on each test; run selected targets with
 `cargo test -p <crate> --test <target> -- --ignored` after setting the required
 paths. External-score and host tests also require the corresponding input or
