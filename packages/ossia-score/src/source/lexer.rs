@@ -334,7 +334,7 @@ pub(crate) fn tokenize_music(source: &str, mut drums: bool) -> Vec<Token> {
                 TokenKind::Drum
             } else if mode == Mode::Music
                 && !arg_pending
-                && (pitchish(raw, chord > 0) || (drums && matches!(raw, "r" | "R" | "s")))
+                && (pitchish(raw, chord > 0) || matches!(raw, "r" | "R" | "s"))
             {
                 match raw.as_bytes()[0].to_ascii_lowercase() {
                     b'r' => TokenKind::Rest,

@@ -1,4 +1,6 @@
+mod alignment;
 use crate::{Mode, Token, TokenKind};
+pub use alignment::StaffMismatch;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct MeterFraction {
@@ -55,25 +57,34 @@ fn fraction(raw: &str) -> Option<MeterFraction> {
     MeterFraction::new(numerator.parse().ok()?, denominator.parse().ok()?)
 }
 
-fn duration_number(raw: &str) -> Option<MeterFraction> {
-    let (base, dots) = raw.split_once('.').map_or((raw, 0), |(base, dots)| {
-        (base, dots.bytes().filter(|byte| *byte == b'.').count() + 1)
-    });
-    if dots == 0 {
-        return MeterFraction::new(1, base.parse().ok()?);
+// A numeric token can include the first dot. Consume any remaining dots
+// before multipliers, including when the duration is separated from the note.
+fn written_duration(events: &[Token], end: usize) -> Option<(Option<MeterFraction>, usize)> {
+    let next = |i: usize| {
+        events[i + 1..]
+            .iter()
+            .position(|t| !t.trivia())
+            .map(|n| i + 1 + n)
+    };
+    let raw = &events[end].raw;
+    let suffix = raw.trim_start_matches(|c: char| !c.is_ascii_digit());
+    let (mut last, raw) = if !suffix.is_empty() {
+        (end, suffix)
+    } else if let Some(i) = next(end).filter(|&i| events[i].kind == TokenKind::Num) {
+        (i, events[i].raw.as_str())
+    } else {
+        return Some((None, end));
+    };
+    let base = raw.trim_end_matches('.');
+    let mut dots = raw.len() - base.len();
+    while let Some(i) = next(last).filter(|&i| events[i].raw == ".") {
+        dots += 1;
+        last = i;
     }
-    let dots = u32::try_from(dots).ok()?;
-    let denominator = u64::try_from(1u128.checked_shl(dots)?).ok()?;
-    let numerator = u64::try_from((1u128.checked_shl(dots + 1)?) - 1).ok()?;
-    let base = MeterFraction::new(1, base.parse().ok()?)?;
-    base.multiply(MeterFraction::new(numerator, denominator)?)
-}
-
-fn note_duration(raw: &str) -> Option<MeterFraction> {
-    let suffix_start = raw
-        .rfind(|character: char| !character.is_ascii_digit() && character != '.')
-        .map_or(0, |index| index + 1);
-    duration_number(&raw[suffix_start..])
+    let denominator = 1u64.checked_shl(dots.try_into().ok()?)?;
+    let numerator = denominator.checked_add(denominator - 1)?;
+    let length = MeterFraction::new(numerator, denominator.checked_mul(base.parse().ok()?)?)?;
+    Some((Some(length), last))
 }
 
 fn scaled_duration(
@@ -193,7 +204,8 @@ fn scan_rhythm(events: &[Token], scan: Scan) -> Option<RhythmScan> {
                     _ => return None,
                 }
             };
-            let (_, _, last) = scaled_duration(events, end + 1, MeterFraction::new(1, 1)?)?;
+            let (_, written_end) = written_duration(events, end)?;
+            let (_, _, last) = scaled_duration(events, written_end + 1, MeterFraction::new(1, 1)?)?;
             if events[main].raw == "{" && last != end {
                 return None;
             }
@@ -293,14 +305,8 @@ fn scan_rhythm(events: &[Token], scan: Scan) -> Option<RhythmScan> {
             return None;
         }
         if token.command() == Some("skip") {
-            let (number_index, number) = events
-                .iter()
-                .enumerate()
-                .skip(index + 1)
-                .find(|(_, next)| !next.trivia())
-                .filter(|(_, next)| next.kind == TokenKind::Num)?;
-            let (length, byte_end, last_index) =
-                scaled_duration(events, number_index + 1, duration_number(&number.raw)?)?;
+            let (written, end) = written_duration(events, index)?;
+            let (length, byte_end, last_index) = scaled_duration(events, end + 1, written?)?;
             duration = length;
             explicit_after_grace = false;
             atoms.push(RhythmicAtom {
@@ -313,52 +319,42 @@ fn scan_rhythm(events: &[Token], scan: Scan) -> Option<RhythmScan> {
             index = last_index + 1;
             continue;
         }
-        if token.kind == TokenKind::ChordO {
-            let close = events[index + 1..]
+        let end = match token.kind {
+            TokenKind::ChordO => events[index + 1..]
                 .iter()
                 .position(|next| next.kind == TokenKind::ChordC)
-                .map(|offset| index + 1 + offset)?;
-            let written = note_duration(&events[close].raw);
-            if explicit_after_grace && written.is_none() {
-                return None;
+                .map(|offset| index + 1 + offset)?,
+            TokenKind::Note | TokenKind::Drum | TokenKind::Rest | TokenKind::Skip => index,
+            // A repeated chord has its own duration but no written pitches.
+            TokenKind::Ident
+                if token
+                    .raw
+                    .trim_end_matches(|c: char| c.is_ascii_digit() || c == '.')
+                    == "q" =>
+            {
+                index
             }
-            let (length, byte_end, last_index) =
-                scaled_duration(events, close + 1, written.unwrap_or(duration))?;
-            duration = length;
-            explicit_after_grace = false;
-            atoms.push(RhythmicAtom {
-                byte_start: token.byte_start,
-                byte_end,
-                duration: duration.multiply(scale)?,
-                compact: false,
-                explicit: written.is_some(),
-            });
-            index = last_index + 1;
-            continue;
-        }
-        if matches!(
-            token.kind,
-            TokenKind::Note | TokenKind::Drum | TokenKind::Rest | TokenKind::Skip
-        ) {
-            let written = note_duration(&token.raw);
-            if explicit_after_grace && written.is_none() {
-                return None;
+            _ => {
+                index += 1;
+                continue;
             }
-            let (length, byte_end, last_index) =
-                scaled_duration(events, index + 1, written.unwrap_or(duration))?;
-            duration = length;
-            explicit_after_grace = false;
-            atoms.push(RhythmicAtom {
-                byte_start: token.byte_start,
-                byte_end,
-                duration: duration.multiply(scale)?,
-                compact: token.kind == TokenKind::Skip || token.raw.starts_with('R'),
-                explicit: written.is_some(),
-            });
-            index = last_index + 1;
-            continue;
+        };
+        let (written, end) = written_duration(events, end)?;
+        if explicit_after_grace && written.is_none() {
+            return None;
         }
-        index += 1;
+        let (length, byte_end, last_index) =
+            scaled_duration(events, end + 1, written.unwrap_or(duration))?;
+        duration = length;
+        explicit_after_grace = false;
+        atoms.push(RhythmicAtom {
+            byte_start: token.byte_start,
+            byte_end,
+            duration: duration.multiply(scale)?,
+            compact: token.kind == TokenKind::Skip || token.raw.starts_with('R'),
+            explicit: written.is_some(),
+        });
+        index = last_index + 1;
     }
     if !after_grace_opens.is_empty() || scales.iter().any(|(_, rhythmic_scope)| *rhythmic_scope) {
         return None;

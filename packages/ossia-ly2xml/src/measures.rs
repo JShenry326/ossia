@@ -495,6 +495,7 @@ pub(super) fn apply_repeats(
     measures: &mut Vec<Measure>,
     events: &[Event],
     source: &str,
+    scale: i64,
 ) -> Result<()> {
     // Parallel staves may spell the same inner repeat at different source
     // locations. Match the full set of origins at both ends of each span.
@@ -578,7 +579,19 @@ pub(super) fn apply_repeats(
     let mut boundaries = boundaries.into_iter().peekable();
     while let Some(((time, kind), ((count, passes, _), event))) = boundaries.next() {
         let index = measures.partition_point(|m| m.from < time);
-        let fail = || event.fail(source, "nested, overlapping, or unaligned repeats");
+        let simple_repeat = nested.is_empty()
+            && matches!(
+                event.kind.as_str(),
+                "volta-repeat-start-event" | "volta-repeat-end-event"
+            );
+        let fail = || {
+            if simple_repeat {
+                if let Some(error) = repeat_timing_error(source, event, scale) {
+                    return error;
+                }
+            }
+            event.fail(source, "nested, overlapping, or unaligned repeats")
+        };
         // A simple inner repeat must have a distinct barline at each
         // endpoint and close the very same source expression.
         match event.kind.as_str() {
@@ -699,4 +712,27 @@ pub(super) fn apply_repeats(
         ));
     }
     Ok(())
+}
+
+// Adjacent repeats may close and reopen at different times on each staff.
+// Require both the source expression and its exact boundary tick to match.
+fn repeat_timing_error(source: &str, event: &Event, scale: i64) -> Option<ossia_types::AppError> {
+    let [line, column] = event.position.as_slice() else {
+        return None;
+    };
+    let byte = ossia_score::SourceMap::new(source).display_byte(*line, column.checked_add(1)?)?;
+    let issues = ossia_score::build_index(source).staff_mismatches();
+    let issue = issues.iter().find(|issue| {
+        issue.matches_repeat(
+            event.kind == "volta-repeat-start-event",
+            byte,
+            event.time,
+            scale,
+        )
+    })?;
+    Some(ossia_types::AppError {
+        code: ossia_types::ErrorCode::UnsupportedSource,
+        message: format!("MusicXML repeat boundaries do not align in {issue}"),
+        detail: Some(serde_json::json!({ "position": issue.span.start, "alignment": issue })),
+    })
 }

@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 mod locator;
 mod rhythm;
+pub use rhythm::StaffMismatch;
 mod segmented;
 mod staccato;
 mod syntax;
@@ -113,6 +114,8 @@ pub struct ScoreIndex {
     pub reason: Option<String>,
     #[serde(skip)]
     source: String,
+    #[serde(skip)]
+    staff_declarations: Vec<usize>,
     #[serde(skip)]
     rendered_measures: Vec<RenderedMeasure>,
     #[serde(skip)]
@@ -316,6 +319,7 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
             ));
         }
     }
+    let mut staff_declarations = Vec::new();
     let mut staves: Vec<StaffVoices> = Vec::new();
     // LilyPond resolves named contexts within their enclosing group. Two
     // instruments can both call their staves "1" and "2".
@@ -475,6 +479,7 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
                             Some(*found)
                         } else {
                             let n = staves.len();
+                            staff_declarations.push(i);
                             staves.push(StaffVoices {
                                 staff_index: n,
                                 kind: if what == "DrumStaff" {
@@ -696,6 +701,7 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
         capability,
         reason,
         source: source.into(),
+        staff_declarations,
         rendered_measures,
         display,
     }

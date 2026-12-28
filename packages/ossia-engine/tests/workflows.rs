@@ -709,3 +709,71 @@ fn ordinary_lilypond_import_migrates_all_supported_versions() {
         ErrorCode::ImportRefused
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn staff_timing_import_preserves_music_and_requires_review() {
+    let f = fixture();
+    let music = r#"\score { << \new Staff = "Lead" { \repeat volta 2 { c1 | r2. | r2. | } c1 } \new Staff = "Bass" { \repeat volta 2 { c1 | c1 | c1 | } c1 } >> }"#;
+    let input = format!("\\version \"{LILYPOND_VERSION}\"\n{music}");
+    let report = f
+        .engine
+        .convert(
+            input.as_bytes(),
+            InputFormat::Ly,
+            None,
+            &RunContext::default(),
+        )
+        .unwrap();
+    assert_eq!(report.status, ImportStatus::NeedsConfirmation);
+    assert!(report.losses[0].contains("measures 2–3"));
+    assert!(report.losses[0].contains("repeat ends at measure 3"));
+    let migration = f
+        .engine
+        .migrate_lilypond(input.as_bytes(), &RunContext::default())
+        .unwrap();
+    assert_eq!(migration.status, report.status);
+    assert_eq!(migration.losses, report.losses);
+    assert!(report.diagnostics[0].position.is_some());
+    let confirmed = f
+        .engine
+        .convert(
+            input.as_bytes(),
+            InputFormat::Ly,
+            report.confirmation.as_ref(),
+            &RunContext::default(),
+        )
+        .unwrap();
+    assert!(confirmed.confirmed);
+    assert_eq!(confirmed.source.unwrap(), input);
+}
+
+#[cfg(unix)]
+#[test]
+fn staff_timing_warnings_follow_numeric_measure_order() {
+    let f = fixture();
+    let music = format!(
+        r#"\version "{LILYPOND_VERSION}"
+    \score {{ <<
+       \new Staff {{ \repeat volta 2 {{ c1 | d2. | }} {} e2. | }}
+       \new Staff {{ \repeat volta 2 {{ c1 | d1 | }} {} e1 | }}
+    >> }}"#,
+        "c1 | ".repeat(7),
+        "d1 | ".repeat(7)
+    );
+    let report = f
+        .engine
+        .convert(
+            music.as_bytes(),
+            InputFormat::Ly,
+            None,
+            &RunContext::default(),
+        )
+        .unwrap();
+    assert!(
+        report.losses[0].contains("measure 2:"),
+        "{:?}",
+        report.losses
+    );
+    assert!(report.losses[1].contains("measure 10:"));
+}

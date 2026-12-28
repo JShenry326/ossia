@@ -381,6 +381,19 @@ impl Engine {
         }
         losses.sort();
         losses.dedup();
+        // Append timing warnings in score order, so measure 10 follows measure 2.
+        if blocking.is_empty() {
+            for issue in index.staff_mismatches() {
+                let message = format!("Staff timing mismatch in {issue}");
+                losses.push(message.clone());
+                diagnostics.push(Diagnostic {
+                    severity: Severity::Warning,
+                    message,
+                    raw_position: None,
+                    position: Some(issue.span.start),
+                });
+            }
+        }
         blocking.sort();
         blocking.dedup();
         let status = if !blocking.is_empty() {

@@ -39,6 +39,7 @@ import type { DrawingController } from '../hooks/useDrawing.ts';
 import type { Api } from '../utils/api.ts';
 import { readExportSettings, rememberExportSettings } from '../utils/exportSettingsMemory.ts';
 import type { ExportFormat, ExportSettings } from '../utils/exportSettingsMemory.ts';
+import { ExportFailure } from './ExportFailure.tsx';
 import { MusicXmlWarnings } from './MusicXmlWarnings.tsx';
 
 const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
@@ -140,7 +141,7 @@ export function ExportDialog({
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<JobProgress | null>(null);
   const [diagnostics, setDiagnostics] = useState<MusicXmlDiagnostic[]>([]);
-  const [exportError, setExportError] = useState('');
+  const [exportError, setExportError] = useState<unknown>(null);
   const versionId = exportVersionId;
   const versionDocumentId = documentId;
   const previewRender = versionId ? versionRender : currentRender;
@@ -197,7 +198,7 @@ export function ExportDialog({
     setPdfPassword('');
     setPasswordVisible(false);
     setMeasureResult(undefined);
-    setExportError('');
+    setExportError(null);
     setDiagnostics([]);
     setExporting(false);
     if (!element.open) element.showModal();
@@ -291,7 +292,7 @@ export function ExportDialog({
 
   function chooseFormat(next: ExportFormat) {
     updateSettings({ format: next });
-    setExportError('');
+    setExportError(null);
     setDiagnostics([]);
   }
 
@@ -307,7 +308,7 @@ export function ExportDialog({
     if (!exportVersionId || !canExport) return;
     setExporting(true);
     setExportProgress({ phase: 'preparing', completed: null, total: null });
-    setExportError('');
+    setExportError(null);
     setDiagnostics([]);
     try {
       const base = fileName
@@ -388,7 +389,7 @@ export function ExportDialog({
         );
       }
     } catch (error) {
-      setExportError(describe(error));
+      setExportError(error ?? t('exportFailed'));
     } finally {
       setExporting(false);
       setExportProgress(null);
@@ -660,13 +661,9 @@ export function ExportDialog({
               {drawingControls}
             </>
           )}
-          {exportError && (
-            <p className="error" role="alert">
-              {t('exportFailed', { error: exportError })}
-            </p>
-          )}
+          {exportError !== null && <ExportFailure error={exportError} />}
           <div className="export-musicxml-warning" role="status">
-            {format === 'musicxml' && (
+            {format === 'musicxml' && exportError === null && (
               <>
                 <TriangleAlert aria-hidden="true" size={18} />
                 <MusicXmlWarnings diagnostics={diagnostics} />

@@ -536,3 +536,136 @@ test('WAV follows the score by default and keeps a dry override local to the dia
   await open.click();
   await expect(room.locator('option:checked')).toHaveText('跟随乐谱（音乐厅）');
 });
+
+for (const language of ['zh-CN', 'en-US'] as const) {
+  test(
+    'MusicXML explains staff timing at a repeat boundary in ' + language,
+    async ({ context, page }) => {
+      const zh = language === 'zh-CN';
+      const action = zh ? '导出' : 'Export';
+      await mockScoreRuntime(context, { language });
+      let opening = false;
+      const alignment = zh
+        ? { start: 49, end: 60, unit: 4, repeatEnd: 55, difference: '7' }
+        : { start: 8, end: 8, unit: 8, repeatEnd: 8, difference: '1' };
+      await context.route('**/api/v1/outputs', (route) =>
+        route.fulfill({
+          json: {
+            ...doneJob('output-test', null),
+            state: 'error',
+            error: {
+              code: 'unsupported-source',
+              message: 'MusicXML repeat boundaries do not align',
+              detail: {
+                alignment: {
+                  staves: [
+                    { staff: '1 (Voice)', value: zh ? '3' : '1' },
+                    { staff: '2 (PytStaffx)', value: zh ? '4' : '2' },
+                    { staff: '3 (PytStaffy)', value: zh ? '4' : '3/2' },
+                  ],
+                  ...alignment,
+                  ...(opening && {
+                    start: 2,
+                    end: 3,
+                    repeatEnd: null,
+                    repeatStart: 4,
+                    unit: 4,
+                    difference: '2',
+                    totals: true,
+                    staves: [
+                      { staff: '1', value: '7' },
+                      { staff: '2', value: '5' },
+                    ],
+                  }),
+                },
+              },
+            },
+          },
+        }),
+      );
+      await page.goto('/scores?documentId=' + firstId);
+      await page.getByRole('button', { name: action }).click();
+      const dialog = page.locator('.export-dialog');
+      await dialog.getByRole('button', { name: /MusicXML/ }).click();
+      await dialog.getByRole('button', { name: action, exact: true }).click();
+      const alert = dialog.getByRole('alert').filter({ hasText: zh ? '第 55 小节' : 'measure 8' });
+      await expect(alert).toContainText(zh ? '相差 7 个四分音符' : '1 eighth note.');
+      await expect(alert).toContainText(zh ? '49–60' : 'in measure 8');
+      await expect(dialog.locator('.export-musicxml-warning:not(:empty)')).toHaveCount(0);
+      await expect(alert.getByText(/PytStaffx/)).toBeHidden();
+      const summary = alert.getByText(zh ? '查看谱表时值' : 'Compare staff durations');
+      await summary.click();
+      await expect(alert).toContainText(zh ? '每小节时值' : 'Duration per bar');
+      await expect(alert.getByText(/PytStaffx/)).toBeVisible();
+      await expect(
+        alert.getByText(zh ? '3 个四分音符' : '1 eighth note', { exact: true }),
+      ).toBeVisible();
+      await expect(alert.getByRole('row')).toHaveCount(3);
+      await expect(alert.getByRole('row').nth(1)).toContainText(
+        zh ? '4 个四分音符' : '2 eighth notes',
+      );
+      await expect(alert.getByRole('row').last()).toContainText(
+        zh ? '4 个四分音符' : '3/2 eighth notes',
+      );
+      await summary.press('Enter');
+      await expect(alert.getByText(/PytStaffx/)).toBeHidden();
+      opening = true;
+      await dialog.getByRole('button', { name: action, exact: true }).click();
+      const startAlert = dialog.getByRole('alert');
+      await expect(startAlert).toContainText(zh ? '第 4 小节开始时' : 'At the start of measure 4');
+      await expect(startAlert).toContainText(zh ? '相差 2 个四分音符' : '2 quarter notes');
+      await startAlert.locator('summary').click();
+      await expect(startAlert).toContainText(
+        zh ? '第 2–3 小节合计时值' : 'Total duration in measures 2–3',
+      );
+      await dialog.getByRole('button', { name: /PDF/ }).click();
+      await expect(startAlert).toHaveCount(0);
+    },
+  );
+}
+
+test('staff timing preserves fractions and falls back for malformed diagnostics', async ({
+  context,
+  page,
+}) => {
+  await mockScoreRuntime(context, { language: 'en-US' });
+  const alignment = {
+    start: 2,
+    end: 2,
+    unit: 16,
+    repeatEnd: 2,
+    difference: '1',
+    staves: [
+      { staff: '1', value: '17' },
+      { staff: '2', value: '16' },
+    ],
+  };
+  await context.route('**/api/v1/outputs', (route) =>
+    route.fulfill({
+      json: {
+        ...doneJob('bad-timing', null),
+        state: 'error',
+        error: {
+          code: 'unsupported-source',
+          message: 'Original diagnostic',
+          detail: { alignment },
+        },
+      },
+    }),
+  );
+  await page.goto('/scores?documentId=' + firstId);
+  await page.getByRole('button', { name: 'Export' }).click();
+  const dialog = page.locator('.export-dialog');
+  await dialog.getByRole('button', { name: /MusicXML/ }).click();
+  const submit = dialog.getByRole('button', { name: 'Export', exact: true });
+  await submit.click();
+  const alert = dialog.getByRole('alert');
+  await expect(alert).toContainText('1 sixteenth note.');
+  alignment.difference = '1/2';
+  await submit.click();
+  await expect(alert).toContainText('1/2 of a sixteenth note');
+  alignment.difference = '1/0';
+  await submit.click();
+  await expect(alert).toContainText('Original diagnostic');
+  await expect(alert.locator('summary')).toHaveCount(0);
+});

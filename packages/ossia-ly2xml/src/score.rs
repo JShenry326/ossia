@@ -84,7 +84,7 @@ impl Score {
         if measures.is_empty() {
             return Err(unsupported(source, &[], "an empty score"));
         }
-        apply_repeats(&mut measures, &events, source)?;
+        apply_repeats(&mut measures, &events, source, scale)?;
 
         let mut streams = BTreeMap::<Id, Vec<&Event>>::new();
         for event in &events {
