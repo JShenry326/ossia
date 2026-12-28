@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { test } from 'vite-plus/test';
+import { test, vi } from 'vite-plus/test';
 
 import { routeMini } from '../../../scripts/ci/mini.mjs';
 
@@ -56,6 +56,7 @@ async function simulate({
   jobs = [job],
   machine = () => runner,
   broken,
+  queryError,
   cancelDelay = 0,
 } = {}) {
   let clock = 0;
@@ -65,6 +66,8 @@ async function simulate({
   const dispatches = [];
   async function api(path, body) {
     calls.push(path);
+    const status = queryError?.(path, clock);
+    if (status) throw Object.assign(new Error(), { status });
     if (broken === path) throw new Error('unavailable');
     switch (path) {
       case '/runners':
@@ -369,4 +372,131 @@ test('the retry must independently verify the private revision', async () => {
   });
   assert.equal(result.reason, 'identity');
   assert.equal(result.dispatches.length, 2);
+});
+
+async function simulateFetch(fault) {
+  let clock = 0;
+  const calls = [];
+  const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('fetch', async (url, { method }) => {
+    const path = url.split('/actions')[1];
+    calls.push(method + ' ' + path);
+    const failure = fault(path, clock);
+    if (failure instanceof Error) throw failure;
+    if (failure) return new Response('private response', { status: failure });
+    return Response.json(
+      {
+        '/runners': { runners: [runner] },
+        '/workflows/check.yml/dispatches': { workflow_run_id: 4 },
+        '/runs/4': child,
+        '/runs/4/jobs': { jobs: [job] },
+        '/runs/4/cancel': {},
+      }[path],
+    );
+  });
+  try {
+    const result = await routeMini(
+      env,
+      undefined,
+      () => clock,
+      async (ms) => {
+        clock += ms;
+      },
+    );
+    return { ...result, clock, calls, logs: warnings.mock.calls.flat().join('\n') };
+  } finally {
+    vi.unstubAllGlobals();
+    warnings.mockRestore();
+  }
+}
+
+test('a newly dispatched run can become visible after a transient 404', async () => {
+  const result = await simulateFetch((path, clock) => path === '/runs/4' && !clock && 404);
+  assert.equal(result.route, 'passed');
+  assert.deepEqual(result.calls, [
+    'GET /runners',
+    'POST /workflows/check.yml/dispatches',
+    'GET /runs/4',
+    'GET /runs/4',
+    'GET /runs/4/jobs',
+  ]);
+  assert.match(result.logs, /GET \/runs\/4.*404.*2000/);
+  assert.doesNotMatch(result.logs, /private response/);
+});
+
+test('runner and job queries recover from network, timeout and server errors', async () => {
+  const faults = [
+    new TypeError('private token'),
+    new DOMException('private token', 'TimeoutError'),
+    503,
+  ];
+  const result = await simulateFetch((path) => {
+    if (path === '/runners' && faults.length === 3) return faults.shift();
+    if (path === '/runs/4/jobs') return faults.shift();
+  });
+  assert.equal(result.route, 'passed');
+  assert.equal(result.clock, 8000);
+  assert.match(result.logs, /GET \/runners.*TypeError/);
+  assert.match(result.logs, /GET \/runs\/4\/jobs.*TimeoutError/);
+  assert.match(result.logs, /HTTP 503/);
+  assert.doesNotMatch(result.logs, /private/);
+});
+
+test('persistent query errors exhaust backoff and cancel only once', async () => {
+  const result = await simulateFetch((path) => path.startsWith('/runs/') && 502);
+  assert.equal(result.reason, 'api-unavailable');
+  assert.equal(result.clock, 30000);
+  assert.equal(result.calls.filter((call) => call === 'GET /runs/4').length, 5);
+  assert.deepEqual(
+    result.calls.filter((call) => call.startsWith('POST')),
+    ['POST /workflows/check.yml/dispatches', 'POST /runs/4/cancel'],
+  );
+  assert.match(result.logs, /HTTP 502.*attempt 5.*no retry/);
+  assert.match(result.logs, /POST \/runs\/4\/cancel.*HTTP 502.*no retry/);
+});
+
+test('permission errors, missing runner endpoints and uncertain dispatches fail immediately', async () => {
+  for (const [target, status] of [
+    ['/runs/4', 401],
+    ['/runs/4/jobs', 403],
+    ['/runners', 404],
+    ['/workflows/check.yml/dispatches', 503],
+  ]) {
+    const result = await simulateFetch((path) => path === target && status);
+    assert.equal(result.reason, 'api-unavailable');
+    assert.equal(result.clock, 0);
+    assert.equal(result.calls.filter((call) => call.endsWith(target)).length, 1);
+    assert.ok(result.logs.includes('HTTP ' + status));
+  }
+});
+
+test('a late 404 is not treated as a newly dispatched run', async () => {
+  const result = await simulate({
+    run: queuedRun,
+    jobs: [],
+    queryError: (path, clock) => path === '/runs/4' && clock >= 30000 && 404,
+  });
+  assert.equal(result.reason, 'api-unavailable');
+  assert.equal(result.clock, 30000);
+  assert.equal(result.dispatches.length, 1);
+});
+
+test('backoff stops before the queue, cancellation or overall deadline', async () => {
+  for (const [start, limit] of [
+    [130000, 135000],
+    [160000, 165000],
+    [1485000, 1500000],
+  ]) {
+    const active = limit === 1500000;
+    const result = await simulate({
+      run: active ? { ...child, status: 'in_progress', conclusion: null } : queuedRun,
+      jobs: active ? [job] : [],
+      cancelDelay: Infinity,
+      queryError: (path, clock) => path === '/runs/4/jobs' && clock >= start && 503,
+    });
+    assert.equal(result.reason, 'api-unavailable');
+    assert.ok(result.clock > start && result.clock < limit);
+    assert.equal(result.dispatches.length, 1);
+    assert.equal(result.calls.filter((path) => path.endsWith('/cancel')).length, 1);
+  }
 });

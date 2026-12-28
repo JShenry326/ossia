@@ -10,7 +10,9 @@ const startWindowSeconds = 165;
 const hosted = (reason) => ({ route: 'hosted', reason });
 const failed = (reason) => ({ route: 'failed', reason });
 
-async function request(path, body) {
+const retryDelays = [2000, 4000, 8000, 16000];
+
+async function request(path, body, timeout) {
   const response = await fetch(repo + path, {
     method: body ? 'POST' : 'GET',
     headers: {
@@ -20,14 +22,15 @@ async function request(path, body) {
     },
     body: body && JSON.stringify(body),
     redirect: 'error',
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(timeout),
   });
-  if (!response.ok) throw new Error('GitHub API unavailable');
+  if (!response.ok)
+    throw Object.assign(new Error('GitHub API unavailable'), { status: response.status });
   if (!path.endsWith('/cancel')) return response.json();
 }
 
 /** Only infrastructure failures can select the hosted runner after dispatch. */
-export async function routeMini(env, api = request, now = Date.now, sleep = delay) {
+export async function routeMini(env, send = request, now = Date.now, sleep = delay) {
   const {
     GITHUB_RUN_ID: runId,
     GITHUB_RUN_ATTEMPT: runAttempt,
@@ -57,6 +60,33 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
   )
     return hosted('disabled');
 
+  const deadline = now() + (release ? 45 : 25) * 60_000;
+  // A lost POST response may still mean the dispatch or cancellation succeeded.
+  async function api(path, body, until = deadline, visibleBy = 0) {
+    for (let index = 0; ; index++) {
+      try {
+        const timeout = index === 0 ? 10000 : Math.min(10000, until - now());
+        return await send(path, body, timeout);
+      } catch (error) {
+        const status = error.status;
+        const network = error instanceof TypeError || error.name === 'TimeoutError';
+        const transient =
+          network || status === 408 || status >= 500 || (status === 404 && now() < visibleBy);
+        const wait = retryDelays[index];
+        const retry = !body && transient && wait !== undefined && now() + wait < until;
+        // Never print response bodies, headers or exception messages.
+        const reason = status ? 'HTTP ' + status : network ? error.name : 'unexpected error';
+        console.warn(
+          `GitHub API ${body ? 'POST' : 'GET'} ${path} failed (${reason}), attempt ${index + 1}: ` +
+            (retry ? `retrying in ${wait} ms` : 'no retry'),
+        );
+        if (!retry) throw error;
+        await sleep(wait);
+        if (now() >= until) throw error;
+      }
+    }
+  }
+
   const findRunner = async () =>
     (await api('/runners')).runners.find(
       (runner) =>
@@ -65,7 +95,6 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
           runner.labels.some(({ name }) => name.toLowerCase() === label),
         ),
     );
-  const deadline = now() + (release ? 45 : 25) * 60_000;
   try {
     const runner = await findRunner();
     if (runner?.status !== 'online' || runner.busy !== false) return hosted('unavailable');
@@ -101,6 +130,8 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
     });
     if (!Number.isSafeInteger(id) || id <= 0) return hosted('no-dispatch-receipt');
     if (mode === 'shadow') return hosted('shadow');
+    // GitHub can acknowledge a dispatch before its run and jobs are visible.
+    const visibleBy = now() + 30000;
     const run = '/runs/' + id;
     const abort = () => {
       void api(run + '/cancel', {}).finally(() => process.exit(130));
@@ -113,7 +144,11 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
       let offline;
       let started = false;
       while (true) {
-        const child = await api(run);
+        const until = Math.min(
+          deadline,
+          cancelling !== undefined ? cancelling + 30000 : started ? deadline : start + queueTimeout,
+        );
+        const child = await api(run, undefined, until, visibleBy);
         if (
           child.id !== id ||
           child.run_attempt !== 1 ||
@@ -134,7 +169,7 @@ export async function routeMini(env, api = request, now = Date.now, sleep = dela
           }
           return failed('identity');
         }
-        const { jobs } = await api(run + '/jobs');
+        const { jobs } = await api(run + '/jobs', undefined, until, visibleBy);
         const job = jobs.find(({ name }) => name === 'mac');
         const step = (name) => job?.steps?.find((s) => s.name === name)?.conclusion;
         if (job?.runner_id && job.runner_id !== runner.id) return failed('runner');
