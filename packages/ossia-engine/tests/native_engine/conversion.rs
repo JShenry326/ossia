@@ -181,9 +181,21 @@ fn native_conversion_compilation_cache_and_original_mapping() {
             .compile(&snapshot, &options, &assets, &context)
             .unwrap();
         assert!(!manifest.pages.is_empty(), "{file}: {manifest:?}");
-        assert!(manifest.pdf.is_some(), "{file}: {manifest:?}");
         assert!(manifest.midi.is_some(), "{file}: {manifest:?}");
-        assert!(manifest.format_errors.is_empty(), "{file}: {manifest:?}");
+        // macOS can substitute LastResort for the emoji in the BOM fixture.
+        // The PDF must then be rejected without losing the SVG or MIDI.
+        if cfg!(target_os = "macos") && file == "unicode-crlf-bom.ly" && manifest.pdf.is_none() {
+            let [failure] = manifest.format_errors.as_slice() else {
+                panic!("{file}: {manifest:?}");
+            };
+            assert_eq!(failure.format, RenderFormat::Pdf);
+            assert_eq!(failure.error.code, ErrorCode::CompileFailed);
+            assert_eq!(failure.error.detail.as_ref().unwrap()["reason"], "pdf-font");
+            assert!(failure.error.message.contains("missing glyphs"));
+        } else {
+            assert!(manifest.pdf.is_some(), "{file}: {manifest:?}");
+            assert!(manifest.format_errors.is_empty(), "{file}: {manifest:?}");
+        }
         if file == "polyphonic-pages.ly" {
             assert_eq!(manifest.pages.len(), 2);
         }
