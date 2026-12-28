@@ -161,7 +161,7 @@ impl Score {
             ));
         }
 
-        attach_lyrics(lyrics, &mut voices, source)?;
+        attach_lyrics(lyrics, &contexts, &mut voices, source)?;
         let mut timed_marks = BTreeMap::<Id, Vec<_>>::new();
         for (parent, line) in timed_lines {
             let group = if groups.contains_key(&parent) {

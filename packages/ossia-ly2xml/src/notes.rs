@@ -1,5 +1,5 @@
 use super::events::{
-    ticks, Duration, Event, Fraction, Id, RawNote, RawSound, RawTuplet, Sound, Tick,
+    ticks, Context, Duration, Event, Fraction, Id, RawNote, RawSound, RawTuplet, Sound, Tick,
 };
 use super::tablature::{positions, TabPosition};
 use super::{invalid_events, Result};
@@ -514,19 +514,20 @@ struct Syllable<'a> {
 
 pub(super) fn attach_lyrics(
     streams: BTreeMap<Id, Vec<&Event>>,
+    contexts: &BTreeMap<Id, Context>,
     voices: &mut BTreeMap<Id, Voice>,
     source: &str,
 ) -> Result<()> {
     let mut verse_count = HashMap::<Id, usize>::new();
-    for events in streams.values() {
+    for (line, events) in streams {
         let mut syllables = BTreeMap::<Tick, Syllable<'_>>::new();
         let mut target = None;
-        for event in events {
+        for &event in &events {
             if event.grace != 0 {
                 return Err(event.fail(source, "lyrics attached to grace notes"));
             }
             let (voice, _): (Id, String) = event.fields()?;
-            if voice == 0 || target.is_some_and(|id| id != voice) {
+            if target.is_some_and(|id| id != voice) {
                 return Err(event.fail(source, "lyrics without one identifiable melody voice"));
             }
             target = Some(voice);
@@ -538,7 +539,34 @@ pub(super) fn attach_lyrics(
                 _ => return Err(event.fail(source, "multiple syllables at one note in one verse")),
             }
         }
-        let Some(id) = target else { continue };
+        let Some(mut id) = target else { continue };
+        if id == 0 {
+            // A timed Lyrics context has no linked voice. Require one consistent
+            // melody for the entire line, even where several parts share a beat.
+            let parent = contexts[&line].parent;
+            let mut candidates = voices.iter().filter_map(|(&key, voice)| {
+                let mut ctx = &contexts[&key];
+                if ctx.kind == "DrumVoice" {
+                    return None;
+                }
+                while ctx.parent != parent {
+                    ctx = contexts.get(&ctx.parent)?;
+                }
+                syllables
+                    .keys()
+                    .all(|time| {
+                        voice
+                            .notes
+                            .get(time)
+                            .is_some_and(|note| note.heads.iter().any(|h| !h.tie_stop))
+                    })
+                    .then_some(key)
+            });
+            id = match (candidates.next(), candidates.next()) {
+                (Some(key), None) => key,
+                _ => return Err(events[0].fail(source, "lyrics without one identifiable melody voice; associate the line with a named voice")),
+            };
+        }
         let voice = voices.get_mut(&id).ok_or_else(|| {
             events[0].fail(source, "lyrics associated with a nonexportable voice")
         })?;
