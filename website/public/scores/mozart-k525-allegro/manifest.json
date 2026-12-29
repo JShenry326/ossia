@@ -95,8 +95,8 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "f042fb84f928ede4fba568faeb3bc36e7953ecd77c672a5f313d4c4001425b4f",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "8f8317f6a926b4e62c1cdde46374cb43f495c83b8b78df7de1032fc072301819",
+    "bytes": 3927
   }
 }

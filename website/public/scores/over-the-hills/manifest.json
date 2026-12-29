@@ -25,9 +25,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "716dcae76885a63bbbef86d31e5c07a69d5fe6efe5531068070adfb2a6da5bea",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "a3467613b547f545c2029d85ec48dc0af64cabb77fbb4c9b012e9e2ec1304fea",
+    "bytes": 1005
   },
   "slug": "over-the-hills",
   "title": {

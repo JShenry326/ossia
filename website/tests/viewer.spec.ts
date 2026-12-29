@@ -176,6 +176,7 @@ test('try export settings without submitting or saving a password', async ({ pag
   const choose = (name: string) =>
     dialog.locator('.export-format').filter({ hasText: name }).click();
   const file = dialog.getByLabel('文件名');
+  await choose('PDF');
   await file.click();
   await expect(file).toHaveCSS('outline-style', 'none');
   await expect(file).toHaveCSS('box-shadow', /0px 0px 0px 2px/);
@@ -198,11 +199,11 @@ test('try export settings without submitting or saving a password', async ({ pag
   await expect(dialog.getByLabel('结束页')).toHaveValue(
     String(currentScore.render.manifest.pages.length),
   );
-  await dialog.getByLabel('包含绘画').click();
+  await dialog.getByLabel('包含绘图').click();
   await choose('PNG');
   await expect(outline).toBeHidden();
   await expect(file).toHaveValue('练习曲');
-  await expect(dialog.getByLabel('包含绘画')).not.toBeChecked();
+  await expect(dialog.getByLabel('包含绘图')).not.toBeChecked();
   await dialog.getByLabel('像素宽度').fill('1024');
   const quality = dialog.getByRole('slider');
   await quality.press('ArrowLeft');
@@ -351,7 +352,7 @@ test('retry a grouped annotation after local storage recovers', async ({ page })
   await expect(page.getByRole('button', { name: '2. 双手对齐' })).toHaveCount(2);
 });
 
-test('preview desktop tools without enabling writes or downloads', async ({ page }) => {
+test('preview desktop-only formats without enabling writes or downloads', async ({ page }) => {
   await page.goto(score);
   await page.locator('.score-title-trigger').click();
   await expect(page.getByRole('menuitemradio', { name: title.zh })).toHaveAttribute(
@@ -379,7 +380,7 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
   await expect(dialog).toContainText('在桌面版 Ossia 中可使用完整的导出功能。');
   await expect(dialog.locator('.export-preview-page img').first()).toBeVisible();
   await expect(dialog.getByRole('link')).toHaveAttribute('href', '../../download/');
-  await expect(dialog.locator('.export-format')).toHaveCount(6);
+  await expect(dialog.locator('.export-format')).toHaveCount(7);
   for (const format of ['png', 'midi', 'musicxml', 'wav', 'svg', 'pdf']) {
     await dialog
       .locator('.export-format')
@@ -519,7 +520,7 @@ test.describe('mobile catalog', () => {
     await expect(page.getByRole('button', { name: 'Export' })).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.overlay.interactive').first()).toBeInViewport({ ratio: 0.99 });
     await page.getByRole('button', { name: 'Export' }).tap();
-    await expect(page.getByRole('dialog').getByRole('button', { name: 'Export' })).toBeDisabled();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Export' })).toBeEnabled();
     await page.getByRole('button', { name: 'Close' }).tap();
     await page.getByRole('link', { name: 'Scores', exact: true }).tap();
     await expect(page).toHaveURL(new URL('/scores/', baseURL!).href);
@@ -555,9 +556,10 @@ test('draw, restore and erase local strokes', async ({ page }) => {
   await expect(layer.locator('polyline')).toHaveAttribute('stroke', '#ff3b30');
   await page.locator('.topbar-export').click();
   const dialog = page.getByRole('dialog');
+  await dialog.locator('.export-format').filter({ hasText: 'PDF' }).click();
   const ink = dialog.locator('.score-freehand-layer polyline');
   await expect(ink).toHaveAttribute('stroke', '#ff3b30');
-  await dialog.getByLabel('包含绘画').click();
+  await dialog.getByLabel('包含绘图').click();
   await expect(ink).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();

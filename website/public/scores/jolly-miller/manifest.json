@@ -26,9 +26,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "45eb28f0818df80825848b8e22240ac3420f890196cde9ca89d34d9842c8c167",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "f3f38f9bd7bb500d981381c132e9eaec3055ae30645060e330a9c58c07449daa",
+    "bytes": 1151
   },
   "slug": "jolly-miller",
   "title": {

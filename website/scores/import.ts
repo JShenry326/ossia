@@ -3,26 +3,6 @@ import { createUuid } from '@ossia/viewer/utils/uuid.ts';
 
 type Score = Pick<ViewerScore, 'slug' | 'revision'>;
 
-/** Only downloaded files contain source. The loopback receiver accepts references only. */
-export async function offlinePackage(score: ViewerScore, snapshot: ScoreMemorySnapshot) {
-  if (!score.editableSource || snapshot.sourceHash !== score.render.manifest.sourceHash)
-    throw new Error('Missing or inconsistent score source');
-  const { slug, revision, title } = score;
-  const embedded = { ...(await score.editableSource()), title };
-  const file = new Blob([JSON.stringify({ v: 1, slug, revision, snapshot, embedded })], {
-    type: 'application/json',
-  });
-  if (file.size > 56 * 1024 * 1024) throw new Error('Score package is too large');
-  const type = 'application/octet-stream';
-  if (typeof CompressionStream === 'undefined') {
-    const { gzipSync } = await import('fflate');
-    const compressed = gzipSync(new Uint8Array(await file.arrayBuffer()));
-    return new Blob([compressed.slice().buffer], { type });
-  }
-  const stream = file.stream().pipeThrough(new CompressionStream('gzip'));
-  return new Response(stream, { headers: { 'Content-Type': type } }).blob();
-}
-
 function scorePackage({ slug, revision }: Score, snapshot: ScoreMemorySnapshot) {
   return new Blob([JSON.stringify({ v: 1, slug, revision, snapshot })], {
     type: 'application/json',
@@ -72,6 +52,7 @@ export async function openScore(
     if (
       response.status === 426 ||
       hello.importProtocol !== 1 ||
+      hello.scorePackageVersion !== 2 ||
       !Array.isArray(hello.supportedSnapshotVersions) ||
       !hello.supportedSnapshotVersions.includes(1)
     )

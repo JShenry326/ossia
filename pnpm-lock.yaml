@@ -188,6 +188,9 @@ importers:
       cos-nodejs-sdk-v5:
         specifier: ^3.0.0
         version: 3.0.0
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       parse5:
         specifier: ^8.1.1
         version: 8.1.1
@@ -322,9 +325,6 @@ importers:
       '@ossia/viewer':
         specifier: workspace:*
         version: link:../packages/ossia-score-viewer
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)

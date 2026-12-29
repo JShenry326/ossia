@@ -39,8 +39,8 @@
     "en": "Solo piano in C minor"
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "1ddac59f0cc76f64be059b27282848c6f887bf5acb04ec27eec598aa1eb56c7e",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "fa241672d7d1350ff3af0dfe316c3f76bb3934877627bbd34362b0fb413078ef",
+    "bytes": 1047
   }
 }

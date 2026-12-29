@@ -50,9 +50,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "6471505ab103b979969a9163098a8c177db017465fdc8c741997ae2d65121243",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "014cbbb121ab69a23f4756def1b63442702e50c27577113d9cc53273adfaa4e0",
+    "bytes": 3306
   },
   "slug": "the-entertainer",
   "title": {

@@ -40,8 +40,8 @@
     "en": "Flute and piano"
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "2b353ec30afb4078ead72d9535c37ef136d0c74e4eac37d060c05b18f86dc452",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "b1f6c1bae9b9d8c5455f4cc90949c262ad9585ded975bbdcd6a9515ddce9f752",
+    "bytes": 1015
   }
 }

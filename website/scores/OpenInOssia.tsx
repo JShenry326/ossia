@@ -4,7 +4,7 @@ import { Check, Copy, Download, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import icon from '../assets/ossia-icon.svg';
-import { offlinePackage, openScore } from './import.ts';
+import { openScore } from './import.ts';
 
 const messages = {
   mobile: [
@@ -63,16 +63,17 @@ function isMobile() {
 /** Website-only score action. A focus change is a hint, never proof of import. */
 export function OpenInOssia({
   score,
+  packageUrl,
   zh,
   read,
 }: {
   score: ViewerScore;
+  packageUrl: URL;
   zh: boolean;
   read: () => Promise<ScoreMemorySnapshot>;
 }) {
   const [prompt, show] = useState<Prompt>();
   const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -90,7 +91,6 @@ export function OpenInOssia({
     current.current?.abort();
     show(undefined);
     setBusy(false);
-    setSaving(false);
   }
   async function start() {
     // Only a retry from this dialog promotes an unconfirmed launch to offline import.
@@ -147,35 +147,6 @@ export function OpenInOssia({
     }
   }
 
-  async function save() {
-    // Stop polling before packaging so a late reply cannot replace the dialog.
-    current.current?.abort();
-    const attempt = new AbortController();
-    current.current = attempt;
-    setBusy(false);
-    setSaving(true);
-    setError('');
-    try {
-      const file = await offlinePackage(score, await read());
-      if (attempt.signal.aborted) return;
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = score.slug + '.ossia';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      dismiss();
-    } catch {
-      if (attempt.signal.aborted) return;
-      setError(
-        zh
-          ? '无法生成离线文件，请刷新乐谱页后重试。'
-          : 'Couldn’t create the offline file. Reload the score and try again.',
-      );
-    } finally {
-      if (!attempt.signal.aborted) setSaving(false);
-    }
-  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(new URL(location.pathname, location.origin).href);
@@ -191,11 +162,7 @@ export function OpenInOssia({
   const retryFirst = prompt === 'connect' || prompt === 'failed';
   const install = prompt === 'install' || prompt === 'update';
   const retry = (
-    <button
-      className={retryFirst ? 'import-primary' : 'import-link'}
-      disabled={saving}
-      onClick={start}
-    >
+    <button className={retryFirst ? 'import-primary' : 'import-link'} onClick={start}>
       {install ? (zh ? '重新打开' : 'Open again') : zh ? '重试' : 'Retry'}
     </button>
   );
@@ -250,20 +217,15 @@ export function OpenInOssia({
                 {zh ? '下载最新版 Ossia' : 'Download the latest Ossia'}
               </a>
             ) : (
-              <button
+              <a
                 className={retryFirst ? 'import-link' : 'import-primary'}
-                disabled={saving}
-                onClick={save}
+                href={packageUrl.href}
+                download={score.title[zh ? 'zh' : 'en'] + '.ossia'}
+                onClick={dismiss}
               >
                 <Download size={16} aria-hidden />
-                {saving
-                  ? zh
-                    ? '正在打包…'
-                    : 'Preparing…'
-                  : zh
-                    ? '下载乐谱文件'
-                    : 'Download score file'}
-              </button>
+                {zh ? '下载乐谱文件' : 'Download score file'}
+              </a>
             )}
             {!retryFirst && retry}
           </>

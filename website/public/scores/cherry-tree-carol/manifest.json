@@ -26,9 +26,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "2e6fe5d4eab8d3040d1fdbcc7e9f968ee4a7f084fae212fb7f4cdd31663559b8",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "55a1e6a6e591390c18e272855a87bad6cf050060e78d713ea7b255f0dae8f0de",
+    "bytes": 1153
   },
   "slug": "cherry-tree-carol",
   "title": {

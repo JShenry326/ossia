@@ -48,9 +48,9 @@
   ],
   "order": 8,
   "import": {
-    "source": "score.ly",
-    "sourceHash": "4717572de9f9ad792391f5475cb160f72046fb939a168c193092dbb2af05e26d",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "fdfb62ce79cc16dc44556a38bcf241a2a74041bf5ce1fd3af142c2c54a55473b",
+    "bytes": 1899
   },
   "rights": {
     "composition": "public-domain",

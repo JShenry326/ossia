@@ -37,9 +37,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "4b426d6353ef4dfd6a87734e9835de855551d76c7b03c1ebf31480b116ca26f8",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "dca3e4f1fd69e4991fa486aa72ed16b5849eb3362ac4a52f89bf4b2969619624",
+    "bytes": 2112
   },
   "slug": "fur-elise-jianpu",
   "title": {

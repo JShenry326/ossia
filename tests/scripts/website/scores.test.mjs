@@ -4,9 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { unzipSync, zipSync } from 'fflate';
 import { afterEach, test, vi } from 'vite-plus/test';
 
 import { auditPlayback } from '../../../scripts/verify/playback-audit.mjs';
+import * as packages from '../../../scripts/website/package.mjs';
 import { audioFiles, publishScore, readScores } from '../../../scripts/website/scores.mjs';
 import { backend, options } from './score-fixture.mjs';
 
@@ -195,6 +197,22 @@ test('publish editable sources only by opt-in, preserving practice keys and veri
     writeFileSync(sourcePath, source);
     return sourceHash;
   }
+  // Pages runs with just Node.js. Stand in for the publishing binary while exercising
+  // the same validator that reads the committed Rust-generated packages above.
+  const encoder = vi
+    .spyOn(packages, 'encodePackage')
+    .mockImplementation((source, title, instruments) => {
+      const sourceHash = createHash('sha256').update(source).digest('hex');
+      return Buffer.from(
+        zipSync({
+          'manifest.json': Buffer.from(
+            JSON.stringify({ version: 2, title, sourceHash, instruments }),
+          ),
+          'score.ly': source,
+        }),
+      );
+    });
+  onTestFinished(() => encoder.mockRestore());
   const original = '{ s1 }';
   const sourceHash = render(original);
   await publishScore('add', options, root);
@@ -203,24 +221,55 @@ test('publish editable sources only by opt-in, preserving practice keys and veri
   await publishScore('update', { ...options, import: 'on' }, root);
   const [published] = readScores(root);
   assert.equal(initial.revision, published.revision);
+  const file = join(root, options.slug, 'score.ossia');
+  const archive = readFileSync(file);
   assert.deepEqual(published.import, {
-    source: 'score.ly',
+    package: 'score.ossia',
+    sha256: createHash('sha256').update(archive).digest('hex'),
+    bytes: archive.length,
+  });
+  assert.throws(() => readFileSync(join(root, options.slug, 'score.ly')), /ENOENT/);
+  const contents = unzipSync(archive);
+  assert.deepEqual(JSON.parse(Buffer.from(contents['manifest.json']).toString()), {
+    version: 2,
+    title: published.title,
     sourceHash,
     instruments: { 2: 'violin' },
   });
-  const file = join(root, options.slug, 'score.ly');
-  assert.equal(readFileSync(file, 'utf8'), original);
-  writeFileSync(file, '{ s2 }');
-  assert.throws(() => readScores(root), /Source or instrument mismatch/);
-  writeFileSync(file, original);
+  assert.equal(Buffer.from(contents['score.ly']).toString(), original);
+  writeFileSync(file, 'damaged');
+  assert.throws(() => readScores(root), /Invalid score package/);
+  writeFileSync(file, archive);
+  const manifestPath = join(root, options.slug, 'manifest.json');
+  for (const { extra, error } of [
+    { extra: { 'annotations.json': Buffer.from('[]') }, error: /Unexpected or oversized/ },
+    { extra: { 'score.ly': Buffer.from('{ s2 }') }, error: /Source or instrument mismatch/ },
+  ]) {
+    const altered = zipSync({ ...contents, ...extra });
+    writeFileSync(file, altered);
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        ...published,
+        import: {
+          package: 'score.ossia',
+          bytes: altered.length,
+          sha256: createHash('sha256').update(altered).digest('hex'),
+        },
+      }),
+    );
+    assert.throws(() => readScores(root), error);
+  }
+  writeFileSync(file, archive);
+  writeFileSync(manifestPath, JSON.stringify(published));
   writeFileSync(sourcePath, '{ s4 }');
   await assert.rejects(publishScore('update', options, root), /Source changed/);
   render('\\include "private.ly"');
   await assert.rejects(publishScore('update', options, root), /self-contained/);
-  assert.equal(readFileSync(file, 'utf8'), original);
+  assert.deepEqual(readFileSync(file), archive);
   render('{ s2 }');
   await publishScore('update', options, root);
-  assert.equal(readFileSync(file, 'utf8'), '{ s2 }');
+  assert.equal(Buffer.from(unzipSync(readFileSync(file))['score.ly']).toString(), '{ s2 }');
   await publishScore('update', { ...options, import: 'off' }, root);
   assert.equal(readScores(root)[0].import, undefined);
   assert.throws(() => readFileSync(file), /ENOENT/);

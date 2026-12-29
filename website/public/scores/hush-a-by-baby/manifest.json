@@ -25,9 +25,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "7da3bc7235719062e74ee9a3e60dbbbbf8ed92dcdebd3e9af3642a773c66a0a5",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "368171448702fa1939a871297bff2eb9d8e53a3b15dc268697400bb6dced6833",
+    "bytes": 1056
   },
   "slug": "hush-a-by-baby",
   "title": {

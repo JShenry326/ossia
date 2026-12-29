@@ -57,8 +57,8 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "820533b0b188db45e6d391019e436d6ffb1764709c385ee46e5296235aa226bc",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "d22ac28d76655b8f25f291f912200fa1e0bb09832a96412072e21cdd5c1a1cdb",
+    "bytes": 2025
   }
 }

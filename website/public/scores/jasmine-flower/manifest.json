@@ -46,9 +46,9 @@
     "jianpu"
   ],
   "import": {
-    "source": "score.ly",
-    "sourceHash": "d28e036cd23d9179edc3ba3e424f1b2bd47f869d63bf6754d6459d85587e265f",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "448e12016a58ae2cfd692bcd712e25d903a40d1e823932a778443b9372c23dce",
+    "bytes": 1036
   },
   "rights": {
     "composition": "public-domain",

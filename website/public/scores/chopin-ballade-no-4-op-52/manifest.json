@@ -115,9 +115,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "05c424c6b26d24f9ea806b51cbe08dcc72cf42a408a595e902adffe6dea3ae0c",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "1b8bdac2a058e3acb00ce133fbd75cc603c61fc339bd685e5e429deb7f9d91ea",
+    "bytes": 18606
   },
   "slug": "chopin-ballade-no-4-op-52",
   "title": {

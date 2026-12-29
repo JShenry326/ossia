@@ -27,9 +27,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "5494ca216d415b13f590190e2affcfab36a8068c8d7ae7f76a2e73e8f05fc73d",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "4afbf678aa70bbfb271b0c731d613f5be02c951de51e00fa91e666e78b4bd4a2",
+    "bytes": 1347
   },
   "slug": "holly-and-ivy",
   "title": {

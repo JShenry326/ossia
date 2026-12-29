@@ -26,9 +26,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "b3857e5080814257b1f289295cc4fdcdabba088c85a38f4bbc93fbf572a33f49",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "2c21b8cd500ac23ee51cf4efc78f5e3fb16f217e656660c257cad1ce5f4eef55",
+    "bytes": 1149
   },
   "slug": "my-pretty-maid",
   "title": {

@@ -50,17 +50,33 @@ option cannot select a historical version.
 ### Publish editable source
 
 New scores omit source by default. Append `--import on` to either command
-to publish `score.ly` and enable **Open in Ossia**. On update, explicitly
+to publish `score.ossia` and enable **Open in Ossia**. On update, explicitly
 pass `--import off` to remove both. Recheck this choice when replacing a
 score under an existing slug.
 
 Review the complete file, including comments and Scheme. Use self-contained
 UTF-8 up to 16 MiB without external includes, local paths or private data.
+A public package allows a 1 MiB internal manifest and an 18 MiB archive.
 The source hash checks consistency with the render. It cannot establish
 that the program is safe to compile.
 
-Anyone can fetch `/scores/<slug>/score.ly`. Keep downloaded `.ossia` files
-private because they can include personal annotations and practice data.
+Publishing an editable score requires Cargo. The publisher calls the Rust
+encoder with the public titles, source and instrument mapping. The checked-in
+`score.ossia` ZIP contains only `manifest.json` and `score.ly`. The Node.js
+build verifies the package digest, size, contents and render consistency.
+
+Anyone can download `/scores/<slug>/score.ossia` and extract its source.
+The export dialog downloads this file unchanged by default. If the visitor
+selects annotations or drawings, a browser worker verifies the published
+archive digest and source revision, then adds only the selected data locally.
+Practice settings stay out of exported files. **Open in Ossia** downloads
+the public file and transfers personal state separately to the
+local app. The app applies that state only to a new score. Any matching
+workspace keeps its current settings, even when opened from another slug.
+Changing a publication's source creates a separate score unless another
+workspace already contains that source.
+
+Release a desktop version that supports v2 before deploying packages.
 See [desktop import](../packages/desktop/README.md#opening-a-published-score)
 for direct opens and offline files.
 

@@ -48,8 +48,8 @@
     "en": "Video soundtrack"
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "04fc70cc91098b0eb7bf7d911515256ce0a33305e432a2bcf326c4b8db5d53ff",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "f0a18dd1dccba75a63cd4a4715b3d26b5aaca6f94019cc49958205bd38750aa7",
+    "bytes": 1188
   }
 }

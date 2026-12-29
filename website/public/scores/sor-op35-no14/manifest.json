@@ -31,9 +31,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "888db35cbe07c9ecfb863e69e3478a7ebd8fd82dbb4e26b20022fdb3ad82abc9",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "beaaacbaf29faa66b5ec3fb55786aa3e0fdde85be1322c4161cce83dc7793740",
+    "bytes": 2090
   },
   "slug": "sor-op35-no14",
   "title": {

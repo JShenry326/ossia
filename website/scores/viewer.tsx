@@ -39,9 +39,10 @@ function WebsiteViewer() {
       downloadHref="../../download/"
       onSnapshotReady={onSnapshotReady}
       renderAction={(score) =>
-        score.editableSource && (
+        score.packageUrl && (
           <OpenInOssia
             score={score}
+            packageUrl={score.packageUrl}
             zh={locale === 'zh-CN'}
             read={async () => {
               if (!snapshot.current) throw new Error('Score is still loading');

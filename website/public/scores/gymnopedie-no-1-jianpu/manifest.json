@@ -37,9 +37,9 @@
     }
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "14c8ef76d125836fdcf42f774d4abf13df78ee45a7f39617cb5dd42212c1372c",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "9e34e7e04316666ea24b46ffdbe5e7f66624e94274487a12d7f5af12354217ad",
+    "bytes": 1535
   },
   "slug": "gymnopedie-no-1-jianpu",
   "title": {
