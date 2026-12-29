@@ -260,11 +260,11 @@ test('@ci-native real score drawing persists and exports with the score', async 
   await expect(host.locator('.score-freehand-layer polyline')).toHaveAttribute('stroke', '#ff3b30');
   await page.getByRole('button', { name: '导出', exact: true }).click();
   const dialog = page.locator('.export-dialog');
-  await expect(dialog.locator('.export-preview-page .score-freehand-layer polyline')).toHaveCount(
-    1,
-  );
   for (const format of ['SVG', 'PNG', 'PDF']) {
     await dialog.getByRole('button', { name: new RegExp(format) }).click();
+    await expect(dialog.locator('.export-preview-page .score-freehand-layer polyline')).toHaveCount(
+      1,
+    );
     if (format === 'PNG') await dialog.getByLabel('透明背景').check();
     const downloadPromise = page.waitForEvent('download');
     await dialog.getByRole('button', { name: '导出', exact: true }).click();
