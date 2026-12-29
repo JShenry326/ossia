@@ -238,6 +238,7 @@ const editions = [
 const composers = new Map([
   ['Johann Sebastian Bach', ['巴赫', 'Bach']],
   ['Ludwig van Beethoven', ['贝多芬', 'Beethoven']],
+  ['Frédéric Chopin', ['肖邦', 'Chopin']],
   ['Johann Pachelbel', ['帕赫贝尔', 'Pachelbel']],
   ['Ryuichi Sakamoto', ['坂本龙一', 'Ryuichi Sakamoto']],
   ['Victor Butzelaar', ['Victor Butzelaar', 'Victor Butzelaar']],

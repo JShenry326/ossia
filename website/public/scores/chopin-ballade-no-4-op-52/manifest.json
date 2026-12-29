@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "revision": "276c9a5fb693e323a90e30271aa07c3d712551371576aec93a390c72beab139e",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "5f7cb26934f547ffa8eae1c405487946df0e8b1eea0c253fa3800cfa4afd7b6d",
+    "manifest": {
+      "sourceHash": "05c424c6b26d24f9ea806b51cbe08dcc72cf42a408a595e902adffe6dea3ae0c",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "94853afc95b267b020223577f2410f622515f6b94d8a33aea4489ec69a63c9ff",
+          "bytes": 1349741
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "c3c3fd3bcd235d3e5cdf2e71ef31ea1fb6fa4b803dc2893b234dc834118bf615",
+          "bytes": 1687159
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "6d0eb9e4f94dffeeae4a6b9f07aecc6854ac32fc6268ca49fca96041de5c316d",
+          "bytes": 1609422
+        },
+        {
+          "page": 4,
+          "path": "pages/4.svg",
+          "sha256": "f4e5ddb194b3f3338311097e678f6a0f5314fdb378369029ef157e61ce41a548",
+          "bytes": 1355582
+        },
+        {
+          "page": 5,
+          "path": "pages/5.svg",
+          "sha256": "c46cef999a9ca43f61c732708b8dc79238970481032fefeb8075104970442e61",
+          "bytes": 1855880
+        },
+        {
+          "page": 6,
+          "path": "pages/6.svg",
+          "sha256": "5aae895dc881c3552210517b98f01a28bcbb9d92628a74efe61b26ac6691b8b6",
+          "bytes": 1805899
+        },
+        {
+          "page": 7,
+          "path": "pages/7.svg",
+          "sha256": "b154dd93a88f1bc801b5d394bd0f0d3084f5e1b6375b353cd5458379b2c1aa2c",
+          "bytes": 1556210
+        },
+        {
+          "page": 8,
+          "path": "pages/8.svg",
+          "sha256": "60c85ff3bfc2005e721a64c5659e197e0c6c519c06057d074570d5f3a4c13e4a",
+          "bytes": 1232144
+        },
+        {
+          "page": 9,
+          "path": "pages/9.svg",
+          "sha256": "8ea4daf62fe2ea8d4193e1453f4335b6a24a20e26f64f9dff4f5853cda583014",
+          "bytes": 1916349
+        },
+        {
+          "page": 10,
+          "path": "pages/10.svg",
+          "sha256": "8dec3083f3ea8e313fa6466fa09d05721230d23db727682c10f9924c3c0af37e",
+          "bytes": 1427710
+        },
+        {
+          "page": 11,
+          "path": "pages/11.svg",
+          "sha256": "2585f857bbe6b2a99b9bce2c1820d21a978395492e97cfdeeb7d32f930da6489",
+          "bytes": 1491742
+        },
+        {
+          "page": 12,
+          "path": "pages/12.svg",
+          "sha256": "e40ec11dbc192a60eefad478857e29ed05cd1d0a6f0625f70f0de4dd2a89a3b8",
+          "bytes": 1796648
+        },
+        {
+          "page": 13,
+          "path": "pages/13.svg",
+          "sha256": "ad19b52812b0154acc95f42694ad66fb44239aa2b2d9095e1deffe073aa9eadc",
+          "bytes": 1591393
+        },
+        {
+          "page": 14,
+          "path": "pages/14.svg",
+          "sha256": "69d9e0b9c10185bf1f1030bd9220c14ce45cd40fd24ced10801076c1a66085a8",
+          "bytes": 1921153
+        },
+        {
+          "page": 15,
+          "path": "pages/15.svg",
+          "sha256": "eea24b6e3d83644d2b39ea3ca4b798281fa637fcbf7facea6ca269258c16d2ac",
+          "bytes": 1514441
+        },
+        {
+          "page": 16,
+          "path": "pages/16.svg",
+          "sha256": "0b456733f3e76e6982a5bf410804b258157899c4a6c8313a4885031d35133c97",
+          "bytes": 1170984
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "05c424c6b26d24f9ea806b51cbe08dcc72cf42a408a595e902adffe6dea3ae0c",
+    "instruments": {}
+  },
+  "slug": "chopin-ballade-no-4-op-52",
+  "title": {
+    "zh": "F 小调第四叙事曲（Op. 52）",
+    "en": "Ballade No. 4 in F minor, Op. 52"
+  },
+  "subtitle": {
+    "zh": "钢琴独奏",
+    "en": "Solo piano"
+  },
+  "author": {
+    "zh": "弗雷德里克·肖邦",
+    "en": "Frédéric Chopin"
+  },
+  "categories": [
+    "piano"
+  ],
+  "order": 20,
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 422, engraved by Bruce J Keeler from the Joseffy edition (public domain)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=422",
+    "adaptation": {
+      "zh": "调整了排版，依据波兰肖邦研究所收录的法国初版修订全曲谱号，并参照法、德初版校订了第 23、50、183、200 小节。",
+      "en": "The layout was adjusted. Clef changes follow the French first edition as encoded by the Fryderyk Chopin Institute. Measures 23, 50, 183 and 200 were revised using the French and German first editions."
+    }
+  }
+}
