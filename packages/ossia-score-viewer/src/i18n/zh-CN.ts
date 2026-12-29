@@ -244,6 +244,7 @@ export const zhCN: Record<MessageKey, string> = {
   scoreSettingsPart: '声部 {number}',
   includeDrawing: '包含绘图',
   exportMeasureLoadFailed: '无法载入小节范围',
+  packageDrawingRetry: '绘图同步失败，点击“导出”重试。',
   drawingSaveFailed: '绘画保存失败',
   exporting: '导出中…',
   exportAction: '导出',

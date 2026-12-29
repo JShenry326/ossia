@@ -1,5 +1,5 @@
 import { AlertCircle, Eye, EyeOff, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
 import type { Reverb, WavReverb } from '../generated/protocol.ts';
 import { useI18n } from '../i18n.tsx';
@@ -46,7 +46,13 @@ type ExportDialogProps = {
       renderPackageVersion: (container: HTMLDialogElement | null) => ReactNode;
       onExport: (choices: ExportChoices) => void;
       onRetryMeasures: () => void;
-      drawing: { ready: boolean; saving: boolean; error: boolean; retry: () => void };
+      drawing: {
+        ready: boolean;
+        dirty: boolean;
+        saving: boolean;
+        error: boolean;
+        retry: () => void;
+      };
       musicXmlWarnings: ReactNode;
       footer: ReactNode;
     }
@@ -121,7 +127,7 @@ export function ExportDialog(props: ExportDialogProps) {
     (editor?.enabled ?? !!downloadPackage) &&
     (format !== 'ossia' ||
       !packageOptions.includeDrawing ||
-      (!drawing?.saving && !drawing?.error)) &&
+      (!drawing?.saving && (!drawing?.dirty || drawing.error))) &&
     fileName.trim().length > 0 &&
     (format !== 'png' || (validWidth && validQuality)) &&
     (!['png', 'svg'].includes(format) || pageCount > 0) &&
@@ -279,35 +285,40 @@ export function ExportDialog(props: ExportDialogProps) {
               {packageFields
                 .filter(([key]) => editor || key !== 'includeHistory')
                 .map(([key, label]) => (
-                  <div className="export-repeat-option" key={key}>
-                    <label className="export-check" htmlFor={key}>
-                      <Checkbox
-                        id={key}
-                        checked={packageOptions[key]}
-                        onCheckedChange={(checked) =>
-                          updateSettings({
-                            packageOptions: { ...packageOptions, [key]: checked === true },
-                          })
-                        }
-                      />
-                      <span>{label}</span>
-                    </label>
-                    {key === 'includeHistory' && (
-                      <ExportOptionHelp
-                        container={dialog.current}
-                        label={t('packageHistoryHelp')}
-                        hint={t('packageHistoryHint')}
-                      />
-                    )}
-                  </div>
+                  <Fragment key={key}>
+                    <div className="export-repeat-option">
+                      <label className="export-check" htmlFor={key}>
+                        <Checkbox
+                          id={key}
+                          checked={packageOptions[key]}
+                          onCheckedChange={(checked) =>
+                            updateSettings({
+                              packageOptions: { ...packageOptions, [key]: checked === true },
+                            })
+                          }
+                        />
+                        <span>{label}</span>
+                      </label>
+                      {key === 'includeHistory' && (
+                        <ExportOptionHelp
+                          container={dialog.current}
+                          label={t('packageHistoryHelp')}
+                          hint={t('packageHistoryHint')}
+                        />
+                      )}
+                    </div>
+                    {key === 'includeDrawing' &&
+                      packageOptions.includeDrawing &&
+                      drawing?.error &&
+                      !exporting && (
+                        <p className="export-ink-warning" role="alert">
+                          {t('packageDrawingRetry')}
+                        </p>
+                      )}
+                  </Fragment>
                 ))}
               {editor && !previewLoading && !previewError && pageCount === 0 && (
                 <p className="hint">{t('packageHint')}</p>
-              )}
-              {packageOptions.includeDrawing && drawing?.error && (
-                <Button type="button" onClick={drawing.retry}>
-                  {t('retry')}
-                </Button>
               )}
             </>
           )}

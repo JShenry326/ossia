@@ -18,7 +18,7 @@ export function useDrawing(
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const requestRefresh = useRef<(revision?: number) => void>(() => {});
+  const requestRefresh = useRef<() => Promise<boolean | undefined> | undefined>(() => undefined);
   const drainRefresh = useRef<() => void>(() => {});
   const state = useRef({
     documentId,
@@ -83,6 +83,7 @@ export function useDrawing(
           throw reason;
         }
       }
+      return current.generation === generation;
     } catch {
       if (current.generation === generation) setError(true);
     } finally {
@@ -135,6 +136,7 @@ export function useDrawing(
         publish();
         setReady(true);
         setError(false);
+        return true;
       } catch {
         if (current.generation === generation) setError(true);
       } finally {
@@ -146,19 +148,19 @@ export function useDrawing(
       if (revision === undefined) forced = true;
       else latestRevision = Math.max(latestRevision, revision);
       needed = true;
-      void refresh();
+      return refresh();
     };
     requestRefresh.current = request;
     drainRefresh.current = () => void refresh();
     const changed = (event: Event) => {
       const detail = (event as CustomEvent<{ documentId: string; revision?: number }>).detail;
-      if (detail.documentId === documentId) request(detail.revision);
+      if (detail.documentId === documentId) void request(detail.revision);
     };
     window.addEventListener('ossia-drawing-changed', changed);
-    request();
+    void request();
     return () => {
       window.removeEventListener('ossia-drawing-changed', changed);
-      requestRefresh.current = () => {};
+      requestRefresh.current = () => undefined;
       drainRefresh.current = () => {};
       current.generation++;
     };
@@ -178,10 +180,9 @@ export function useDrawing(
   const retry = useCallback(() => {
     if (state.current.pending.length) {
       setSaving(true);
-      void flush();
-      return;
+      return flush();
     }
-    requestRefresh.current();
+    return requestRefresh.current();
   }, [flush]);
 
   useEffect(() => {

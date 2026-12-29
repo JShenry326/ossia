@@ -128,10 +128,10 @@ export function EditorExport({
   const settings =
     !exportVersionId && saved === loadedSettings ? { ...saved, format: 'ossia' as const } : saved;
   const [sourceChoice, chooseSource] = useState<string>();
+  const viewedSource =
+    viewingVersion?.versionId ?? (draftAvailable ? 'draft' : (exportVersionId ?? 'draft'));
   const packageVersion =
-    (sourceChoice === 'draft' && !draftAvailable ? undefined : sourceChoice) ??
-    viewingVersion?.versionId ??
-    (draftAvailable ? 'draft' : (exportVersionId ?? 'draft'));
+    (sourceChoice === 'draft' && !draftAvailable ? undefined : sourceChoice) ?? viewedSource;
   const {
     format,
     includeDrawing,
@@ -172,7 +172,7 @@ export function EditorExport({
   const { pageNumbers } = preview;
   const previewKey = previewRender?.renderKey ?? '';
   // The package selector can point to a different revision than the score behind the dialog.
-  const separateInk = format === 'ossia' && previewVersion !== (viewingVersion?.versionId ?? null);
+  const separateInk = format === 'ossia' && packageVersion !== viewedSource;
   const versionInk = useDrawing(
     api,
     documentId,
@@ -230,6 +230,10 @@ export function EditorExport({
     setExportError(null);
     setDiagnostics([]);
     try {
+      if (format === 'ossia' && settings.packageOptions.includeDrawing && previewInk.error) {
+        // Capture the package only after the selected drawing is synchronized.
+        if (!(await previewInk.retry())) return;
+      }
       const safeBase = exportBaseName(fileName);
       const visualPages =
         ['png', 'svg'].includes(format) || (format === 'pdf' && pageRangeEnabled)

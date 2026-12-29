@@ -197,3 +197,89 @@ test('keyboard users can inspect the history hint and navigate long export lists
   await expect(trigger).toBeFocused();
   await expect(dialog).toBeVisible();
 });
+
+test('current version export waits for pending ink and retries a failed save', async ({
+  context,
+  page,
+}) => {
+  const runtime = await mockScoreRuntime(context);
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let saves = 0;
+  await context.route(`**/documents/${firstId}/drawing/${hash}`, async (route) => {
+    if (route.request().method() !== 'PUT' || ++saves > 2) return route.fallback();
+    await blocked;
+    return route.fulfill({
+      status: 500,
+      json: { error: { code: 'storage-error', message: 'failed' } },
+    });
+  });
+  await page.goto(`/scores?documentId=${firstId}`);
+  await page.getByRole('button', { name: '画笔', exact: true }).click();
+  const box = (await page.locator('.page-host').first().boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.3);
+  await page.mouse.up();
+  await expect.poll(() => saves).toBe(1);
+  await page.locator('.topbar-export').click();
+  const dialog = page.locator('.export-dialog');
+  const submit = dialog.getByRole('button', { name: '导出', exact: true });
+  await expect(submit).toBeEnabled();
+  await dialog.getByLabel('包含绘图').check();
+  await expect(submit).toBeDisabled();
+  await expect(dialog.locator('.export-preview-page polyline')).toHaveCount(1);
+  release();
+  const error = dialog.getByRole('alert');
+  await expect(error).toContainText('点击“导出”重试');
+  await expect(dialog.getByRole('button', { name: '重试' })).toHaveCount(0);
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect.poll(() => saves).toBe(2);
+  await expect(submit).toBeEnabled();
+  await expect(error).toBeVisible();
+  expect(runtime.outputs).toHaveLength(0);
+  const download = page.waitForEvent('download');
+  await submit.click();
+  await download;
+  await expect(error).toBeHidden();
+  expect(runtime.drawings.get(firstId)?.strokes).toHaveLength(1);
+  expect(runtime.outputs).toHaveLength(1);
+  expect(runtime.outputs[0]).toMatchObject({ format: 'ossia', includeDrawing: true });
+});
+
+test('Export retries a failed drawing read for the selected historical version', async ({
+  context,
+  page,
+}) => {
+  const runtime = await mockScoreRuntime(context, { language: 'en-US' });
+  let reads = 0;
+  await context.route(
+    (url) =>
+      url.pathname.includes('/drawing/') && url.searchParams.get('version') === olderVersionId,
+    (route) => {
+      if (++reads > 1) return route.fallback();
+      return route.fulfill({
+        status: 500,
+        json: { error: { code: 'storage-error', message: 'failed' } },
+      });
+    },
+  );
+  await page.goto(`/scores?documentId=${firstId}`);
+  await page.locator('.topbar-export').click();
+  const dialog = page.locator('.export-dialog');
+  await dialog.getByRole('button', { name: 'Version 2' }).click();
+  await dialog.getByRole('menuitemradio', { name: /Version 1/ }).click();
+  await dialog.getByRole('checkbox').nth(1).check();
+  await expect(dialog.getByRole('alert')).toContainText('Click Export to retry.');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click();
+  await download;
+  expect(reads).toBe(2);
+  expect(runtime.outputs.at(-1)).toMatchObject({
+    source: { kind: 'version', versionId: olderVersionId },
+    includeDrawing: true,
+  });
+});

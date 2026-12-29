@@ -249,6 +249,7 @@ export const enUS = {
   scoreSettingsPart: 'Part {number}',
   includeDrawing: 'Include drawings',
   exportMeasureLoadFailed: 'Could not load the measure range.',
+  packageDrawingRetry: 'Could not sync the drawing. Click Export to retry.',
   drawingSaveFailed: 'Could not save drawing.',
   exporting: 'Exporting…',
   exportAction: 'Export',
