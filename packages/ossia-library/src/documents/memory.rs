@@ -39,34 +39,108 @@ fn insert(
     Ok(())
 }
 
-/// Keep edits made on the workspace with its matching head, without touching
-/// earlier revisions which can have the very same source and render key.
-pub(super) fn update_head_marks(
-    tx: &Connection,
-    document: DocumentId,
-    render: &str,
-    kind: &str,
-    body: &str,
-) -> Result<()> {
-    tx.execute(
-        "INSERT INTO score_memory (document_id,scope,kind,revision,body)
-         SELECT d.document_id, ?2 || ':' || v.version_id, ?3, 1, ?4
+/// Bind workspace edits to the head only while its source matches this render.
+fn matching_head(tx: &Connection, document: DocumentId, render: &str) -> Result<Option<String>> {
+    let head = tx.query_row(
+        "SELECT v.version_id,v.source_hash,m.body,CASE WHEN m.body IS NULL THEN d.last_render END
          FROM documents d JOIN versions v ON v.version_id=d.head_version_id
          LEFT JOIN score_memory m ON m.document_id=d.document_id
               AND m.scope='package:' || v.source_hash AND m.kind='lastRender'
-         WHERE d.document_id=?1 AND (?2='package:' || v.source_hash OR m.body=?5)
-         ON CONFLICT(document_id,scope,kind) DO UPDATE SET revision=revision+1,
-              body=excluded.body WHERE body!=excluded.body",
-        params![
-            document.to_string(),
-            render,
-            kind,
-            body,
-            db::encode(&render)?
-        ],
-    )
-    .map_err(storage_error)?;
+         WHERE d.document_id=?1",
+        [document.to_string()],
+        |row| Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, Option<String>>(2)?,
+            row.get::<_, Option<String>>(3)?,
+        )),
+    ).optional().map_err(storage_error)?;
+    let Some((version, source, key, legacy)) = head else {
+        return Ok(None);
+    };
+    let scope = format!("package:{source}");
+    if render == scope || key.as_deref() == Some(&db::encode(&render)?) {
+        return Ok(Some(version));
+    }
+    // A library opened after an upgrade may still be using a cached render
+    // from before source-to-render mappings were recorded.
+    if let Some(body) = legacy {
+        let manifest: RenderManifest = db::decode(body)?;
+        if manifest.source_hash.as_str() == source
+            && render_key(document, &manifest).as_str() == render
+        {
+            insert(tx, document, &scope, "lastRender", &json!(render), true)?;
+            return Ok(Some(version));
+        }
+    }
+    Ok(None)
+}
+
+/// Keep the original owner when the render is archived. The document may have
+/// advanced to another version by the time an in-flight save arrives.
+fn bind_drawing(tx: &Connection, document: DocumentId, render: &str) -> Result<Option<String>> {
+    let owner = matching_head(tx, document, render)?;
+    insert(tx, document, render, "drawingVersion", &json!(owner), false)?;
+    Ok(owner)
+}
+
+/// Older versions without their own record read the shared marks. Freeze that
+/// value (including an empty drawing or annotation list) before replacing it.
+fn save_marks(
+    tx: &Connection,
+    document: DocumentId,
+    render: &str,
+    owner: Option<&str>,
+    kind: &str,
+    previous: Option<&str>,
+    body: &str,
+) -> Result<()> {
+    tx.execute(
+        r#"INSERT INTO score_memory(document_id,scope,kind,revision,body)
+         SELECT v.document_id, ?2 || ':' || v.version_id, ?3, 1,
+             COALESCE(?4,(SELECT body FROM drawings WHERE document_id=?1),'{"revision":0,"strokes":[]}')
+         FROM versions v LEFT JOIN score_memory m ON m.document_id=v.document_id
+              AND m.scope='package:' || v.source_hash AND m.kind='lastRender'
+         WHERE v.document_id=?1 AND v.version_id IS NOT ?5
+              AND (?2='package:' || v.source_hash OR m.body=?6)
+              AND NOT EXISTS (SELECT 1 FROM score_memory s WHERE s.document_id=?1
+                  AND s.scope=?2 || ':' || v.version_id AND s.kind=?3)"#,
+        params![document.to_string(), render, kind, previous, owner, db::encode(&render)?],
+    ).map_err(storage_error)?;
+    if let Some(version) = owner {
+        tx.execute(
+            "INSERT INTO score_memory VALUES (?1,?2,?3,1,?4)
+             ON CONFLICT(document_id,scope,kind) DO UPDATE SET revision=revision+1,
+                  body=excluded.body WHERE body!=excluded.body",
+            params![
+                document.to_string(),
+                format!("{render}:{version}"),
+                kind,
+                body
+            ],
+        )
+        .map_err(storage_error)?;
+    }
     Ok(())
+}
+
+pub(super) fn save_live_marks(
+    tx: &Connection,
+    document: DocumentId,
+    render: &str,
+    body: &str,
+) -> Result<()> {
+    let owner = bind_drawing(tx, document, render)?;
+    // The live row still holds the old drawing until this transaction replaces it.
+    save_marks(
+        tx,
+        document,
+        render,
+        owner.as_deref(),
+        "drawing",
+        None,
+        body,
+    )
 }
 
 impl Library {
@@ -118,10 +192,23 @@ impl Library {
             .as_object()
             .ok_or_else(|| AppError::invalid("expected score memory object"))?
         {
-            insert(&tx, document, render, kind, body, seed)?;
             if !seed && kind == "annotations" {
-                update_head_marks(&tx, document, render, kind, &db::encode(body)?)?;
+                let previous: Option<String> = tx.query_row(
+                    "SELECT body FROM score_memory WHERE document_id=?1 AND scope=?2 AND kind='annotations'",
+                    params![document.to_string(), render], |row| row.get(0),
+                ).optional().map_err(storage_error)?;
+                let owner = matching_head(&tx, document, render)?;
+                save_marks(
+                    &tx,
+                    document,
+                    render,
+                    owner.as_deref(),
+                    kind,
+                    Some(previous.as_deref().unwrap_or("[]")),
+                    &db::encode(body)?,
+                )?;
             }
+            insert(&tx, document, render, kind, body, seed)?;
         }
         tx.commit().map_err(storage_error)
     }
@@ -191,10 +278,25 @@ impl Library {
             tx.commit().map_err(storage_error)?;
             return Ok(drawing);
         }
-        let body: Option<String> = tx.query_row(
-            "SELECT body FROM score_memory WHERE document_id=?1 AND scope=?2 AND kind='drawing'",
-            params![document.to_string(), key.as_str()], |r| r.get(0),
-        ).optional().map_err(storage_error)?;
+        let owner: Option<String> = tx
+            .query_row(
+                "SELECT v.version_id FROM score_memory m JOIN versions v
+             ON v.document_id=m.document_id AND v.version_id=json_extract(m.body,'$')
+             WHERE m.document_id=?1 AND m.scope=?2 AND m.kind='drawingVersion'",
+                params![document.to_string(), key.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(storage_error)?;
+        let body: Option<String> = tx
+            .query_row(
+                "SELECT body FROM score_memory WHERE document_id=?1 AND kind='drawing'
+             AND (scope=?2 OR scope=?2 || ':' || ?3) ORDER BY scope=?2 LIMIT 1",
+                params![document.to_string(), key.as_str(), owner],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage_error)?;
         let current: Drawing = body.map(db::decode).transpose()?.unwrap_or(Drawing {
             revision: 0,
             strokes: vec![],
@@ -210,6 +312,15 @@ impl Library {
             .revision
             .checked_add(1)
             .ok_or_else(|| conflict("drawing revision overflow"))?;
+        save_marks(
+            &tx,
+            document,
+            key.as_str(),
+            owner.as_deref(),
+            "drawing",
+            Some(&db::encode(&current)?),
+            &db::encode(&drawing)?,
+        )?;
         insert(
             &tx,
             document,
@@ -265,6 +376,7 @@ impl Library {
                 params![document.to_string(), i64::try_from(drawing.revision).map_err(storage_error)?, db::encode(&drawing)?],
             ).map_err(storage_error)?;
         }
+        bind_drawing(&tx, document, render)?;
         insert(&tx, document, render, "active", &json!(render), false)?;
         for (kind, body) in fields
             .as_object()

@@ -140,11 +140,11 @@ pub(super) fn save_live(
         .filter(|revision| *revision <= i64::MAX as u64)
         .ok_or_else(|| conflict("drawing revision overflow"))?;
     let body = db::encode(&drawing)?;
+    super::memory::save_live_marks(tx, document, scope, &body)?;
     tx.execute(
             "INSERT INTO drawings(document_id,revision,body) VALUES (?1,?2,?3) ON CONFLICT(document_id) DO UPDATE SET revision=excluded.revision,body=excluded.body",
             params![document.to_string(), drawing.revision as i64, body],
         ).map_err(storage_error)?;
-    super::memory::update_head_marks(tx, document, scope, "drawing", &body)?;
     Ok(drawing)
 }
 

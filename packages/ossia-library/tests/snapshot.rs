@@ -571,3 +571,147 @@ fn drawing_before_first_render_does_not_replace_saved_ink_on_a_dirty_draft() {
         .unwrap();
     assert!(saved.strokes.is_empty());
 }
+
+fn workspace_ink(f: &Fixture, version: VersionId) -> (ContentHash, Drawing) {
+    let lib = &f.library;
+    let id = f.doc.document_id;
+    let key = lib
+        .render_version(&f.engine, id, version, &RunContext::default())
+        .unwrap()
+        .render_key;
+    let mut ink = lib.drawing(id).unwrap();
+    assert!(
+        lib.activate_score_memory(
+            id,
+            None,
+            key.as_str(),
+            ink.revision,
+            ink.clone(),
+            &serde_json::json!({})
+        )
+        .unwrap()
+    );
+    ink.strokes.push(DrawingStroke {
+        page: 1,
+        width: 0.01,
+        color: DrawingColor::Red,
+        points: vec![DrawingPoint { x: 0.1, y: 0.2 }],
+    });
+    (key, ink)
+}
+
+#[test]
+fn restoring_identical_source_preserves_empty_marks() {
+    let f = Fixture::new();
+    let id = f.doc.document_id;
+    let first = f.doc.head_version_id.unwrap();
+    f.change("second");
+    let head = f.restore(first).unwrap();
+    let lib = &f.library;
+    let (key, ink) = workspace_ink(&f, head.version_id);
+    lib.save_drawing(id, ink).unwrap();
+    let notes = serde_json::json!({"annotations":[{
+        "id":"pin", "text":"only on the restored version",
+        "targets":[{"kind":"element","elementId":"target"}], "boxes":[]
+    }]});
+    lib.save_score_memory(id, key.as_str(), &notes, false)
+        .unwrap();
+    let package = ScorePackage::read(export(&f)).unwrap();
+    let root = package.entries.marks(&package.manifest, None).unwrap();
+    assert_eq!(root.strokes.len(), 1);
+    assert_eq!(root.notes.annotations.len(), 1);
+    let earlier = package.entries.marks(&package.manifest, Some(1)).unwrap();
+    assert!(earlier.strokes.is_empty());
+    assert!(earlier.notes.annotations.is_empty());
+    assert!(
+        lib.drawing_for_version(id, &key, first, None)
+            .unwrap()
+            .strokes
+            .is_empty()
+    );
+}
+
+#[test]
+fn delayed_clear_updates_archived_version_ink() {
+    let f = Fixture::new();
+    let id = f.doc.document_id;
+    let first = f.doc.head_version_id.unwrap();
+    let lib = &f.library;
+    let (key, ink) = workspace_ink(&f, first);
+    let mut saved = lib.drawing_for_render(id, &key, Some(ink)).unwrap();
+    let second = f.change("second");
+    let new_key = lib
+        .render_version(&f.engine, id, second.version_id, &RunContext::default())
+        .unwrap()
+        .render_key;
+    assert!(
+        lib.activate_score_memory(
+            id,
+            Some(key.as_str()),
+            new_key.as_str(),
+            saved.revision,
+            saved.clone(),
+            &serde_json::json!({})
+        )
+        .unwrap()
+    );
+    let stale = saved.clone();
+    saved.strokes.clear();
+    let acknowledged = lib.drawing_for_render(id, &key, Some(saved)).unwrap();
+    assert!(acknowledged.strokes.is_empty());
+    assert_eq!(
+        lib.drawing_for_render(id, &key, Some(stale))
+            .unwrap_err()
+            .code,
+        ErrorCode::Conflict
+    );
+    assert_eq!(
+        lib.drawing_for_version(id, &key, first, None).unwrap(),
+        acknowledged
+    );
+    assert_eq!(lib.drawing(id).unwrap().strokes.len(), 1);
+    let package = ScorePackage::read(export(&f)).unwrap();
+    assert_eq!(
+        package
+            .entries
+            .marks(&package.manifest, Some(1))
+            .unwrap()
+            .strokes
+            .len(),
+        0
+    );
+}
+
+#[test]
+fn clearing_legacy_shared_ink_preserves_the_earlier_revision() {
+    let f = Fixture::new();
+    let id = f.doc.document_id;
+    let first = f.doc.head_version_id.unwrap();
+    f.change("second");
+    let head = f.restore(first).unwrap();
+    let lib = &f.library;
+    let (key, ink) = workspace_ink(&f, head.version_id);
+    let mut saved = lib.save_drawing(id, ink).unwrap();
+    // A pre-package library has live ink and an active render, but no
+    // source mappings or version-specific records.
+    lib.db()
+        .unwrap()
+        .execute(
+            "DELETE FROM score_memory WHERE document_id=?1 AND kind!='active'",
+            [id.to_string()],
+        )
+        .unwrap();
+    saved.strokes.clear();
+    lib.drawing_for_render(id, &key, Some(saved)).unwrap();
+    let package = ScorePackage::read(export(&f)).unwrap();
+    let earlier = package.entries.marks(&package.manifest, Some(1)).unwrap();
+    assert_eq!(earlier.strokes.len(), 1);
+    assert!(
+        package
+            .entries
+            .marks(&package.manifest, None)
+            .unwrap()
+            .strokes
+            .is_empty()
+    );
+}
