@@ -35,6 +35,8 @@ async fn output_and_render_keys_enforce_version_ownership_and_do_not_overwrite()
         omit_unpaired_slurs: None,
         reverb: None,
         audio_range: None,
+        include_annotations: None,
+        include_history: None,
         include_drawing: None,
         wait_ms: None,
     };
@@ -116,6 +118,8 @@ async fn crop_requests_accept_page_and_single_file_destinations() {
         omit_unpaired_slurs: None,
         reverb: None,
         audio_range: None,
+        include_annotations: None,
+        include_history: None,
         include_drawing: None,
         wait_ms: None,
     };
@@ -216,6 +220,8 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
             omit_unpaired_slurs: None,
             reverb: None,
             audio_range: None,
+            include_annotations: None,
+            include_history: None,
             include_drawing: None,
             wait_ms: None,
         })
@@ -248,6 +254,8 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
             omit_unpaired_slurs: None,
             reverb: None,
             audio_range: None,
+            include_annotations: None,
+            include_history: None,
             include_drawing: None,
             wait_ms: None,
         })

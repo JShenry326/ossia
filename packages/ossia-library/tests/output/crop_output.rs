@@ -41,6 +41,8 @@ fn crop_args(version_id: VersionId, page: Option<u32>) -> OutputArgs {
         omit_unpaired_slurs: None,
         reverb: None,
         audio_range: None,
+        include_annotations: None,
+        include_history: None,
         include_drawing: None,
         wait_ms: None,
     }

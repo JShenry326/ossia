@@ -61,13 +61,14 @@ impl Runtime {
                 state.seq,
             )
         };
-        if selection.is_none()
-            && let Some(manifest) = document
+        if selection.is_none() {
+            // Package annotations travel by target. Source spans and engraved regions
+            // are derived locally and may only become available after a first render.
+            let manifest = document
                 .last_successful_render
                 .as_ref()
-                .filter(|r| r.source_hash == document.source_hash)
-        {
-            let key = ossia_library::render_key(document_id, manifest);
+                .filter(|r| r.source_hash == document.source_hash);
+            let key = annotation_scope(&document);
             let memory = self
                 .library
                 .score_memory(document_id, key.as_str(), &["annotations"])?;
@@ -78,7 +79,9 @@ impl Runtime {
                 let snapshot = self.library.source_snapshot(document_id)?;
                 let index = self.score_index(&snapshot);
                 let identity = ossia_score::music_identity_with_index(&index, snapshot.source());
-                let geometry = self.score_geometry(&snapshot, manifest)?;
+                let geometry = manifest
+                    .map(|m| self.score_geometry(&snapshot, m))
+                    .transpose()?;
                 let mut annotations = Vec::new();
                 // Old element identifiers and marquee anchors are only valid on matching geometry.
                 for item in items {
@@ -87,11 +90,17 @@ impl Runtime {
                     if let Ok(resolved) = annotation_regions_for_targets(
                         &index,
                         &identity,
-                        Some(&geometry),
+                        geometry.as_deref(),
                         &annotation.targets,
                     ) {
+                        for region in resolved {
+                            if !annotation_regions.iter().any(|r| r.target == region.target) {
+                                annotation_regions.push(region);
+                            }
+                        }
                         annotations.push(annotation);
-                        annotation_regions.extend(resolved);
+                    } else if manifest.is_none() {
+                        annotations.push(annotation);
                     }
                 }
                 if !annotations.is_empty() {
@@ -304,6 +313,15 @@ fn selection_payload(
         payload["reason"] = Value::String(reason.to_owned());
     }
     payload
+}
+
+fn annotation_scope(document: &DocumentState) -> String {
+    document
+        .last_successful_render
+        .as_ref()
+        .filter(|r| r.source_hash == document.source_hash)
+        .map(|m| ossia_library::render_key(document.document_id, m).to_string())
+        .unwrap_or_else(|| format!("package:{}", document.source_hash))
 }
 
 fn build_regions(

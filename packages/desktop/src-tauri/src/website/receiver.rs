@@ -24,7 +24,7 @@ const ADDRESS: &str = "127.0.0.1:3213";
 const LIFETIME: Duration = Duration::from_secs(120);
 
 pub(super) struct Link {
-    pub slug: String,
+    slug: String,
     revision: String,
     session: String,
     version: u32,
@@ -78,15 +78,11 @@ impl Link {
     }
 }
 
-pub(super) enum Action {
-    Reveal,
-    Import(Package, oneshot::Sender<bool>),
-}
+type Action = (Package, oneshot::Sender<bool>);
 
 struct Session {
     link: Link,
     started: Instant,
-    existing: bool,
     ready: bool,
     sender: oneshot::Sender<Action>,
 }
@@ -103,7 +99,7 @@ type Shared = Arc<Mutex<Pending>>;
 pub(super) struct Receiver(Shared);
 
 impl Receiver {
-    pub async fn receive(&self, link: Link, existing: bool) -> Result<Option<Action>> {
+    pub async fn receive(&self, link: Link) -> Result<Option<Action>> {
         let (sender, receiver) = oneshot::channel();
         {
             let mut pending = self.0.lock().unwrap();
@@ -126,7 +122,6 @@ impl Receiver {
                 Session {
                     link,
                     started: Instant::now(),
-                    existing,
                     ready: false,
                     sender,
                 },
@@ -230,19 +225,15 @@ async fn handshake(State(shared): State<Shared>, Path(key): Path<String>) -> Res
     let body = Json(json!({
         "session":session.link.session,
         "importProtocol":1,
+        "scorePackageVersion":2,
         "supportedSnapshotVersions":[1],
-        "existing":session.existing,
+        // Only the verified publication can identify a matching local source.
+        "existing":false,
     }));
     if session.link.version != 1 {
         return (StatusCode::UPGRADE_REQUIRED, body).into_response();
     }
-    if session.existing {
-        if let Some(s) = pending.sessions.remove(&key) {
-            let _ = s.sender.send(Action::Reveal);
-        }
-    } else {
-        session.ready = true;
-    }
+    session.ready = true;
     body.into_response()
 }
 
@@ -284,7 +275,7 @@ async fn upload(
     let (sender, receiver) = oneshot::channel();
     session
         .sender
-        .send(Action::Import(package, sender))
+        .send((package, sender))
         .map_err(|_| StatusCode::GONE)?;
     match receiver.await {
         Ok(true) => Ok(Json(json!({"ok":true}))),

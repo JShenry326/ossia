@@ -14,26 +14,29 @@ A drag carries the source instance ID, an ephemeral ticket and a web origin. The
 
 If the local listener is unavailable, the receiving UI relays 512 KiB blocks via HTTP. Both backends enforce the independent LAN copy preference. Only the read route accepts cross-origin requests from loopback or private LAN pages. The ticket authorizes one transfer, without device authentication or encryption. A receiver accepts up to 2 GiB per copy. Sessions expire after 90 seconds of inactivity.
 
-The [snapshot format](../ossia-library/src/snapshot.rs) preserves source history, workspace and original bytes, with a checksum for corruption detection. The receiver stages files, checks source hashes and publishes fresh document and version IDs in one transaction. A recovery marker covers the gap between the directory rename and commit. Runtime jobs, edit ownership, render caches and output paths stay on the source.
+The [snapshot format](../ossia-library/src/snapshot.rs) uses the same v2 ZIP as a file export with annotations, drawing and history enabled. The original imported file stays on the source device. The receiver stages files, checks source hashes and publishes fresh document and version IDs in one transaction. A recovery marker covers the gap between the directory rename and commit. Runtime jobs, edit ownership, render caches and output paths stay on the source.
 
 ## Website imports
 
-The [desktop bridge](../desktop/src-tauri/src/website/) calls `website.lookup`
-and `website.import` over private IPC. These operations are unavailable on
+The [desktop bridge](../desktop/src-tauri/src/website/) calls `website.import`
+over private IPC. This operation is unavailable on
 the library HTTP server. [Publication](../../docs/publishing-website-scores.md) controls
 which scores include source. The backend accepts a slug, a revision and a
-practice snapshot. For direct opens it obtains the manifest and source over HTTPS from
-`ossia.apporz.com`, rejects redirects and checks the revision and source
+practice snapshot. For direct opens it obtains the manifest and static `score.ossia` over HTTPS from
+`ossia.apporz.com`, rejects redirects and checks the revision, package size, package digest and source
 digest before compilation. Both files depend on the integrity of the official
 host. Never publish unreviewed LilyPond programs for automatic import.
 
-An active copy wins even if the site has changed. First imports and retries
-use the same import queue as local files. Publication records the snapshot
-and origin atomically with the document. A subsequent lookup finishes any
-pending restoration before revealing the document. Direct opens require a
-matching website revision. For local `.ossia` files the desktop confirms trust
-before passing the embedded source over IPC. The backend checks its size
-and snapshot digest, then compiles without fetching the website.
+Direct opens verify the requested revision and compare the published source
+against current workspaces, including offline imports and unsaved edits. A
+match keeps local settings and marks. A new score records its origin and
+pending practice snapshot atomically with the document. A subsequent open
+of that document finishes any interrupted restoration.
+
+For local `.ossia` files the desktop
+uses private `score-package.open` IPC. The backend inspects a private copy,
+compares the current source and requested attachments, and binds the trust
+prompt to the archive digest. A failed compile leaves an editable draft.
 
 The browser library accepts one dropped file through
 `POST /api/v1/library/score-package`. The server checks the TCP peer is

@@ -6,20 +6,12 @@ impl Runtime {
         document: &DocumentState,
         annotations: &[SelectionAnnotation],
     ) -> Result<()> {
-        if let Some(render) = document
-            .last_successful_render
-            .as_ref()
-            .filter(|m| m.source_hash == document.source_hash)
-        {
-            let key = ossia_library::render_key(document.document_id, render);
-            self.library.save_score_memory(
-                document.document_id,
-                key.as_str(),
-                &json!({"annotations":annotations}),
-                false,
-            )?;
-        }
-        Ok(())
+        self.library.save_score_memory(
+            document.document_id,
+            &annotation_scope(document),
+            &json!({"annotations":annotations}),
+            false,
+        )
     }
 
     pub fn selection(&self, selection: Selection) -> Result<DocumentContext> {

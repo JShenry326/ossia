@@ -223,7 +223,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write_tool::<OutputArgs>(
             "ossia_output",
-            "Export a completed job snapshot or immutable score version. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
+            "Export a completed job snapshot or saved version. Format ossia also supports a current draft without compiling. Use a draft or version to include annotations, drawings or history. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
             false,
         ),
     ]

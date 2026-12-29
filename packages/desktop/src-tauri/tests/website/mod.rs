@@ -1,5 +1,10 @@
 use super::*;
+use ossia_backend::score_package::MAX_FILE_BYTES;
 use serde_json::Value;
+
+fn read_package(path: std::path::PathBuf) -> Result<Package> {
+    Package::decode_file(&std::fs::read(path).unwrap(), MAX_FILE_BYTES)
+}
 
 #[test]
 fn an_os_open_is_exactly_one_argument() {

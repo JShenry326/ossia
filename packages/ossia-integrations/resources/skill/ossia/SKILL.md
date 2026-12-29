@@ -47,7 +47,7 @@ run `schema <command>` to check its inputs and `<command> --help` for CLI syntax
 - Source reading and editing: `ossia_read_source`, `ossia_edit`, `ossia_write_source`.
 - Validation, optional reference comparison, and version creation: `ossia_check`, `ossia_commit`.
 - Page, system, staff and source-measure structure: `ossia_layout`.
-- Output files from job or version snapshots: `ossia_output`.
+- Output files from job or version snapshots and editable Ossia packages from drafts: `ossia_output`.
 - Fixed-snapshot musical evidence: `ossia_job` with `section`.
 - Version history and restoration: `ossia_history`, `ossia_restore`.
 - Recoverable score deletion: `ossia_delete`, `ossia_trash`, `ossia_untrash`,

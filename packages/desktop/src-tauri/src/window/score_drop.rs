@@ -218,7 +218,7 @@ fn is_score(info: &DragInfo) -> bool {
     let text_type = unsafe { NSPasteboardTypeString };
     board
         .stringForType(text_type)
-        .is_some_and(|s| s.length() <= 512 && s.to_string().starts_with("ossia-score-v1 "))
+        .is_some_and(|s| s.length() <= 512 && s.to_string().starts_with("ossia-score-v2 "))
 }
 
 pub(super) fn install(window: &tauri::WebviewWindow) -> tauri::Result<()> {

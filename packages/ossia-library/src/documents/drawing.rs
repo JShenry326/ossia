@@ -21,11 +21,27 @@ impl Library {
                 "includeDrawing supports only PDF, PNG and SVG",
             ));
         }
-        let snapshot = match request.source {
-            OutputSource::Version { version_id } => self.version_snapshot(version_id)?,
-            OutputSource::Job { job_id } => self.job_snapshot(job_id)?.ok_or_else(not_found)?,
-        };
-        self.drawing_for_snapshot(engine, &snapshot).map(Some)
+        let snapshot = self.output_snapshot(request)?;
+        self.visual_output_drawing(engine, &snapshot, &request.source)
+            .map(Some)
+    }
+
+    /// Freeze the same version-specific ink for single files, page batches and queued jobs.
+    pub fn visual_output_drawing(
+        &self,
+        engine: &dyn EngineBackend,
+        snapshot: &SourceSnapshot,
+        source: &OutputSource,
+    ) -> Result<Drawing> {
+        match source {
+            OutputSource::Version { version_id } => {
+                self.version_ink(snapshot.document_id(), snapshot.source_hash(), *version_id)
+            }
+            OutputSource::Job { .. } => self.drawing_for_snapshot(engine, snapshot),
+            OutputSource::Draft { .. } => {
+                Err(AppError::invalid("draft sources require format ossia"))
+            }
+        }
     }
 
     /// Only export ink attached to the requested score source and engraving.
@@ -63,14 +79,27 @@ impl Library {
     pub fn save_drawing(&self, document: DocumentId, drawing: Drawing) -> Result<Drawing> {
         let mut conn = self.db()?;
         let tx = conn.transaction().map_err(storage_error)?;
-        db::document(&tx, document)?;
-        let drawing = save_live(&tx, document, drawing)?;
+        let doc = db::document(&tx, document)?;
+        let active: Option<String> = tx
+            .query_row(
+                "SELECT body FROM score_memory WHERE document_id=?1 AND scope='' AND kind='active'",
+                [document.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(storage_error)?;
+        // A newly copied score may be edited before it has an active render.
+        let scope = match active {
+            Some(body) => db::decode(body)?,
+            None => format!("package:{}", self.snapshot(&doc)?.source_hash()),
+        };
+        let drawing = save_live(&tx, document, &scope, drawing)?;
         tx.commit().map_err(storage_error)?;
         Ok(drawing)
     }
 }
 
-pub(super) fn read_live(conn: &Connection, document: DocumentId) -> Result<Drawing> {
+pub(crate) fn read_live(conn: &Connection, document: DocumentId) -> Result<Drawing> {
     let body: Option<String> = conn
         .query_row(
             "SELECT body FROM drawings WHERE document_id=?1",
@@ -90,6 +119,7 @@ pub(super) fn read_live(conn: &Connection, document: DocumentId) -> Result<Drawi
 pub(super) fn save_live(
     tx: &Connection,
     document: DocumentId,
+    scope: &str,
     mut drawing: Drawing,
 ) -> Result<Drawing> {
     validate(&drawing)?;
@@ -109,22 +139,24 @@ pub(super) fn save_live(
         .checked_add(1)
         .filter(|revision| *revision <= i64::MAX as u64)
         .ok_or_else(|| conflict("drawing revision overflow"))?;
+    let body = db::encode(&drawing)?;
     tx.execute(
             "INSERT INTO drawings(document_id,revision,body) VALUES (?1,?2,?3) ON CONFLICT(document_id) DO UPDATE SET revision=excluded.revision,body=excluded.body",
-            params![document.to_string(), drawing.revision as i64, db::encode(&drawing)?],
+            params![document.to_string(), drawing.revision as i64, body],
         ).map_err(storage_error)?;
+    super::memory::update_head_marks(tx, document, scope, "drawing", &body)?;
     Ok(drawing)
 }
 
 pub(crate) fn validate(drawing: &Drawing) -> Result<()> {
-    if drawing.strokes.len() > 100_000
+    if drawing.strokes.len() > MAX_DRAWING_STROKES
         || drawing.strokes.iter().any(|stroke| {
             stroke.page == 0
                 || !stroke.width.is_finite()
                 || stroke.width <= 0.0
                 || stroke.width > 1.0
                 || stroke.points.is_empty()
-                || stroke.points.len() > 100_000
+                || stroke.points.len() > MAX_STROKE_POINTS
                 || stroke.points.iter().any(|point| {
                     !point.x.is_finite()
                         || !point.y.is_finite()

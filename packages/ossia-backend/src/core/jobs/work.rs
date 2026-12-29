@@ -26,6 +26,7 @@ pub(crate) enum Work {
         OutputDestination,
         Option<Drawing>,
         Option<ScoreSettings>,
+        Option<Box<ossia_library::PackageCapture>>,
     ),
 }
 
@@ -43,7 +44,6 @@ pub(crate) enum OutputDestination {
 }
 
 pub(crate) struct ImportWork {
-    pub(super) website: Option<Box<ossia_library::WebsiteImport>>,
     pub(super) midi_notation: Option<ossia_types::MidiNotation>,
     pub(super) musicxml_converter: Option<ossia_types::MusicXmlConverter>,
     pub(super) audio_options: Option<ossia_types::AudioOptions>,
@@ -152,6 +152,7 @@ pub(super) fn output_destination(
         }
         let folder = temp_folder()?;
         let extension = match args.format {
+            OutputFormat::Ossia => "ossia",
             OutputFormat::Ly => "ly",
             OutputFormat::Svg => "svg",
             OutputFormat::Png => "png",

@@ -183,6 +183,46 @@ async fn http_document_routes_support_localhost_without_tokens_or_views() {
         .await
         .unwrap();
     assert_eq!(version.seq, 2);
+    let package_job: Job = client
+        .post(format!("{api}/outputs"))
+        .json(&json!({
+            "source": {"kind": "version", "versionId": version.version_id},
+            "format": "ossia",
+            "includeHistory": true,
+            "outputPath": root.path().join("http-export.ossia")
+        }))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let result = wait_job(&runtime, package_job.job_id).await;
+    assert_eq!(result.state, JobState::Done, "{:?}", result.error);
+    let response = client
+        .get(format!(
+            "{api}/jobs/{}/output?filename=Export.ossia",
+            package_job.job_id
+        ))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    assert!(
+        response.headers()["content-disposition"]
+            .to_str()
+            .unwrap()
+            .contains("Export.ossia")
+    );
+    let len = response.content_length().unwrap();
+    let bytes = response.bytes().await.unwrap();
+    assert_eq!(len, bytes.len() as u64);
+    let package = ossia_library::ScorePackage::read(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(package.source(), changed);
+    assert!(!package.is_basic());
     let output_path = root.path().join("http-export.ly");
     let exported = client
         .post(format!("{api}/outputs"))
@@ -205,6 +245,8 @@ async fn http_document_routes_support_localhost_without_tokens_or_views() {
             omit_unpaired_slurs: None,
             reverb: None,
             audio_range: None,
+            include_annotations: None,
+            include_history: None,
             include_drawing: None,
             wait_ms: None,
         })

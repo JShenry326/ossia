@@ -52,6 +52,8 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         pdf_outline: None,
         png_quality: None,
         png_transparent: None,
+        include_annotations: None,
+        include_history: None,
         include_drawing: None,
         output_path: None,
         output_directory: None,

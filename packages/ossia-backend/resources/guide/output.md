@@ -22,6 +22,18 @@ time signatures.
 Inspect the returned files. Generating missing formats requires the same
 engine build as the snapshot. Recheck the source if the build has changed.
 
+### Ossia packages
+
+Use an Ossia package to share editable source, including a draft that fails to
+compile. Export captures the source at submission without saving a version.
+A job exports the checked source with the score title and instruments only.
+To include annotations, drawings or history, choose a draft or a saved version.
+
+History ends at the selected version. A draft includes the full saved history
+when requested. Each included version carries its own selected annotations
+and drawings. History can expose earlier edits, author names and summaries.
+The original imported file and practice settings stay in the source library.
+
 ### MusicXML
 
 Receiving editors reflow the score. Check lyrics, chord symbols, tablature

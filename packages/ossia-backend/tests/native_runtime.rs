@@ -319,6 +319,7 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
         assert!(response.text().await.unwrap().contains("<svg"));
         for (format, extension) in [
             (OutputFormat::Ly, "ly"),
+            (OutputFormat::Ossia, "ossia"),
             (OutputFormat::Pdf, "pdf"),
             (OutputFormat::Midi, "mid"),
             (OutputFormat::Wav, "wav"),
@@ -352,6 +353,12 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
             }
             match format {
                 OutputFormat::Ly => assert_eq!(bytes, changed.as_bytes()),
+                OutputFormat::Ossia => {
+                    let score =
+                        ossia_library::ScorePackage::read(std::io::Cursor::new(bytes)).unwrap();
+                    assert!(score.is_basic());
+                    assert_eq!(score.source(), changed.as_bytes());
+                }
                 OutputFormat::Pdf => assert!(bytes.starts_with(b"%PDF-")),
                 OutputFormat::Midi => {
                     ossia_score::parse_midi(&bytes).unwrap();

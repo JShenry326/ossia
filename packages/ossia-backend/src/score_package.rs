@@ -4,6 +4,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io::Read;
 
+pub use ossia_types::MAX_PACKAGE_BYTES;
+
 /// Leave room for IPC framing below the 64 MiB frame limit.
 pub const MAX_FILE_BYTES: usize = 56 * 1024 * 1024;
 /// Deflate can add framing overhead to incompressible inputs.
@@ -39,7 +41,7 @@ impl Package {
     pub fn into_request(self) -> Value {
         json!({
             "slug": self.slug, "revision": self.revision,
-            "snapshot": self.snapshot, "embedded": self.embedded
+            "snapshot": self.snapshot
         })
     }
 

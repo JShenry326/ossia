@@ -26,6 +26,7 @@ mod jobs;
 mod management;
 mod memory;
 mod metadata;
+mod offline;
 mod omr;
 mod score_copy;
 mod storage;

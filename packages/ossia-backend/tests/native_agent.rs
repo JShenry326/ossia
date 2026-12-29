@@ -402,7 +402,11 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     )
     .await;
     assert!(chapter["text"].as_str().unwrap().contains("c'4"));
-    let source = "\\version \"2.26.0\"\n\\header { title = \"Scale\" }\nMusic = { \\time 4/4 c4 d e f | g4 a b c' | }\n\\score { \\new Staff \\Music \\layout {} \\midi {} }";
+    let source = format!(
+        "\\version \"{}\"\n\\header {{ title = \"Scale\" }}\nMusic = {{ \\time 4/4 c4 d e f | g4 a b c' | }}\n\\score {{ \\new Staff \\Music \\layout {{}} \\midi {{}} }}",
+        ossia_engine::LILYPOND_VERSION
+    );
+    let source = source.as_str();
     let input = work.path().join("scale.ly");
     std::fs::write(&input, source).unwrap();
     let converted = wait(
@@ -916,5 +920,86 @@ async fn model_catalog_matches_in_cli_and_mcp() {
     assert!(output.status.success());
     let cli_catalog: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(cli_catalog, catalog);
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "requires native executable, LilyPond and prepared offline docs"]
+async fn ossia_packages_export_through_cli_and_mcp() {
+    let bin = PathBuf::from(std::env::var_os("OSSIA_TEST_EXECUTABLE").unwrap());
+    let engine = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let docs = PathBuf::from(std::env::var_os("OSSIA_TEST_DOCS_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let home = work.path().join("library");
+    let mut process = command(&bin, &home, &engine, &docs);
+    process.arg("mcp");
+    let client = ClientConfig::default()
+        .serve(TokioChildProcess::new(process).unwrap())
+        .await
+        .unwrap();
+    let discovery = ipc::connect(&home.canonicalize().unwrap()).await.unwrap();
+    let _stop = Stop(discovery.endpoint.clone());
+    let input = work.path().join("scale.ly");
+    let source = format!(
+        "\\version \"{}\"\n\\score {{ \\new Staff {{ c'1 }} \\layout {{}} \\midi {{}} }}\n",
+        ossia_engine::LILYPOND_VERSION
+    );
+    std::fs::write(&input, &source).unwrap();
+    let imported = wait(
+        &client,
+        cli(
+            &bin,
+            &home,
+            &engine,
+            &docs,
+            "import",
+            json!({"path":input,"format":"ly","title":"Scale","author":"test"}),
+        )
+        .await,
+    )
+    .await;
+    let outcome: ImportOutcome = serde_json::from_value(imported.result.unwrap()).unwrap();
+    let doc = outcome
+        .document
+        .unwrap_or_else(|| panic!("{:?}", outcome.report));
+    let minimal = call(
+        &client,
+        "ossia_output",
+        json!({
+            "source":{"kind":"job", "jobId":imported.job_id},
+            "format":"ossia",
+            "outputPath": work.path().join("scale.ossia")
+        }),
+    )
+    .await;
+    wait(&client, minimal).await;
+    let package_path = work.path().join("scale-full.ossia");
+    let package_job = cli(
+        &bin,
+        &home,
+        &engine,
+        &docs,
+        "output",
+        json!({
+            "source": {"kind": "draft", "documentId": doc.document_id},
+            "format": "ossia",
+            "includeHistory": true,
+            "includeDrawing": true,
+            "includeAnnotations": true,
+            "outputPath": package_path
+        }),
+    )
+    .await;
+    wait(&client, package_job).await;
+    let draft =
+        ossia_library::ScorePackage::read(std::fs::File::open(package_path).unwrap()).unwrap();
+    let checked = ossia_library::ScorePackage::read(
+        std::fs::File::open(work.path().join("scale.ossia")).unwrap(),
+    )
+    .unwrap();
+    assert!(checked.is_basic());
+    assert!(!draft.is_basic());
+    assert_eq!(checked.source(), draft.source());
+    assert_eq!(draft.source(), source.as_bytes());
     client.cancel().await.unwrap();
 }

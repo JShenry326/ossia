@@ -542,3 +542,36 @@ async fn compare_immutable_snapshots_only_within_one_document() {
     );
     f.finish().await;
 }
+
+#[tokio::test]
+async fn copied_annotations_rebuild_regions_and_respect_edits_before_first_render() {
+    let f = Fixture::new(false).await;
+    let lib = &f.runtime.library;
+    let copy = |document_id| {
+        let mut file = tempfile::tempfile().unwrap();
+        lib.export_score_copy(document_id, &mut file, &RunContext::default())
+            .unwrap();
+        lib.import_score_copy(&mut file, &RunContext::default(), |_| Ok(()), || Ok(()))
+            .unwrap()
+            .document_id
+    };
+    let mut first = selection(&f);
+    first.annotations = vec![annotation("pin", "listen", vec![measure(0, 1)])];
+    f.runtime.selection(first).unwrap();
+    let id = copy(f.doc.document_id);
+    let context = f.runtime.context(id).unwrap();
+    assert!(context.document.last_successful_render.is_none());
+    assert_eq!(context.annotation_regions[0].target, measure(0, 1));
+    let mut edited = context.selection.unwrap();
+    edited.annotations[0].targets = vec![measure(0, 2)];
+    f.runtime.selection(edited).unwrap();
+    let next = copy(id);
+    let moved = f.runtime.context(next).unwrap();
+    assert_eq!(moved.annotation_regions.len(), 1);
+    assert_eq!(moved.annotation_regions[0].target, measure(0, 2));
+    f.runtime.clear_selection(id).unwrap();
+    let cleared = f.runtime.context(copy(id)).unwrap();
+    assert!(cleared.annotation_regions.is_empty());
+    assert!(cleared.selection.is_none());
+    f.finish().await;
+}

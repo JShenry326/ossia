@@ -150,6 +150,7 @@ pub enum Command {
     Restore {
         json: String,
     },
+    /// Export a job or version. Format ossia also accepts a draft by documentId.
     Output {
         json: String,
     },

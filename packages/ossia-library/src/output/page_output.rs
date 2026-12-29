@@ -48,6 +48,9 @@ impl Library {
         }
         context.report_progress("generating", None);
         let (snapshot, engine_build_id, render) = match &request.source {
+            OutputSource::Draft { .. } => {
+                return Err(AppError::invalid("draft sources require format ossia"));
+            }
             OutputSource::Job { job_id } => {
                 let (job, result) = self.checked_job(*job_id)?;
                 let snapshot = self.job_snapshot(job.job_id)?.ok_or_else(not_found)?;

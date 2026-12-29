@@ -212,13 +212,15 @@ impl Runtime {
 
     /// Resolve a recorded output, never a caller-supplied filesystem path.
     pub fn export_location(&self, job: JobId) -> Result<PathBuf> {
-        self.verified_export(job).map(|(path, _, _)| path)
+        self.verified_export(job, std::io::sink())
+            .map(|outcome| PathBuf::from(outcome.path))
     }
 
     /// Read a recorded output after verifying its path, size and content hash.
     pub fn export_bytes(&self, job: JobId) -> Result<(OutputOutcome, Vec<u8>)> {
-        self.verified_export(job)
-            .map(|(_, outcome, bytes)| (outcome, bytes))
+        let mut bytes = Vec::new();
+        let outcome = self.verified_export(job, &mut bytes)?;
+        Ok((outcome, bytes))
     }
 
     /// Resolve and verify one file from a crop batch.
@@ -232,7 +234,21 @@ impl Runtime {
             .map(|(_, media_type, bytes)| (media_type, bytes))
     }
 
-    fn verified_export(&self, job: JobId) -> Result<(PathBuf, OutputOutcome, Vec<u8>)> {
+    /// Send only verified bytes to the browser, even if the saved file changes during download.
+    pub(crate) fn export_download(
+        &self,
+        job: JobId,
+    ) -> Result<(OutputOutcome, tempfile::SpooledData)> {
+        use std::io::Seek;
+        let mut file = tempfile::spooled_tempfile(8 * 1024 * 1024);
+        let outcome = self.verified_export(job, &mut file)?;
+        file.rewind().map_err(storage)?;
+        Ok((outcome, file.into_inner()))
+    }
+
+    fn verified_export(&self, job: JobId, mut sink: impl std::io::Write) -> Result<OutputOutcome> {
+        use sha2::{Digest, Sha256};
+        use std::io::Read;
         let job = self.library.get_job(job)?;
         if job.kind != "output" || job.state != JobState::Done {
             return Err(invalid(
@@ -246,11 +262,28 @@ impl Runtime {
         if !path.is_absolute() || !meta.is_file() || meta.file_type().is_symlink() {
             return Err(storage("output is no longer a regular file"));
         }
-        let bytes = std::fs::read(&path).map_err(storage)?;
-        if bytes.len() as u64 != outcome.bytes || ContentHash::of(&bytes) != outcome.sha256 {
+        let mut file = std::fs::File::open(&path).map_err(storage)?;
+        let mut digest = Sha256::new();
+        let mut bytes = 0;
+        let mut buffer = vec![0; 128 * 1024];
+        loop {
+            let n = file.read(&mut buffer).map_err(storage)?;
+            if n == 0 {
+                break;
+            }
+            bytes += n as u64;
+            if bytes > outcome.bytes {
+                return Err(storage("output changed since it was saved"));
+            }
+            digest.update(&buffer[..n]);
+            sink.write_all(&buffer[..n]).map_err(storage)?;
+        }
+        if bytes != outcome.bytes
+            || ContentHash::from_digest(digest.finalize().into()) != outcome.sha256
+        {
             return Err(storage("output changed since it was saved"));
         }
-        Ok((path, outcome, bytes))
+        Ok(outcome)
     }
 
     fn verified_export_at(&self, job: JobId, index: usize) -> Result<(PathBuf, String, Vec<u8>)> {

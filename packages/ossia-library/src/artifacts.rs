@@ -188,6 +188,9 @@ impl Library {
         destination: &Path,
         context: &RunContext,
     ) -> Result<OutputOutcome> {
+        if request.format == OutputFormat::Ossia {
+            return self.output_with_settings(engine, request, destination, context, None, None);
+        }
         let drawing = self.drawing_for_output(engine, request)?;
         self.output_with_drawing(engine, request, destination, context, drawing.as_ref())
     }
@@ -203,6 +206,9 @@ impl Library {
     ) -> Result<OutputOutcome> {
         let settings = if request.format == OutputFormat::Wav {
             let document = match request.source {
+                OutputSource::Draft { .. } => {
+                    return Err(AppError::invalid("draft sources require format ossia"));
+                }
                 OutputSource::Version { version_id } => {
                     self.version_snapshot(version_id)?.document_id()
                 }
@@ -236,6 +242,20 @@ impl Library {
         settings: Option<&ScoreSettings>,
     ) -> Result<OutputOutcome> {
         context.check()?;
+        if request.format == OutputFormat::Ossia {
+            let snapshot = self.output_snapshot(request)?;
+            let capture = self.prepare_score_package(&snapshot, request)?;
+            return self
+                .collect_score_package(capture, context)?
+                .publish_output(
+                    &request.source,
+                    snapshot.document_id(),
+                    engine.build_id(),
+                    destination,
+                    context,
+                );
+        }
+        request.validate_package_options()?;
         let pages = request.pages.as_deref();
         let page = pages.and_then(|pages| pages.first().copied()).unwrap_or(1);
         let paged = matches!(request.format, OutputFormat::Svg | OutputFormat::Png);
@@ -280,6 +300,9 @@ impl Library {
             range.validate()?;
         }
         let (snapshot, engine_build_id, checked) = match &request.source {
+            OutputSource::Draft { .. } => {
+                return Err(AppError::invalid("draft sources require format ossia"));
+            }
             OutputSource::Job { job_id } => {
                 let (job, result) = self.checked_job(*job_id)?;
                 let snapshot = self.job_snapshot(job.job_id)?.ok_or_else(not_found)?;
@@ -334,6 +357,7 @@ impl Library {
                 }
                 result.musicxml
             }
+            OutputFormat::Ossia => unreachable!("packages are streamed separately"),
             OutputFormat::Ly => snapshot.bytes().to_vec(),
             OutputFormat::Svg => {
                 let render =
@@ -440,11 +464,14 @@ impl Library {
         };
         context.report_progress("writing", None);
         if request.format == OutputFormat::MusicXml {
-            publish_musicxml(destination, &bytes, context)?;
+            publish_new(destination, context, |file| {
+                file.write_all(&bytes).map_err(storage_error)
+            })?;
         } else {
             crate::output::crop_output::write_new(destination, &bytes)?;
         }
         let media_type = match request.format {
+            OutputFormat::Ossia => unreachable!("packages are streamed separately"),
             OutputFormat::Ly => "text/plain; charset=utf-8",
             OutputFormat::Svg => "image/svg+xml",
             OutputFormat::Png => "image/png",
@@ -510,13 +537,17 @@ impl Library {
     }
 }
 
-fn publish_musicxml(path: &Path, bytes: &[u8], context: &RunContext) -> Result<()> {
+pub(crate) fn publish_new<T>(
+    path: &Path,
+    context: &RunContext,
+    write: impl FnOnce(&mut File) -> Result<T>,
+) -> Result<T> {
     context.check()?;
     let parent = path
         .parent()
         .ok_or_else(|| AppError::invalid("output path requires a parent"))?;
     let mut file = tempfile::NamedTempFile::new_in(parent).map_err(storage_error)?;
-    file.write_all(bytes).map_err(storage_error)?;
+    let result = write(file.as_file_mut())?;
     file.as_file().sync_all().map_err(storage_error)?;
     context.check()?;
     file.persist_noclobber(path).map_err(|error| {
@@ -526,7 +557,7 @@ fn publish_musicxml(path: &Path, bytes: &[u8], context: &RunContext) -> Result<(
             storage_error(error.error)
         }
     })?;
-    Ok(())
+    Ok(result)
 }
 
 #[cfg(test)]

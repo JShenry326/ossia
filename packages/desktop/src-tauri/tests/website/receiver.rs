@@ -39,7 +39,7 @@ fn links_require_only_known_parameters_and_valid_identifiers() {
     }
 }
 
-async fn fixture(version: u32, existing: bool) -> (Client, String, oneshot::Receiver<Action>) {
+async fn fixture(version: u32) -> (Client, String, oneshot::Receiver<Action>) {
     let shared = Shared::default();
     let link = link(version);
     let key = link.digest();
@@ -49,7 +49,6 @@ async fn fixture(version: u32, existing: bool) -> (Client, String, oneshot::Rece
         Session {
             link,
             started: Instant::now(),
-            existing,
             ready: false,
             sender,
         },
@@ -75,7 +74,7 @@ async fn json_body(response: reqwest::Response) -> Value {
 
 #[tokio::test]
 async fn launch_proof_cors_and_one_use_upload() {
-    let (client, url, receiver) = fixture(1, false).await;
+    let (client, url, receiver) = fixture(1).await;
     for (header, value) in [
         (header::ORIGIN, "https://example.org"),
         (header::HOST, "evil.example.com"),
@@ -110,9 +109,7 @@ async fn launch_proof_cors_and_one_use_upload() {
             .send()
     };
     let (response, ()) = tokio::join!(upload(), async move {
-        let Action::Import(package, reply) = receiver.await.unwrap() else {
-            panic!("expected import")
-        };
+        let (package, reply) = receiver.await.unwrap();
         assert_eq!(package.slug, "canon");
         reply.send(true).unwrap();
     });
@@ -121,14 +118,8 @@ async fn launch_proof_cors_and_one_use_upload() {
 }
 
 #[tokio::test]
-async fn lookup_returns_existing_or_requests_an_upgrade() {
-    let (client, url, receiver) = fixture(1, true).await;
-    assert_eq!(
-        json_body(client.get(&url).send().await.unwrap()).await["existing"],
-        true
-    );
-    assert!(matches!(receiver.await.unwrap(), Action::Reveal));
-    let (client, url, _guard) = fixture(2, false).await;
+async fn unsupported_handshake_requests_an_upgrade() {
+    let (client, url, _guard) = fixture(2).await;
     let response = client.get(&url).send().await.unwrap();
     assert_eq!(response.status(), StatusCode::UPGRADE_REQUIRED);
     assert_eq!(json_body(response).await["session"], TOKEN);
@@ -137,7 +128,7 @@ async fn lookup_returns_existing_or_requests_an_upgrade() {
 #[tokio::test]
 async fn a_different_score_or_missing_handshake_is_rejected() {
     for handshake in [true, false] {
-        let (client, url, receiver) = fixture(1, false).await;
+        let (client, url, receiver) = fixture(1).await;
         if handshake {
             client.get(&url).send().await.unwrap();
         }

@@ -39,6 +39,36 @@ fn insert(
     Ok(())
 }
 
+/// Keep edits made on the workspace with its matching head, without touching
+/// earlier revisions which can have the very same source and render key.
+pub(super) fn update_head_marks(
+    tx: &Connection,
+    document: DocumentId,
+    render: &str,
+    kind: &str,
+    body: &str,
+) -> Result<()> {
+    tx.execute(
+        "INSERT INTO score_memory (document_id,scope,kind,revision,body)
+         SELECT d.document_id, ?2 || ':' || v.version_id, ?3, 1, ?4
+         FROM documents d JOIN versions v ON v.version_id=d.head_version_id
+         LEFT JOIN score_memory m ON m.document_id=d.document_id
+              AND m.scope='package:' || v.source_hash AND m.kind='lastRender'
+         WHERE d.document_id=?1 AND (?2='package:' || v.source_hash OR m.body=?5)
+         ON CONFLICT(document_id,scope,kind) DO UPDATE SET revision=revision+1,
+              body=excluded.body WHERE body!=excluded.body",
+        params![
+            document.to_string(),
+            render,
+            kind,
+            body,
+            db::encode(&render)?
+        ],
+    )
+    .map_err(storage_error)?;
+    Ok(())
+}
+
 impl Library {
     /// Validate imported strokes before registering a website import.
     pub fn validate_memory_drawing(drawing: &Drawing) -> Result<()> {
@@ -89,8 +119,50 @@ impl Library {
             .ok_or_else(|| AppError::invalid("expected score memory object"))?
         {
             insert(&tx, document, render, kind, body, seed)?;
+            if !seed && kind == "annotations" {
+                update_head_marks(&tx, document, render, kind, &db::encode(body)?)?;
+            }
         }
         tx.commit().map_err(storage_error)
+    }
+
+    /// A version can retain its own ink even when two revisions have identical source.
+    /// Older libraries shared the render's ink across those revisions.
+    pub fn drawing_for_version(
+        &self,
+        document: DocumentId,
+        key: &ContentHash,
+        version: VersionId,
+        change: Option<Drawing>,
+    ) -> Result<Drawing> {
+        let version = self.get_version(document, version)?;
+        let (owner, manifest) = self.render(key)?;
+        if owner != document || manifest.source_hash != version.source_hash {
+            return Err(conflict("version does not match render"));
+        }
+        let scope = format!("{key}:{}", version.version_id);
+        let shared = self.drawing_for_render(document, key, None)?;
+        let mut conn = self.db()?;
+        let tx = conn.transaction().map_err(storage_error)?;
+        let body: Option<String> = tx.query_row(
+            "SELECT body FROM score_memory WHERE document_id=?1 AND scope=?2 AND kind='drawing'",
+            params![document.to_string(), scope], |r| r.get(0),
+        ).optional().map_err(storage_error)?;
+        let current = body.map(db::decode).transpose()?.unwrap_or(shared);
+        let Some(mut drawing) = change else {
+            return Ok(current);
+        };
+        super::drawing::validate(&drawing)?;
+        if drawing.revision != current.revision {
+            return Err(conflict("drawing has changed; reload before saving"));
+        }
+        drawing.revision = current
+            .revision
+            .checked_add(1)
+            .ok_or_else(|| conflict("drawing revision overflow"))?;
+        insert(&tx, document, &scope, "drawing", &json!(&drawing), false)?;
+        tx.commit().map_err(storage_error)?;
+        Ok(drawing)
     }
 
     /// Resolve the render inside the write transaction so a delayed save follows archived ink.
@@ -113,7 +185,7 @@ impl Library {
             .map_err(storage_error)?;
         if active.as_deref() == Some(&db::encode(key)?) {
             let drawing = match change {
-                Some(drawing) => super::drawing::save_live(&tx, document, drawing)?,
+                Some(drawing) => super::drawing::save_live(&tx, document, key.as_str(), drawing)?,
                 None => super::drawing::read_live(&tx, document)?,
             };
             tx.commit().map_err(storage_error)?;

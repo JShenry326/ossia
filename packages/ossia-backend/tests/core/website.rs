@@ -6,7 +6,6 @@ fn request() -> Request {
         slug: "air-1".into(),
         revision: ContentHash::of(b"1"),
         snapshot: json!({}),
-        embedded: None,
     }
 }
 
@@ -69,9 +68,55 @@ async fn rejects_disabled_changed_or_corrupt_publications_before_compile() {
     );
 }
 
+#[tokio::test]
+async fn existing_source_does_not_bypass_publication_integrity_checks() {
+    let f = Fixture::new(false).await;
+    let mut zip = std::io::Cursor::new(Vec::new());
+    ScorePackage::basic(
+        SOURCE.to_vec(),
+        "练习".into(),
+        "Practice".into(),
+        Default::default(),
+    )
+    .unwrap()
+    .write(&mut zip)
+    .unwrap();
+    let bytes = zip.into_inner();
+    let mut m = manifest();
+    m["import"] =
+        json!({"package":"score.ossia","bytes":bytes.len(),"sha256":ContentHash::of(&bytes)});
+    m["render"] = json!({"manifest":{"sourceHash":ContentHash::of(SOURCE)}});
+    for field in ["sha256", "render", "title", "snapshot", "size"] {
+        let mut m = m.clone();
+        let mut request = request();
+        let wrong = json!(ContentHash::of(b"wrong"));
+        match field {
+            "sha256" => m["import"]["sha256"] = wrong,
+            "render" => m["render"]["manifest"]["sourceHash"] = wrong,
+            "title" => m["title"]["zh"] = json!("different"),
+            "snapshot" => request.snapshot["sourceHash"] = wrong,
+            "size" => m["import"]["bytes"] = json!(ossia_library::MAX_WEBSITE_PACKAGE_BYTES + 1),
+            _ => unreachable!(),
+        }
+        let err = f
+            .runtime
+            .import_published(request, |_, file, _| {
+                Ok(match file {
+                    "manifest.json" => m.to_string().into_bytes(),
+                    "score.ossia" if field != "size" => bytes.clone(),
+                    _ => panic!("unexpected publication download"),
+                })
+            })
+            .unwrap_err();
+        assert_eq!(err.code, ErrorCode::InvalidRequest, "{field}");
+    }
+    f.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn imports_once_even_when_browser_and_file_arrive_together() {
+async fn imports_once_even_when_browser_requests_arrive_together() {
     let f = Fixture::new(true).await;
+    f.save(b"edited locally");
     let run = || {
         let rt = f.runtime.clone();
         tokio::task::spawn_blocking(move || {
@@ -96,7 +141,7 @@ async fn imports_once_even_when_browser_and_file_arrive_together() {
     );
     let result =
         crate::ipc::dispatch(&f.runtime, "website.lookup", json!({"slug":"air-1"})).unwrap();
-    assert_eq!(result["documentId"], a["documentId"]);
+    assert!(result["documentId"].is_null());
     assert!(
         f.runtime
             .library
@@ -108,33 +153,32 @@ async fn imports_once_even_when_browser_and_file_arrive_together() {
     );
 }
 
-fn offline_package() -> Request {
-    let mut package: Value = serde_json::from_str(include_str!(
+fn legacy_file(package: &Value) -> std::fs::File {
+    use std::io::Write;
+    let mut writer =
+        flate2::write::GzEncoder::new(tempfile::tempfile().unwrap(), flate2::Compression::fast());
+    writer.write_all(package.to_string().as_bytes()).unwrap();
+    writer.finish().unwrap()
+}
+
+fn legacy_payload() -> Value {
+    serde_json::from_str(include_str!(
         "../../../../tests/fixtures/contracts/website-score.json"
     ))
-    .unwrap();
-    assert_eq!(package.as_object_mut().unwrap().remove("v"), Some(json!(1)));
-    decode(package).unwrap()
+    .unwrap()
 }
 
 #[tokio::test]
 async fn offline_import_rejects_changed_source_without_network() {
     let f = Fixture::new(false).await;
-    let mut package = offline_package();
-    package.embedded.as_mut().unwrap().ly.push(' ');
-    let err = f
-        .runtime
-        .import_published(package, |_, _, _| {
-            panic!("offline import fetched the website")
-        })
-        .unwrap_err();
-    assert_eq!(err.code, ErrorCode::InvalidRequest);
-    assert!(
+    let mut package = legacy_payload();
+    package["embedded"]["ly"] = json!("changed");
+    assert_eq!(
         f.runtime
-            .library
-            .website_document("memory-check")
-            .unwrap()
-            .is_none()
+            .open_package(legacy_file(&package), None)
+            .unwrap_err()
+            .code,
+        ErrorCode::InvalidRequest
     );
 }
 
@@ -169,11 +213,7 @@ async fn verify_reopened_import(offline: bool) {
     ))
     .unwrap();
     assert_eq!(package.as_object_mut().unwrap().remove("v"), Some(json!(1)));
-    let mut request: Request = if offline {
-        offline_package()
-    } else {
-        decode(package).unwrap()
-    };
+    let mut request: Request = decode(package).unwrap();
     request.snapshot["tempo"]["reverb"] = json!("concertHall");
     let mut publication = manifest();
     publication["slug"] = json!(request.slug);
@@ -182,12 +222,36 @@ async fn verify_reopened_import(offline: bool) {
     let scheduler = tokio::spawn(runtime.clone().schedule());
     let rt = runtime.clone();
     let result = tokio::task::spawn_blocking(move || {
+        if offline {
+            let mut data = legacy_payload();
+            data["snapshot"]["tempo"]["reverb"] = json!("concertHall");
+            let preview = rt.open_package(legacy_file(&data), None)?;
+            let result =
+                rt.open_package(legacy_file(&data), Some(decode(preview["digest"].clone())?))?;
+            data["snapshot"]["annotations"] = json!([]);
+            assert_eq!(
+                rt.open_package(legacy_file(&data), None)?["documentId"],
+                result["documentId"]
+            );
+            return Ok(result);
+        }
+        let mut data = std::io::Cursor::new(Vec::new());
+        ScorePackage::basic(
+            SCORE.to_vec(),
+            "练习".into(),
+            "Practice".into(),
+            Default::default(),
+        )?
+        .write(&mut data)?;
+        let data = data.into_inner();
+        publication["import"] =
+            json!({"package":"score.ossia","bytes":data.len(),"sha256":ContentHash::of(&data)});
+        publication["render"] = json!({"manifest":{"sourceHash":ContentHash::of(SCORE)}});
         rt.import_published(request, |_, file, _| {
-            assert!(!offline, "offline import fetched the website");
-            Ok(if file == "score.ly" {
-                SCORE.to_vec()
-            } else {
-                publication.to_string().into_bytes()
+            Ok(match file {
+                "manifest.json" => publication.to_string().into_bytes(),
+                "score.ossia" => data.clone(),
+                _ => panic!("unexpected website fetch"),
             })
         })
     })
@@ -195,21 +259,32 @@ async fn verify_reopened_import(offline: bool) {
     .unwrap()
     .unwrap();
     let id: DocumentId = decode(result["documentId"].clone()).unwrap();
-    // A package downloaded later may contain a new revision and a different
-    // practice state. An active copy must work offline and keep its own values.
-    let existing = runtime
-        .import_published(
-            Request {
-                slug: "memory-check".into(),
-                revision: ContentHash::of(b"updated publication"),
-                snapshot: json!({"minimap": false, "annotations": []}),
-                embedded: None,
-            },
-            |_, _, _| panic!("existing copies should not fetch the website"),
-        )
-        .unwrap();
-    assert_eq!(existing["existing"], true);
-    assert_eq!(existing["documentId"], result["documentId"]);
+    if !offline {
+        let existing = runtime
+            .import_published(
+                Request {
+                    slug: "memory-check".into(),
+                    revision: ContentHash::of(b"updated publication"),
+                    snapshot: json!({"minimap": false, "annotations": []}),
+                },
+                |_, file, _| {
+                    Ok(match file {
+                        "manifest.json" => {
+                            let mut m = manifest();
+                            m["slug"] = json!("memory-check");
+                            m["revision"] = json!(ContentHash::of(b"updated publication"));
+                            m["import"]["sourceHash"] = json!(ContentHash::of(SCORE));
+                            m.to_string().into_bytes()
+                        }
+                        "score.ly" => SCORE.to_vec(),
+                        _ => panic!(),
+                    })
+                },
+            )
+            .unwrap();
+        assert_eq!(existing["existing"], true);
+        assert_eq!(existing["documentId"], result["documentId"]);
+    }
     let context = runtime.context(id).unwrap();
     assert_eq!(
         context.selection.unwrap().annotations[0].text,
@@ -240,14 +315,9 @@ async fn verify_reopened_import(offline: bool) {
     assert_eq!(state["loop"]["active"], false);
     assert_eq!(state["loop"]["last"], json!([1, 2, 2]));
     assert_eq!(reopened.drawing(id).unwrap().strokes.len(), 1);
-    assert!(
-        reopened
-            .website_document("memory-check")
-            .unwrap()
-            .unwrap()
-            .pending
-            .is_none()
-    );
+    let website = reopened.website_document("memory-check").unwrap();
+    assert_eq!(website.is_none(), offline);
+    assert!(website.is_none_or(|copy| copy.pending.is_none()));
 }
 
 #[cfg(all(debug_assertions, any(target_os = "macos", windows)))]
@@ -302,6 +372,7 @@ async fn unknown_reverb_is_rejected_before_fetching_a_score() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn import_keeps_reverb_off_without_instrument_overrides() {
     let f = Fixture::new(true).await;
+    f.save(b"edited locally");
     let rt = f.runtime.clone();
     let result = tokio::task::spawn_blocking(move || {
         let mut import = request();
@@ -319,4 +390,114 @@ async fn import_keeps_reverb_off_without_instrument_overrides() {
     .unwrap();
     let id: DocumentId = decode(result["documentId"].clone()).unwrap();
     assert_eq!(f.runtime.library.score_settings(id).unwrap().reverb, None);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn published_open_matches_current_source_across_entry_points() {
+    let f = Fixture::new(true).await;
+    let rt = f.runtime.clone();
+    let publish = move |source: &'static [u8]| {
+        let rt = rt.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut request = request();
+            request.revision = ContentHash::of(source);
+            request.snapshot = json!({"tempo":{"rate":1,"accents":[0],"reverb":null}});
+            let mut publication = manifest();
+            let mut bytes = std::io::Cursor::new(Vec::new());
+            ScorePackage::basic(
+                source.to_vec(),
+                "练习".into(),
+                "Practice".into(),
+                Default::default(),
+            )
+            .unwrap()
+            .write(&mut bytes)
+            .unwrap();
+            let data = bytes.into_inner();
+            publication["revision"] = json!(request.revision);
+            publication["render"] = json!({"manifest":{"sourceHash":ContentHash::of(source)}});
+            publication["import"] =
+                json!({"package":"score.ossia","bytes":data.len(),"sha256":ContentHash::of(&data)});
+            let result = rt
+                .import_published(request, |_, file, _| {
+                    Ok(match file {
+                        "manifest.json" => publication.to_string().into_bytes(),
+                        "score.ossia" => data.clone(),
+                        _ => panic!("unexpected asset"),
+                    })
+                })
+                .unwrap();
+            let mut file = tempfile::tempfile().unwrap();
+            std::io::Write::write_all(&mut file, &data).unwrap();
+            assert_eq!(
+                rt.open_package(file, None).unwrap()["documentId"],
+                result["documentId"]
+            );
+            decode::<DocumentId>(result["documentId"].clone()).unwrap()
+        })
+    };
+    let id = publish(SOURCE).await.unwrap();
+    assert_eq!(id, f.doc.document_id);
+    assert_eq!(
+        f.runtime.library.score_settings(id).unwrap().reverb,
+        Some(Reverb::RecitalHall)
+    );
+    f.save(b"edited locally");
+    let second = publish(SOURCE).await.unwrap();
+    assert_ne!(second, id);
+    assert_eq!(
+        f.runtime.library.score_settings(second).unwrap().reverb,
+        None
+    );
+    assert_eq!(publish(SOURCE).await.unwrap(), second);
+    let third = publish(b"BROKEN changed publication").await.unwrap();
+    assert_ne!(third, second);
+    let draft = f.runtime.library.get_document(third).unwrap();
+    assert!(draft.head_version_id.is_none());
+    assert_eq!(
+        draft.source_hash,
+        ContentHash::of(b"BROKEN changed publication")
+    );
+    assert_eq!(publish(SOURCE).await.unwrap(), second);
+    f.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn file_confirmation_and_browser_open_share_one_import() {
+    let f = Fixture::new(true).await;
+    f.save(b"edited locally");
+    let mut file = tempfile::tempfile().unwrap();
+    ScorePackage::basic(
+        SOURCE.to_vec(),
+        "练习".into(),
+        "Practice".into(),
+        Default::default(),
+    )
+    .unwrap()
+    .write(&mut file)
+    .unwrap();
+    let preview = f
+        .runtime
+        .open_package(file.try_clone().unwrap(), None)
+        .unwrap();
+    let confirm = decode(preview["digest"].clone()).unwrap();
+    let rt = f.runtime.clone();
+    let offline =
+        tokio::task::spawn_blocking(move || rt.open_package(file, Some(confirm)).unwrap());
+    let rt = f.runtime.clone();
+    let online = tokio::task::spawn_blocking(move || {
+        rt.import_published(request(), |_, file, _| {
+            Ok(match file {
+                "manifest.json" => manifest().to_string().into_bytes(),
+                "score.ly" => SOURCE.to_vec(),
+                _ => panic!(),
+            })
+        })
+        .unwrap()
+    });
+    assert_eq!(
+        online.await.unwrap()["documentId"],
+        offline.await.unwrap()["documentId"]
+    );
+    f.finish().await;
 }

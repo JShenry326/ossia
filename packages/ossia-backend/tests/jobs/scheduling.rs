@@ -273,6 +273,8 @@ async fn running_import_restore_output_cancellation_finishes_before_publishing()
             omit_unpaired_slurs: None,
             reverb: None,
             audio_range: None,
+            include_annotations: None,
+            include_history: None,
             include_drawing: None,
             wait_ms: None,
         })
@@ -304,6 +306,8 @@ async fn output_progress_is_live_and_cleared_after_cancellation() {
             pdf_outline: None,
             png_quality: None,
             png_transparent: None,
+            include_annotations: None,
+            include_history: None,
             include_drawing: None,
             output_path: None,
             output_directory: None,

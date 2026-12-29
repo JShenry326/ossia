@@ -51,8 +51,13 @@ pub struct ContentHash(String);
 
 impl ContentHash {
     pub fn of(bytes: &[u8]) -> Self {
+        Self::from_digest(Sha256::digest(bytes).into())
+    }
+
+    /// Construct a content hash from a completed streaming SHA-256 digest.
+    pub fn from_digest(digest: [u8; 32]) -> Self {
         let mut hash = String::with_capacity(64);
-        for byte in Sha256::digest(bytes) {
+        for byte in digest {
             write!(&mut hash, "{byte:02x}").expect("writing to a string cannot fail");
         }
         Self(hash)

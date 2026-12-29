@@ -116,9 +116,7 @@ fn job_timeout(work: &Work) -> Duration {
                 format: OutputFormat::Wav,
                 ..
             },
-            _,
-            _,
-            _,
+            ..,
         ) => Duration::from_secs(10 * 60),
         _ => Duration::from_secs(120),
     }
@@ -393,16 +391,7 @@ impl Runtime {
         self.wait_for_job(job.job_id, Some(wait_ms))
     }
 
-    pub fn import(&self, args: ImportArgs, bytes: Vec<u8>) -> Result<Job> {
-        self.enqueue_import(args, bytes, None)
-    }
-
-    pub(super) fn enqueue_import(
-        &self,
-        mut args: ImportArgs,
-        bytes: Vec<u8>,
-        website: Option<Box<ossia_library::WebsiteImport>>,
-    ) -> Result<Job> {
+    pub fn import(&self, mut args: ImportArgs, bytes: Vec<u8>) -> Result<Job> {
         self.available()?;
         if args.expect.is_some() && args.reference.is_some() {
             return Err(invalid("expect and reference cannot be used together"));
@@ -512,7 +501,6 @@ impl Runtime {
         let job = self.enqueue(
             job,
             Work::Import(ImportWork {
-                website,
                 midi_notation: args.midi_notation,
                 musicxml_converter: args.musicxml_converter,
                 audio_options: args.audio_options,
@@ -559,15 +547,7 @@ impl Runtime {
     pub fn output(&self, args: OutputArgs) -> Result<Job> {
         self.available()?;
         let wait_ms = validate_wait_ms(args.wait_ms)?;
-        let snapshot = match &args.source {
-            OutputSource::Job { job_id } => {
-                let (job, _) = self.library.checked_job(*job_id)?;
-                self.library
-                    .job_snapshot(job.job_id)?
-                    .ok_or_else(|| invalid("output source job has no snapshot"))?
-            }
-            OutputSource::Version { version_id } => self.library.version_snapshot(*version_id)?,
-        };
+        let snapshot = self.library.output_snapshot(&args)?;
         let document_id = snapshot.document_id();
         let _mutation = self.begin_document_mutation(document_id)?;
         if let OutputSource::Version { version_id } = &args.source {
@@ -579,20 +559,31 @@ impl Runtime {
         if args.include_drawing == Some(true)
             && !matches!(
                 args.format,
-                OutputFormat::Pdf | OutputFormat::Png | OutputFormat::Svg
+                OutputFormat::Pdf | OutputFormat::Png | OutputFormat::Svg | OutputFormat::Ossia
             )
         {
-            return Err(invalid("includeDrawing supports only PDF, PNG and SVG"));
+            return Err(invalid(
+                "includeDrawing supports only PDF, PNG, SVG and Ossia",
+            ));
         }
-        let drawing = if args.include_drawing == Some(true) {
-            Some(
-                self.library
-                    .drawing_for_snapshot(self.engine.as_ref(), &snapshot)?,
-            )
+        let drawing = if args.include_drawing == Some(true) && args.format != OutputFormat::Ossia {
+            Some(self.library.visual_output_drawing(
+                self.engine.as_ref(),
+                &snapshot,
+                &args.source,
+            )?)
         } else {
             None
         };
         let destination = output_destination(&args, document_id)?;
+        // Pin a read view now so the worker can stage history without observing later edits.
+        let package = if args.format == OutputFormat::Ossia {
+            Some(Box::new(
+                self.library.prepare_score_package(&snapshot, &args)?,
+            ))
+        } else {
+            None
+        };
         let settings = if args.format == OutputFormat::Wav {
             Some(self.library.score_settings(document_id)?)
         } else {
@@ -603,7 +594,7 @@ impl Runtime {
             .create_job("output", Some(document_id), Some(&snapshot))?;
         let job = self.enqueue(
             job,
-            Work::Output(args, destination, drawing, settings),
+            Work::Output(args, destination, drawing, settings, package),
             false,
         )?;
         self.wait_for_job(job.job_id, Some(wait_ms))

@@ -3,15 +3,10 @@ mod receiver;
 
 use crate::{Management, config, preferences, storage, window};
 use clap::Parser;
-use ossia_backend::score_package::{MAX_COMPRESSED_BYTES, MAX_FILE_BYTES, Package, valid_score};
+use ossia_backend::score_package::{MAX_PACKAGE_BYTES, Package, valid_score};
 use ossia_backend::{AppError, DocumentId, ErrorCode, Result, UiLanguage, cli, ipc, server};
 use serde_json::json;
-use std::{
-    ffi::OsString,
-    io::Read,
-    path::{Path, PathBuf},
-    sync::Mutex,
-};
+use std::{ffi::OsString, io::Write, path::Path, sync::Mutex};
 use tauri::{Emitter, Manager, Url};
 
 const MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -21,6 +16,7 @@ const EXTENSION: &str = "ossia";
 pub(crate) struct Bridge {
     selection: Mutex<Option<DocumentId>>,
     receiver: receiver::Receiver,
+    upload: Mutex<Option<tempfile::NamedTempFile>>,
 }
 
 impl Bridge {
@@ -65,22 +61,6 @@ pub fn desktop_arguments() -> cli::Args {
 // Never replay an import or pass a private session token into an update installer.
 pub(crate) fn relaunch_arguments() -> impl Iterator<Item = OsString> {
     std::env::args_os().skip(if launch_argument().is_some() { 2 } else { 1 })
-}
-
-fn read_package(path: PathBuf) -> Result<Package> {
-    if !package_path(&path) || !path.symlink_metadata().map_err(storage)?.is_file() {
-        return Err(AppError::invalid("expected an .ossia file"));
-    }
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)
-        .map_err(storage)?
-        .take((MAX_COMPRESSED_BYTES + 1) as u64)
-        .read_to_end(&mut bytes)
-        .map_err(storage)?;
-    if bytes.len() > MAX_COMPRESSED_BYTES {
-        return Err(AppError::invalid("compressed Ossia file exceeds 57 MiB"));
-    }
-    Package::decode_file(&bytes, MAX_FILE_BYTES)
 }
 
 async fn backend(app: &tauri::AppHandle) -> Result<String> {
@@ -153,29 +133,65 @@ pub(crate) async fn management_drop_score(
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err(AppError::invalid("expected a binary Ossia file"));
     };
-    if bytes.len() > MAX_COMPRESSED_BYTES {
-        return Err(AppError::invalid("oversized Ossia file"));
-    }
-    let bytes = bytes.clone();
-    let package =
-        tauri::async_runtime::spawn_blocking(move || Package::decode_file(&bytes, MAX_FILE_BYTES))
-            .await
-            .map_err(storage)??;
-    import_local(&app, package).await
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok())
+            .ok_or_else(|| AppError::invalid("invalid upload header"))
+    };
+    let offset = header("x-ossia-offset")?;
+    let total = header("x-ossia-total")?;
+    let file = {
+        let bridge = app.state::<Bridge>();
+        let mut slot = bridge.upload.lock().map_err(storage)?;
+        let mut file = if offset == 0 {
+            tempfile::Builder::new()
+                .suffix(".ossia")
+                .tempfile()
+                .map_err(storage)?
+        } else {
+            slot.take()
+                .ok_or_else(|| AppError::invalid("missing upload"))?
+        };
+        if total > MAX_PACKAGE_BYTES
+            || offset >= total
+            || bytes.is_empty()
+            || bytes.len() > 1024 * 1024
+            || bytes.len() as u64 > total - offset
+            || file.as_file().metadata().map_err(storage)?.len() != offset
+        {
+            return Err(AppError::invalid("invalid score package chunk"));
+        }
+        file.write_all(bytes).map_err(storage)?;
+        if offset + (bytes.len() as u64) < total {
+            *slot = Some(file);
+            return Ok(());
+        }
+        file
+    };
+    import_local(&app, file.path()).await
 }
 
-async fn import_local(app: &tauri::AppHandle, package: Package) -> Result<()> {
+async fn import_local(app: &tauri::AppHandle, path: &Path) -> Result<()> {
     let endpoint = backend(app).await?;
-    let lookup = ipc::call(&endpoint, "website.lookup", json!({"slug":package.slug})).await?;
-    let existing: Option<DocumentId> =
-        serde_json::from_value(lookup["documentId"].clone()).map_err(storage)?;
-    if let Some(id) = existing {
-        return reveal(app, id);
+    let mut result = ipc::call(&endpoint, "score-package.open", json!({"path":path})).await?;
+    if let Some(label) = result["slug"].as_str() {
+        if !confirm_source(language(app), label).await {
+            return Ok(());
+        }
+        result = ipc::call(
+            &endpoint,
+            "score-package.open",
+            json!({"path":path,"confirm":result["digest"]}),
+        )
+        .await?;
     }
-    if !confirm_source(language(app), &package.slug).await {
-        return Ok(());
-    }
-    import(app, &endpoint, package).await
+    reveal(
+        app,
+        serde_json::from_value(result["documentId"].clone()).map_err(storage)?,
+    )
 }
 
 async fn handle(app: &tauri::AppHandle, url: Url) -> Result<()> {
@@ -186,23 +202,13 @@ async fn handle(app: &tauri::AppHandle, url: Url) -> Result<()> {
         let path = url
             .to_file_path()
             .map_err(|_| AppError::invalid("invalid import path"))?;
-        let package = tauri::async_runtime::spawn_blocking(move || read_package(path))
-            .await
-            .map_err(storage)??;
-        return import_local(app, package).await;
+        return import_local(app, &path).await;
     }
     let link = receiver::Link::parse(url)?;
     let endpoint = backend(app).await?;
-    let lookup = ipc::call(&endpoint, "website.lookup", json!({"slug":link.slug})).await?;
-    let existing: Option<DocumentId> =
-        serde_json::from_value(lookup["documentId"].clone()).map_err(storage)?;
     let bridge = app.state::<Bridge>();
-    match bridge.receiver.receive(link, existing.is_some()).await? {
-        Some(receiver::Action::Reveal) => reveal(
-            app,
-            existing.ok_or_else(|| AppError::invalid("missing score"))?,
-        ),
-        Some(receiver::Action::Import(package, reply)) => {
+    match bridge.receiver.receive(link).await? {
+        Some((package, reply)) => {
             let result = import(app, &endpoint, package).await;
             let _ = reply.send(result.is_ok());
             result

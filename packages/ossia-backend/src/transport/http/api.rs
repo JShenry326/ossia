@@ -165,8 +165,21 @@ pub(super) async fn api(
 
     if parts.len() == 3 && parts[0] == "jobs" && parts[2] == "output" && method == "GET" {
         let filename = output_filename(request.uri().query().unwrap_or(""))?;
-        let (outcome, bytes) = state.runtime.export_bytes(id(parts[1])?)?;
-        let mut response = bytes.into_response();
+        let job = id(parts[1])?;
+        let (outcome, file) =
+            tokio::task::spawn_blocking(move || state.runtime.export_download(job))
+                .await
+                .map_err(storage)??;
+        let mut response = match file {
+            tempfile::SpooledData::InMemory(bytes) => bytes.into_inner().into_response(),
+            tempfile::SpooledData::OnDisk(file) => {
+                let stream = tokio_util::io::ReaderStream::new(tokio::fs::File::from_std(file));
+                Response::new(axum::body::Body::from_stream(stream))
+            }
+        };
+        response
+            .headers_mut()
+            .insert(header::CONTENT_LENGTH, outcome.bytes.into());
         response.headers_mut().insert(
             header::CONTENT_TYPE,
             HeaderValue::from_str(&outcome.media_type)
@@ -330,7 +343,16 @@ pub(super) async fn api(
                 } else {
                     None
                 };
-                let drawing = runtime.library.drawing_for_render(document, &key, change)?;
+                let drawing = if query.is_empty() {
+                    runtime.library.drawing_for_render(document, &key, change)?
+                } else {
+                    let version = id(query
+                        .strip_prefix("version=")
+                        .ok_or_else(|| invalid("invalid drawing version"))?)?;
+                    runtime
+                        .library
+                        .drawing_for_version(document, &key, version, change)?
+                };
                 if method == "PUT" {
                     runtime.emit(
                         "drawing-changed",

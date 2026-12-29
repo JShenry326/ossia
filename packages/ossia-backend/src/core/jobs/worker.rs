@@ -130,14 +130,7 @@ impl Runtime {
                         confirmation: args.confirmation.as_ref(),
                         author: &args.author,
                     };
-                    let outcome = if let Some(website) = args.website.as_ref() {
-                        self.library.import_website(
-                            self.engine.as_ref(),
-                            request,
-                            website,
-                            &import_context,
-                        )?
-                    } else if let Some(reference) = args.reference.as_ref() {
+                    let outcome = if let Some(reference) = args.reference.as_ref() {
                         self.library.import_with_reference(
                             self.engine.as_ref(),
                             request,
@@ -158,9 +151,6 @@ impl Runtime {
                         json!({"jobId":task.job.job_id,"status":outcome.report.status,"format":args.format}),
                     );
                     if let Some(document) = &outcome.document {
-                        if let Some(website) = args.website {
-                            self.restore_website_snapshot(document.document_id, website.snapshot)?;
-                        }
                         self.emit(
                             "document-created",
                             Some(document.document_id),
@@ -182,7 +172,7 @@ impl Runtime {
                     },
                     &task.context,
                 )?),
-                Work::Output(args, destination, drawing, settings) => {
+                Work::Output(args, destination, drawing, settings, package) => {
                     crate::diagnostics::event(
                         "info",
                         "output.started",
@@ -193,6 +183,20 @@ impl Runtime {
                         json!({"jobId":task.job.job_id, "format":args.format, "phase":"export"});
                     let result = (|| match destination {
                         OutputDestination::File(destination) => {
+                            if let Some(capture) = package {
+                                let package = self
+                                    .library
+                                    .collect_score_package(*capture, &task.context)?;
+                                return value(package.publish_output(
+                                    &args.source,
+                                    task.job.document_id.ok_or_else(|| {
+                                        storage("package output missing document")
+                                    })?,
+                                    self.engine.build_id(),
+                                    &destination,
+                                    &task.context,
+                                )?);
+                            }
                             let outcome = self.library.output_with_settings(
                                 self.engine.as_ref(),
                                 &args,

@@ -2,6 +2,7 @@
 //! Temporary files keep both process and HTTP messages independent of score size.
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use ossia_engine::Cancellation;
 use std::{
     fs::File,
     io::{Read, Write},
@@ -10,7 +11,7 @@ use std::{
 use uuid::Uuid;
 
 const BLOCK: usize = 512 * 1024;
-const MAX_COPY: u64 = 2 * 1024 * 1024 * 1024;
+const MAX_COPY: u64 = crate::score_package::MAX_PACKAGE_BYTES;
 const IDLE: Duration = Duration::from_secs(90);
 const MAX_SESSIONS: usize = 8;
 
@@ -23,7 +24,7 @@ struct Outgoing {
 }
 
 enum Session {
-    Preparing,
+    Preparing(Cancellation),
     Sending(Outgoing),
     Receiving {
         source: Uuid,
@@ -33,7 +34,7 @@ enum Session {
         total: Option<u64>,
         offset: u64,
     },
-    Publishing,
+    Publishing(Cancellation),
     Finished(DocumentId, String),
     Failed(AppError),
     Closed,
@@ -62,10 +63,10 @@ impl Copies {
             .filter(|(_, s)| {
                 matches!(
                     s,
-                    Session::Preparing
+                    Session::Preparing(_)
                         | Session::Sending(_)
                         | Session::Receiving { .. }
-                        | Session::Publishing
+                        | Session::Publishing(_)
                 )
             })
             .count()
@@ -130,23 +131,12 @@ impl Runtime {
             return Err(expired());
         }
         let allow_lan = self.permits_copy().is_ok();
-        self.copies.reserve(offer.ticket, Session::Preparing)?;
+        let run = RunContext::new(IDLE);
+        self.copies
+            .reserve(offer.ticket, Session::Preparing(run.cancellation.clone()))?;
         let export = (|| -> Result<Outgoing> {
             let mut file = tempfile::tempfile().map_err(storage)?;
-            self.library.export_score_copy(id, &mut file, |hash| {
-                let state = self.state();
-                state
-                    .selections
-                    .get(&id)
-                    .filter(|s| s.selection.source_hash == *hash)
-                    .map(|s| {
-                        (
-                            s.selection.annotations.clone(),
-                            s.annotation_regions.clone(),
-                        )
-                    })
-                    .unwrap_or_default()
-            })?;
+            self.library.export_score_copy(id, &mut file, &run)?;
             let total = file.metadata().map_err(storage)?.len();
             if total > MAX_COPY {
                 return Err(invalid("score copy too large"));
@@ -161,7 +151,7 @@ impl Runtime {
         })();
         let mut sessions = self.copies.sessions()?;
         let slot = sessions.get_mut(&offer.ticket).ok_or_else(expired)?;
-        if !matches!(slot.1, Session::Preparing) {
+        if !matches!(slot.1, Session::Preparing(_)) {
             return Err(expired());
         }
         match export {
@@ -192,7 +182,7 @@ impl Runtime {
             return Ok(None);
         };
         let out = match slot {
-            Session::Preparing => return Ok(None),
+            Session::Preparing(_) => return Ok(None),
             Session::Sending(out) => out,
             Session::Failed(error) => return Err(error.clone()),
             _ => return Err(expired()),
@@ -231,6 +221,9 @@ impl Runtime {
                 if let Some((_, slot)) = sessions.get_mut(&ticket)
                     && !matches!(slot, Session::Finished(..))
                 {
+                    if let Session::Preparing(token) | Session::Publishing(token) = slot {
+                        token.cancel();
+                    }
                     *slot = Session::Closed;
                 }
                 Ok(ScoreCopyResult::Ready)
@@ -308,6 +301,12 @@ impl Runtime {
         let bytes = STANDARD
             .decode(chunk.data)
             .map_err(|_| invalid("invalid score copy block"))?;
+        if request.offset == 0 && !bytes.starts_with(b"PK\x03\x04") {
+            return Err(AppError::new(
+                ErrorCode::RuntimeIncompatible,
+                "score-copy-incompatible",
+            ));
+        }
         if chunk.total > MAX_COPY
             || bytes.is_empty()
             || bytes.len() > BLOCK
@@ -344,20 +343,22 @@ impl Runtime {
                 total: chunk.total,
             });
         }
-        let Session::Receiving { mut file, .. } = std::mem::replace(state, Session::Publishing)
+        let run = RunContext::new(IDLE);
+        let Session::Receiving { mut file, .. } =
+            std::mem::replace(state, Session::Publishing(run.cancellation.clone()))
         else {
             unreachable!()
         };
         drop(sessions);
         let copy = self
             .library
-            .import_score_copy(&mut file, context::validate_annotations, || {
+            .import_score_copy(&mut file, &run, context::validate_annotations, || {
                 if is_lan {
                     self.permits_copy()?;
                 }
                 if !matches!(
                     self.copies.sessions()?.get(&ticket),
-                    Some((_, Session::Publishing))
+                    Some((_, Session::Publishing(_)))
                 ) {
                     return Err(AppError::new(ErrorCode::Cancelled, "score-copy-cancelled"));
                 }
@@ -369,33 +370,24 @@ impl Runtime {
                 }
             })?;
         let id = copy.document_id;
-        let hash = copy.workspace_hash;
-        if !copy.annotations.is_empty() {
-            let mut state = self.state();
-            state.observed.insert(id, hash.clone());
-            state.selections.insert(
-                id,
-                SelectionState {
-                    selection: Selection {
-                        document_id: id,
-                        source_hash: hash.clone(),
-                        targets: vec![],
-                        annotations: copy.annotations,
-                    },
-                    regions: vec![],
-                    annotation_regions: copy.annotation_regions,
-                },
-            );
-        }
+        let title = copy.title.clone();
+        self.publish_copy(copy);
         self.copies.sessions()?.insert(
             ticket,
-            (Instant::now(), Session::Finished(id, copy.title.clone())),
+            (Instant::now(), Session::Finished(id, title.clone())),
         );
-        self.emit("document-created", Some(id), Some(hash), json!({}));
+
         Ok(ScoreCopyResult::Copied {
             document_id: id,
-            title: copy.title,
+            title,
         })
+    }
+
+    pub(super) fn publish_copy(&self, copy: ossia_library::CopiedScore) {
+        let id = copy.document_id;
+        let hash = copy.workspace_hash;
+        self.state().observed.insert(id, hash.clone());
+        self.emit("document-created", Some(id), Some(hash), json!({}));
     }
 
     fn start_receiving(&self, request: &ScoreClaim, lan: bool) -> Result<()> {

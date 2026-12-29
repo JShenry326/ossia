@@ -1,4 +1,4 @@
-//! Website identity belongs to a library document, independently of edits and renames.
+//! Keep publication provenance and pending browser memory on newly created documents.
 use crate::*;
 
 /// Validated publication and the browser snapshot captured on first import.
@@ -6,7 +6,7 @@ pub struct WebsiteImport {
     pub slug: String,
     pub revision: ContentHash,
     pub snapshot: serde_json::Value,
-    pub settings: ScoreSettings,
+    pub reverb: Option<Reverb>,
 }
 
 /// A pending snapshot survives a shutdown between publication and state restoration.
@@ -44,46 +44,32 @@ impl Library {
         Ok(())
     }
 
-    /// Create the origin and pending memory in the same transaction as the score.
-    pub fn import_website(
-        &self,
-        engine: &dyn EngineBackend,
-        request: ImportRequest<'_>,
-        website: &WebsiteImport,
-        context: &RunContext,
-    ) -> Result<ImportOutcome> {
-        documents::score_settings::validate(&website.settings)?;
-        self.import_checked(engine, request, None, None, Some(website), context)
+    /// Recover only the snapshot originally published with this exact document.
+    pub fn pending_website_snapshot(&self, id: DocumentId) -> Result<Option<serde_json::Value>> {
+        let body: Option<String> = self
+            .db()?
+            .query_row(
+                "SELECT pending FROM website_imports WHERE document_id=?1 AND pending IS NOT NULL",
+                [id.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(storage_error)?;
+        body.map(db::decode).transpose()
     }
 }
 
 pub(super) fn record(tx: &Connection, id: DocumentId, website: &WebsiteImport) -> Result<()> {
-    let inserted = tx
-        .execute(
-            "INSERT INTO website_imports(document_id,slug,revision,pending)
-         SELECT ?1,?2,?3,?4 WHERE NOT EXISTS (
-           SELECT 1 FROM website_imports JOIN documents USING(document_id)
-           WHERE slug=?2 AND deleted_at IS NULL)",
-            params![
-                id.to_string(),
-                website.slug,
-                website.revision.as_str(),
-                db::encode(&website.snapshot)?
-            ],
-        )
-        .map_err(storage_error)?;
-    if inserted == 0 {
-        return Err(conflict("website score already imported"));
-    }
-    if website.settings != ScoreSettings::default() {
-        let mut settings = website.settings.clone();
-        settings.revision = 1;
-        tx.execute(
-            "INSERT INTO score_settings VALUES (?1,1,?2)",
-            params![id.to_string(), db::encode(&settings)?],
-        )
-        .map_err(storage_error)?;
-    }
+    tx.execute(
+        "INSERT INTO website_imports(document_id,slug,revision,pending) VALUES (?1,?2,?3,?4)",
+        params![
+            id.to_string(),
+            website.slug,
+            website.revision.as_str(),
+            db::encode(&website.snapshot)?
+        ],
+    )
+    .map_err(storage_error)?;
     Ok(())
 }
 

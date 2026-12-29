@@ -2,7 +2,7 @@ use crate::*;
 use schemars::JsonSchema;
 use ts_rs::TS;
 
-/// Immutable snapshot source for a generated output file.
+/// Source fixed when an output task is submitted. Drafts are available only for Ossia packages.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(
     tag = "kind",
@@ -10,15 +10,17 @@ use ts_rs::TS;
     rename_all_fields = "camelCase"
 )]
 pub enum OutputSource {
+    Draft { document_id: DocumentId },
     Job { job_id: JobId },
     Version { version_id: VersionId },
 }
 
-/// Output file format for a job or version snapshot.
+/// Output file format for a source snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum OutputFormat {
     Ly,
+    Ossia,
     Svg,
     Png,
     Pdf,
@@ -84,7 +86,15 @@ pub struct OutputArgs {
     /// PNG only. Use a transparent background.
     #[schemars(extend("default" = false))]
     pub png_transparent: Option<bool>,
-    /// PDF, SVG and PNG only. Capture the current freehand drawing at submission.
+    /// Ossia draft/version only. Include annotations for the source and any included versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub include_annotations: Option<bool>,
+    /// Ossia draft/version only. Include saved versions up to the selected source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub include_history: Option<bool>,
+    /// PDF, SVG, PNG or Ossia draft/version. Include freehand drawings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub include_drawing: Option<bool>,
@@ -118,6 +128,60 @@ pub struct OutputArgs {
     /// Maximum milliseconds to wait for the job. Zero returns immediately.
     #[schemars(range(max = 30000), extend("default" = 0))]
     pub wait_ms: Option<u64>,
+}
+
+impl OutputArgs {
+    /// Check package-only requests before acquiring a source or creating output files.
+    pub fn validate_package_options(&self) -> Result<(), AppError> {
+        if self.format != OutputFormat::Ossia {
+            if matches!(self.source, OutputSource::Draft { .. }) {
+                return Err(AppError::new(
+                    ErrorCode::InvalidRequest,
+                    "draft sources require format ossia",
+                ));
+            }
+            if self.include_annotations.is_some() || self.include_history.is_some() {
+                return Err(AppError::new(
+                    ErrorCode::InvalidRequest,
+                    "includeAnnotations and includeHistory require format ossia",
+                ));
+            }
+            return Ok(());
+        }
+        if matches!(self.source, OutputSource::Job { .. })
+            && [
+                self.include_drawing,
+                self.include_annotations,
+                self.include_history,
+            ]
+            .contains(&Some(true))
+        {
+            return Err(AppError::new(
+                ErrorCode::InvalidRequest,
+                "Ossia attachments require a draft or version source",
+            ));
+        }
+        if self.pages.is_some()
+            || self.width.is_some()
+            || self.pdf_password.is_some()
+            || self.pdf_outline.is_some()
+            || self.png_quality.is_some()
+            || self.png_transparent.is_some()
+            || self.output_directory.is_some()
+            || self.crop.is_some()
+            || self.padding_staff_spaces.is_some()
+            || self.expand_repeats.is_some()
+            || self.omit_unpaired_slurs.is_some()
+            || self.reverb.is_some()
+            || self.audio_range.is_some()
+        {
+            return Err(AppError::new(
+                ErrorCode::InvalidRequest,
+                "Ossia packages export one complete editable score",
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Notation affected by an export warning, independent of diagnostic wording.

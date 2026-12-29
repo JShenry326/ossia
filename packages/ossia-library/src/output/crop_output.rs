@@ -117,6 +117,9 @@ impl Library {
             return Err(AppError::invalid("crop output supports only SVG and PNG"));
         }
         let (snapshot, engine_build_id, mut render) = match &request.source {
+            OutputSource::Draft { .. } => {
+                return Err(AppError::invalid("draft sources require format ossia"));
+            }
             OutputSource::Job { job_id } => {
                 let (job, result) = self.checked_job(*job_id)?;
                 let snapshot = self.job_snapshot(job.job_id)?.ok_or_else(not_found)?;

@@ -3737,6 +3737,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "tokio",
+ "tokio-util",
  "toml",
  "tower-http 0.7.1",
  "tracing",
@@ -3878,6 +3879,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "tracing",
+ "zip",
 ]
 
 [[package]]

@@ -3227,7 +3227,7 @@
   },
   {
     "name": "ossia_output",
-    "description": "Export a completed job snapshot or immutable score version. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
+    "description": "Export a completed job snapshot or saved version. Format ossia also supports a current draft without compiling. Use a draft or version to include annotations, drawings or history. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
     "inputSchema": {
       "$defs": {
         "MeasureRange": {
@@ -3323,9 +3323,10 @@
           ]
         },
         "OutputFormat": {
-          "description": "Output file format for a job or version snapshot.",
+          "description": "Output file format for a source snapshot.",
           "enum": [
             "ly",
+            "ossia",
             "svg",
             "png",
             "pdf",
@@ -3336,8 +3337,25 @@
           "type": "string"
         },
         "OutputSource": {
-          "description": "Immutable snapshot source for a generated output file.",
+          "description": "Source fixed when an output task is submitted. Drafts are available only for Ossia packages.",
           "oneOf": [
+            {
+              "properties": {
+                "documentId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "draft",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "documentId"
+              ],
+              "type": "object"
+            },
             {
               "properties": {
                 "jobId": {
@@ -3443,8 +3461,22 @@
           "$ref": "#/$defs/OutputFormat",
           "description": "MusicXML writes one complete editable score. WAV renders the playback mix as 44.1 kHz stereo PCM."
         },
+        "includeAnnotations": {
+          "description": "Ossia draft/version only. Include annotations for the source and any included versions.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "includeDrawing": {
-          "description": "PDF, SVG and PNG only. Capture the current freehand drawing at submission.",
+          "description": "PDF, SVG, PNG or Ossia draft/version. Include freehand drawings.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "includeHistory": {
+          "description": "Ossia draft/version only. Include saved versions up to the selected source.",
           "type": [
             "boolean",
             "null"

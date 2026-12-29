@@ -145,7 +145,10 @@ async fn score_copy_requires_both_permissions_and_rejects_self_replay_and_bad_or
         );
         request["offset"] = result["offset"].clone();
     };
-    assert_eq!(count, 3);
+    assert_eq!(
+        count, 1,
+        "the large original must stay in the source library"
+    );
     assert_eq!(copy["title"], "synthetic (2)");
     let id: DocumentId = serde_json::from_value(copy["documentId"].clone()).unwrap();
     let context = b.runtime.context(id).unwrap();
@@ -159,7 +162,7 @@ async fn score_copy_requires_both_permissions_and_rejects_self_replay_and_bad_or
                 .join("original/input.ly")
         )
         .unwrap(),
-        bytes
+        crate::common::SOURCE
     );
     assert_eq!(
         post(&dst, false, origin, receive, StatusCode::OK).await,
