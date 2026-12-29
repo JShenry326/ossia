@@ -3678,23 +3678,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ossia-api"
-version = "0.1.0"
-dependencies = [
- "axum",
- "clap",
- "ossia-log",
- "ossia-models",
- "ossia-types",
- "reqwest",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
 name = "ossia-backend"
 version = "0.1.0"
 dependencies = [

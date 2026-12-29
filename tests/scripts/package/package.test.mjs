@@ -25,7 +25,7 @@ test('private resources stay untracked and out of the source archive', () => {
   try {
     const privateFiles = ['.docs/private.md'];
     const publicFiles = [
-      'packages/ossia-api/src/main.rs',
+      'packages/ossia-models/src/lib.rs',
       'website/index.html',
       'packages/ossia-backend/src/lib.rs',
       'scripts/release/cos.mjs',
