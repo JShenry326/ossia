@@ -60,7 +60,6 @@ jobs:
       - uses: pnpm/setup@v3.1.2
         if: steps.release-cache.outputs.cache-hit != 'true'
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false

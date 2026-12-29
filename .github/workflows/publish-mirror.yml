@@ -45,7 +45,6 @@ jobs:
           node-version: 24
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
