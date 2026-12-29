@@ -3,7 +3,7 @@ autotests = false
 name = "ossia-desktop"
 version.workspace = true
 description = "Ossia — piano score editor with a local engraving engine"
-edition = "2021"
+edition.workspace = true
 rust-version.workspace = true
 
 [lib]

@@ -2,7 +2,7 @@
 name = "ossia-musicxml2ly"
 description = "Ossia's in-memory MusicXML to LilyPond converter"
 version.workspace = true
-edition = "2024"
+edition.workspace = true
 license = "AGPL-3.0-only"
 rust-version.workspace = true
 publish = false

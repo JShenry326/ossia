@@ -47,7 +47,7 @@ test('version injection updates every manifest and can be checked', async () => 
     fs.mkdirSync(path.join(root, 'packages/desktop/src-tauri'), { recursive: true });
     fs.writeFileSync(
       path.join(root, 'Cargo.toml'),
-      '[workspace.package]\nversion = "0.1.0"\nedition = "2021"\n',
+      '[workspace.package]\nversion = "0.1.0"\nedition = "2024"\n',
     );
     fs.writeFileSync(path.join(root, 'package.json'), '{"version":"0.1.0"}\n');
     fs.writeFileSync(path.join(root, 'Cargo.lock'), 'original lock\n');
