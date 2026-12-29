@@ -150,10 +150,12 @@ fn simultaneous_voice_groups_keep_exact_voice_identity() {
     let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
     let playback = build_playback(&index, &layout, &midi, ContentHash::of(b"voices")).unwrap();
     assert_eq!(playback.groups.len(), 2);
-    assert!(playback
-        .groups
-        .iter()
-        .all(|group| group.staff_index == Some(0)));
+    assert!(
+        playback
+            .groups
+            .iter()
+            .all(|group| group.staff_index == Some(0))
+    );
     let voices = playback
         .groups
         .iter()
@@ -165,8 +167,7 @@ fn simultaneous_voice_groups_keep_exact_voice_identity() {
 
 #[test]
 fn note_and_rest_groups_include_silent_periods() {
-    let source =
-        "Music = \\absolute { c'4 r4 d'4 r4 | } \\score { \\new Staff \\Music \\layout {} \\midi {} }";
+    let source = "Music = \\absolute { c'4 r4 d'4 r4 | } \\score { \\new Staff \\Music \\layout {} \\midi {} }";
     let first_note = source.find("c'").unwrap();
     let first_note_end = first_note + "c'".len();
     let first_rest = source.find("r4").unwrap();
@@ -233,8 +234,7 @@ fn note_and_rest_groups_include_silent_periods() {
 
 #[test]
 fn dead_notes_are_silent_groups_and_do_not_reach_the_audio_timeline() {
-    let source =
-        "Music = { \\deadNotesOn c'4 \\deadNotesOff d'4 | } \\score { \\new Staff \\Music \\layout {} \\midi {} }";
+    let source = "Music = { \\deadNotesOn c'4 \\deadNotesOff d'4 | } \\score { \\new Staff \\Music \\layout {} \\midi {} }";
     let first = source.find("c'").unwrap();
     let second = source.find("d'").unwrap();
     let svg = format!(
@@ -361,8 +361,7 @@ fn tied_noteheads_share_the_first_midi_cluster() {
 
 #[test]
 fn tied_chain_uses_its_earliest_notehead_instead_of_element_order() {
-    let source =
-        "Music = \\absolute { c'4 ~  c'8 c'8 r2 | } \\score { \\new Staff \\Music \\layout {} \\midi {} }";
+    let source = "Music = \\absolute { c'4 ~  c'8 c'8 r2 | } \\score { \\new Staff \\Music \\layout {} \\midi {} }";
     let token = |text: &str| {
         let start = source.find(text).unwrap();
         (start, start + text.len())
@@ -409,16 +408,22 @@ fn tied_chain_uses_its_earliest_notehead_instead_of_element_order() {
     let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
     let playback =
         build_playback(&index, &layout, &midi, ContentHash::of(b"tie-earliest")).unwrap();
-    assert!(playback
-        .groups
-        .iter()
-        .any(|group| group.start_seconds == Some(0.0) && group.element_ids.len() == 2));
-    assert!(playback
-        .groups
-        .iter()
-        .any(|group| group.start_seconds == Some(0.75) && group.element_ids.len() == 1));
-    assert!(playback
-        .notes
-        .iter()
-        .any(|note| note.pitch == 60 && note.start_seconds == 0.0));
+    assert!(
+        playback
+            .groups
+            .iter()
+            .any(|group| group.start_seconds == Some(0.0) && group.element_ids.len() == 2)
+    );
+    assert!(
+        playback
+            .groups
+            .iter()
+            .any(|group| group.start_seconds == Some(0.75) && group.element_ids.len() == 1)
+    );
+    assert!(
+        playback
+            .notes
+            .iter()
+            .any(|note| note.pitch == 60 && note.start_seconds == 0.0)
+    );
 }

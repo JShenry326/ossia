@@ -176,11 +176,13 @@ impl Runtime {
                 }
                 fields["leftMeasures"] = serde_json::json!(left_count);
                 fields["rightMeasures"] = serde_json::json!(right_count);
-                fields["pageOnlyCount"] = serde_json::json!(comparison
-                    .page_differences
-                    .iter()
-                    .filter(|p| p.measure_index.is_none())
-                    .count());
+                fields["pageOnlyCount"] = serde_json::json!(
+                    comparison
+                        .page_differences
+                        .iter()
+                        .filter(|p| p.measure_index.is_none())
+                        .count()
+                );
                 fields["status"] = serde_json::json!(comparison.status);
                 if elapsed >= 1000 || comparison.status != AnalysisStatus::Complete {
                     "warn"

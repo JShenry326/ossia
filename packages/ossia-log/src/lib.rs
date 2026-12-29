@@ -1,13 +1,13 @@
 //! Local, bounded diagnostic event recording.
 use fs2::FileExt;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     fs, io,
     path::{Path, PathBuf},
     sync::{
+        Arc, OnceLock,
         atomic::{AtomicU64, Ordering},
         mpsc::{self, SyncSender},
-        Arc, OnceLock,
     },
     time::Duration,
 };
@@ -15,7 +15,7 @@ use std::{
 mod export;
 pub use export::recent_records;
 mod files;
-use files::{append, open_file, open_file_with_write_access, MAX_SIZE};
+use files::{MAX_SIZE, append, open_file, open_file_with_write_access};
 static LOGGER: OnceLock<Logger> = OnceLock::new();
 thread_local! { static REQUEST_ID: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) }; }
 thread_local! { static JOB_ID: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) }; }
@@ -281,7 +281,7 @@ fn current_user_descriptor() -> io::Result<widestring::U16CString> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, LocalFree},
         Security::Authorization::ConvertSidToStringSidW,
-        Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER},
+        Security::{GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser},
         System::Threading::{GetCurrentProcess, OpenProcessToken},
     };
     unsafe {
@@ -325,8 +325,8 @@ fn secure_windows_directory(path: &Path) -> io::Result<()> {
     use windows_sys::Win32::{
         Foundation::LocalFree,
         Security::{
-            Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW, SetFileSecurityW,
-            DACL_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION,
+            Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW,
+            DACL_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, SetFileSecurityW,
         },
     };
     let descriptor = current_user_descriptor()?;

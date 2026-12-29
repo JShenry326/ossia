@@ -1,7 +1,7 @@
-use super::{rhythm, ScoreIndex};
-use crate::{pitch, tokenize, SourceMap, Token, TokenKind};
+use super::{ScoreIndex, rhythm};
+use crate::{SourceMap, Token, TokenKind, pitch, tokenize};
 use ossia_types::{AnalysisStatus, DifferenceKind, MeasureDifference, MeasureRange};
-use similar::{capture_diff_slices, Algorithm, DiffTag};
+use similar::{Algorithm, DiffTag, capture_diff_slices};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 

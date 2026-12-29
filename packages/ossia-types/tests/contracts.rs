@@ -1,5 +1,5 @@
 use ossia_types::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[test]
 fn musicxml_converter_names_match_current_contract() {
@@ -34,10 +34,12 @@ fn snapshots_validate_encoding_hash_and_contract_wire_shape() {
     );
     let mut bad = examples["sourceSnapshot"].clone();
     bad["bytes"] = json!([255]);
-    assert!(serde_json::from_value::<SourceSnapshot>(bad)
-        .unwrap_err()
-        .to_string()
-        .contains("UTF-8"));
+    assert!(
+        serde_json::from_value::<SourceSnapshot>(bad)
+            .unwrap_err()
+            .to_string()
+            .contains("UTF-8")
+    );
     let mut bad = examples["sourceSnapshot"].clone();
     bad["sourceHash"] = json!("0".repeat(64));
     assert!(serde_json::from_value::<SourceSnapshot>(bad).is_err());

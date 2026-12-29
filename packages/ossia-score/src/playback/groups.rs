@@ -1,8 +1,8 @@
+use super::SourcePlaybackEvent;
 use super::fallback::ElementHints;
 use super::geometry::measure_position;
 use super::source::{event_element_kind, overlaps, source_events};
 use super::timing::{measure_times, midi_clusters, seconds_at};
-use super::SourcePlaybackEvent;
 use crate::{ScoreIndex, ScoreLayout};
 use ossia_types::{AppError, GeometryPage, PlaybackNoteGroup, PlaybackSystemSpan, SelectionTarget};
 use std::collections::{BTreeMap, HashMap, HashSet};

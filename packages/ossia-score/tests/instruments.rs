@@ -1,6 +1,6 @@
 use ossia_score::{
-    midi_program_at, named_sample_instrument, parse_midi, program_sample_instrument,
-    select_sample_instrument, SampleInstrument,
+    SampleInstrument, midi_program_at, named_sample_instrument, parse_midi,
+    program_sample_instrument, select_sample_instrument,
 };
 
 #[test]

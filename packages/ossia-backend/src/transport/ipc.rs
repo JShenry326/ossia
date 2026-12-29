@@ -1,9 +1,9 @@
 use crate::*;
 use interprocess::local_socket::{
-    tokio::{prelude::*, Listener, Stream},
     GenericFilePath, ListenerOptions,
+    tokio::{Listener, Stream, prelude::*},
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -109,7 +109,7 @@ pub(crate) fn current_user_descriptor() -> Result<widestring::U16CString> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, LocalFree},
         Security::Authorization::ConvertSidToStringSidW,
-        Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER},
+        Security::{GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser},
         System::Threading::{GetCurrentProcess, OpenProcessToken},
     };
     unsafe {

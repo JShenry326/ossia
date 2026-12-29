@@ -411,7 +411,7 @@ pub(crate) fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
             return Err(storage_error(format!(
                 "cannot create output {}: {error}",
                 path.display()
-            )))
+            )));
         }
     };
     if let Err(error) = file.write_all(bytes).and_then(|_| file.sync_all()) {

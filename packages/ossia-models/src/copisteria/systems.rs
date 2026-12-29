@@ -1,8 +1,8 @@
 //! Reconcile measures across staves linked into a system.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    correct_system_links, decode_system_links, ink_run, ink_segment::segment_ink_system_with_cuts,
-    system_link_probabilities, BoxStaff, InkMask, ModelMetadata, Symbol,
+    BoxStaff, InkMask, ModelMetadata, Symbol, correct_system_links, decode_system_links, ink_run,
+    ink_segment::segment_ink_system_with_cuts, system_link_probabilities,
 };
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashSet};

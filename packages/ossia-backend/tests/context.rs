@@ -1,6 +1,6 @@
 mod common;
 
-use common::{wait_job, Fixture, SOURCE};
+use common::{Fixture, SOURCE, wait_job};
 use ossia_backend::*;
 use ossia_engine::RunContext;
 use ossia_library::ImportRequest;
@@ -253,25 +253,28 @@ async fn selections_are_shared_by_document_and_cleared_when_source_changes() {
         .document
         .unwrap();
     f.runtime.selection(selection(&f)).unwrap();
-    assert!(f
-        .runtime
-        .context(f.doc.document_id)
-        .unwrap()
-        .selection
-        .is_some());
-    assert!(f
-        .runtime
-        .context(second.document_id)
-        .unwrap()
-        .selection
-        .is_none());
+    assert!(
+        f.runtime
+            .context(f.doc.document_id)
+            .unwrap()
+            .selection
+            .is_some()
+    );
+    assert!(
+        f.runtime
+            .context(second.document_id)
+            .unwrap()
+            .selection
+            .is_none()
+    );
     let changed = f.save(b"\\score { \\new Staff { e'1 | d'1 | } \\layout {} }");
-    assert!(f
-        .runtime
-        .context(f.doc.document_id)
-        .unwrap()
-        .selection
-        .is_none());
+    assert!(
+        f.runtime
+            .context(f.doc.document_id)
+            .unwrap()
+            .selection
+            .is_none()
+    );
     assert_eq!(
         f.runtime.selection(selection(&f)).unwrap_err().code,
         ErrorCode::StaleSelection
@@ -440,9 +443,11 @@ async fn edit_focus_tracks_the_reported_snapshot_independently_of_selection() {
     submit(focus.clone()).unwrap();
     let after = context();
     assert!(after.seq > before.seq);
-    assert!(!serde_json::to_string(&after)
-        .unwrap()
-        .contains(edit["editId"].as_str().unwrap()));
+    assert!(
+        !serde_json::to_string(&after)
+            .unwrap()
+            .contains(edit["editId"].as_str().unwrap())
+    );
     let changed = after.edit_activity.unwrap().focus.unwrap();
     assert_eq!(changed.target_measures.len(), 1);
     assert_eq!(changed.target_measures[0].measure_start, 8);
@@ -528,11 +533,12 @@ async fn compare_immutable_snapshots_only_within_one_document() {
     assert_eq!(result.right_key, changed);
     assert_eq!(result.differences.len(), 1);
     assert_eq!(result.differences[0].left.start, 2);
-    assert!(f
-        .runtime
-        .compare_renders(first.clone(), first)
-        .unwrap()
-        .differences
-        .is_empty());
+    assert!(
+        f.runtime
+            .compare_renders(first.clone(), first)
+            .unwrap()
+            .differences
+            .is_empty()
+    );
     f.finish().await;
 }

@@ -55,9 +55,11 @@ fn plugin_files_include_marketplace_skill_and_mcp() {
         .iter()
         .find(|file| file.kind == "marketplace")
         .unwrap();
-    assert!(marketplace
-        .path
-        .ends_with(".claude-plugin/marketplace.json"));
+    assert!(
+        marketplace
+            .path
+            .ends_with(".claude-plugin/marketplace.json")
+    );
     let marketplace: Value = serde_json::from_slice(&marketplace.bytes).unwrap();
     assert_eq!(marketplace["name"], MARKETPLACE);
     assert_eq!(marketplace["plugins"][0]["name"], PLUGIN);
@@ -106,9 +108,11 @@ fn plugin_files_include_marketplace_skill_and_mcp() {
             .count(),
         5
     );
-    assert!(files
-        .iter()
-        .all(|file| file.path.starts_with(integrator.shared_root())));
+    assert!(
+        files
+            .iter()
+            .all(|file| file.path.starts_with(integrator.shared_root()))
+    );
 }
 
 #[path = "lifecycle.rs"]

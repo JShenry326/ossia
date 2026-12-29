@@ -1,9 +1,9 @@
 use ossia_models::copisteria::{
-    assign_staff, bar_events, box_staves, build_box_systems, correct_system_links, decode_rhythm,
-    decode_system_links, fill_box_gaps, find_staves, ink_mask, ink_run, interpret_context,
-    merge_detections, objectness_peaks, page_features, prepare_gray, read_context, snap_box_bars,
-    system_link_probabilities, unframe_page, Array, BarState, Detection, Detector, EventKind,
-    Evidence, EvidenceInput, ModelMetadata, RhythmEvent, SymbolDetector,
+    Array, BarState, Detection, Detector, EventKind, Evidence, EvidenceInput, ModelMetadata,
+    RhythmEvent, SymbolDetector, assign_staff, bar_events, box_staves, build_box_systems,
+    correct_system_links, decode_rhythm, decode_system_links, fill_box_gaps, find_staves, ink_mask,
+    ink_run, interpret_context, merge_detections, objectness_peaks, page_features, prepare_gray,
+    read_context, snap_box_bars, system_link_probabilities, unframe_page,
 };
 use std::path::PathBuf;
 

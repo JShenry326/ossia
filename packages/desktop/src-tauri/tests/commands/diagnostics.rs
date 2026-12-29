@@ -53,17 +53,21 @@ fn inventories_list_installed_state_without_settings_or_sources() {
     };
     preferences::save(dir.path(), &prefs).unwrap();
     let models = inventory(&config, &Installers::default()).unwrap();
-    assert!(models
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|m| m["tool"] == "dettato" && m["installed"] == false));
+    assert!(
+        models
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["tool"] == "dettato" && m["installed"] == false)
+    );
     let sounds = sound_inventory(&config, &crate::sounds::Manager::default()).unwrap();
-    assert!(sounds
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["instrument"] == "piano" && s["installed"] == true));
+    assert!(
+        sounds
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["instrument"] == "piano" && s["installed"] == true)
+    );
     for report in [models, sounds] {
         let text = report.to_string();
         for private in [

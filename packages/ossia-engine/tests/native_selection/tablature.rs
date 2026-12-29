@@ -105,10 +105,12 @@ music = {
             "tab hit bounds include another staff: {tab:#?}"
         );
     }
-    assert!(playback
-        .systems
-        .iter()
-        .any(|span| { span.y0 <= system.top && span.y1 >= system.bot }));
+    assert!(
+        playback
+            .systems
+            .iter()
+            .any(|span| { span.y0 <= system.top && span.y1 >= system.bot })
+    );
     for tab in &tab_notes {
         let staff_note = staff_notes
             .iter()
@@ -149,7 +151,8 @@ music = {
         };
         assert!(
             group.element_ids.contains(staff_element_id),
-            "the tab note and its staff note must share a playback group: tab={tab:#?} group={group:#?} groups={:#?}", playback.groups
+            "the tab note and its staff note must share a playback group: tab={tab:#?} group={group:#?} groups={:#?}",
+            playback.groups
         );
     }
 }
@@ -232,9 +235,11 @@ music = {
         })
         .collect::<Vec<_>>();
     assert_eq!(notes.len(), 13, "{notes:#?}");
-    assert!(notes
-        .iter()
-        .all(|note| note.region.element_kind.as_deref() == Some("TabNoteHead")));
+    assert!(
+        notes
+            .iter()
+            .all(|note| note.region.element_kind.as_deref() == Some("TabNoteHead"))
+    );
     let midi = ossia_score::parse_midi(
         &fs::read(artifacts.join(&render.midi.as_ref().unwrap().path)).unwrap(),
     )
@@ -243,10 +248,12 @@ music = {
         ossia_score::build_playback(&index, &layout, &midi, ossia_score::ContentHash::of(b"tab"))
             .unwrap();
     let system = &layout.pages[0].systems[0];
-    assert!(playback
-        .systems
-        .iter()
-        .any(|span| { span.y0 <= system.top && span.y1 >= system.bot }));
+    assert!(
+        playback
+            .systems
+            .iter()
+            .any(|span| { span.y0 <= system.top && span.y1 >= system.bot })
+    );
     for note in notes {
         assert_eq!(note.region.staff_index, Some(0));
         let selected = ossia_score::hit_selection(

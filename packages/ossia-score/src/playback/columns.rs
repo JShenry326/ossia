@@ -1,5 +1,5 @@
 //! Project printed rhythm onto the performance clock without matching pitches.
-use super::{engraved, timing::tempo_cursor, PerformanceTiming};
+use super::{PerformanceTiming, engraved, timing::tempo_cursor};
 use crate::{MidiFile, ScoreLayout, SvgObject};
 use ossia_types::{GeometryPage, PlaybackColumn, SelectionTarget};
 use std::collections::{BTreeMap, HashMap};

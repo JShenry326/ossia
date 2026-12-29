@@ -77,9 +77,11 @@ fn native_visual_outputs_include_the_same_page_drawing() {
         let marked = fs::read(marked_path).unwrap();
         assert_ne!(plain, marked, "{format:?} has no drawing");
         if format == OutputFormat::Svg {
-            assert!(std::str::from_utf8(&marked)
-                .unwrap()
-                .contains("<polyline points="));
+            assert!(
+                std::str::from_utf8(&marked)
+                    .unwrap()
+                    .contains("<polyline points=")
+            );
         }
         if format == OutputFormat::Png {
             let decode = |bytes: Vec<u8>| {
@@ -97,11 +99,13 @@ fn native_visual_outputs_include_the_same_page_drawing() {
                 (plain_info.width, plain_info.height),
                 (marked_info.width, marked_info.height)
             );
-            assert!(marked_pixels
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .any(|pixel| pixel[3] == 0));
+            assert!(
+                marked_pixels
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|pixel| pixel[3] == 0)
+            );
             let x = (marked_info.width as f64 * 0.5) as usize;
             let y = (marked_info.height as f64 * 0.3) as usize;
             let index = (y * marked_info.width as usize + x) * 4 + 3;
@@ -123,21 +127,25 @@ fn native_visual_outputs_include_the_same_page_drawing() {
                     Some(&drawing),
                 )
                 .unwrap();
-            assert!(fs::read(protected_path)
-                .unwrap()
-                .windows(8)
-                .any(|part| part == b"/Encrypt"));
+            assert!(
+                fs::read(protected_path)
+                    .unwrap()
+                    .windows(8)
+                    .any(|part| part == b"/Encrypt")
+            );
             let mut invalid = base.clone();
             invalid.pages = Some(vec![2]);
-            assert!(library
-                .output_with_drawing(
-                    &engine,
-                    &invalid,
-                    &work.path().join("missing.pdf"),
-                    &RunContext::default(),
-                    None
-                )
-                .is_err());
+            assert!(
+                library
+                    .output_with_drawing(
+                        &engine,
+                        &invalid,
+                        &work.path().join("missing.pdf"),
+                        &RunContext::default(),
+                        None
+                    )
+                    .is_err()
+            );
         }
     }
 }

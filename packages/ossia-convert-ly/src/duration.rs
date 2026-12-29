@@ -1,5 +1,5 @@
 // Adapted from LilyPond convertrules.py. See NOTICE.
-use super::{rewrite, Captures, Result, Step};
+use super::{Captures, Result, Step, rewrite};
 
 pub(super) fn tempo(c: &Captures) -> Result<String> {
     let n = c[1].parse::<u64>()?;

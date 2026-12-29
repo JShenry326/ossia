@@ -1,6 +1,6 @@
 //! Write clefs and directions to MusicXML.
 use super::Direction;
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use std::fmt::Write;
 
 pub(super) fn clef(name: &str) -> (&str, Option<u8>, i8) {

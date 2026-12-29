@@ -141,12 +141,16 @@ fn cross_process_user_keeps_its_model_until_finished() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     assert!(home.path().join("ready").exists());
-    assert!(try_mutation(home.path(), "cross-process")
-        .unwrap()
-        .is_none());
+    assert!(
+        try_mutation(home.path(), "cross-process")
+            .unwrap()
+            .is_none()
+    );
     fs::write(home.path().join("release"), b"").unwrap();
     assert!(child.wait().unwrap().success());
-    assert!(try_mutation(home.path(), "cross-process")
-        .unwrap()
-        .is_some());
+    assert!(
+        try_mutation(home.path(), "cross-process")
+            .unwrap()
+            .is_some()
+    );
 }

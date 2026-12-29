@@ -2,8 +2,7 @@ use super::*;
 
 #[test]
 fn tablature_playhead_and_fallback_timing_start_at_the_first_note() {
-    let source =
-        "music = { c'4 d'4 e'4 f'4 | g'4 a'4 b'4 c''4 | } \\score { \\new TabStaff \\music \\layout {} \\midi {} }";
+    let source = "music = { c'4 d'4 e'4 f'4 | g'4 a'4 b'4 c''4 | } \\score { \\new TabStaff \\music \\layout {} \\midi {} }";
     let head = |id: &str, x: f64| {
         format!(
             r#"<g data-ossia-kind="TabNoteHead" data-ossia-id="{id}" data-ossia-staff="0"
@@ -107,22 +106,28 @@ fn incomplete_measure_index_keeps_playhead_spans_on_the_performance_timeline() {
     let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
     assert!(index.measure_count().is_err());
     assert_eq!(layout.columns.len(), 3);
-    assert!(layout
-        .columns
-        .iter()
-        .all(|column| column.measure_start.is_none()));
+    assert!(
+        layout
+            .columns
+            .iter()
+            .all(|column| column.measure_start.is_none())
+    );
     let playback = build_playback(&index, &layout, &midi, ContentHash::of(b"partial")).unwrap();
     assert_eq!(playback.systems.len(), layout.columns.len());
     assert_eq!(playback.systems[0].start_seconds, 0.0);
     assert_eq!(playback.systems.last().unwrap().end_seconds, 4.0);
-    assert!(playback
-        .systems
-        .windows(2)
-        .all(|pair| pair[0].end_seconds == pair[1].start_seconds));
-    assert!(playback
-        .systems
-        .iter()
-        .all(|span| span.end_seconds > span.start_seconds));
+    assert!(
+        playback
+            .systems
+            .windows(2)
+            .all(|pair| pair[0].end_seconds == pair[1].start_seconds)
+    );
+    assert!(
+        playback
+            .systems
+            .iter()
+            .all(|span| span.end_seconds > span.start_seconds)
+    );
     assert!(playback.notes.iter().all(|note| {
         playback.groups.iter().any(|group| {
             group.pitches.contains(&note.pitch)
@@ -163,10 +168,12 @@ fn unmeasured_layout_keeps_midi_onsets_without_a_visual_notehead() {
     let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
     let playback = build_playback(&index, &layout, &midi, ContentHash::of(b"barest")).unwrap();
     assert_eq!(playback.notes.len(), 2);
-    assert!(playback
-        .groups
-        .iter()
-        .any(|group| group.element_ids.is_empty()));
+    assert!(
+        playback
+            .groups
+            .iter()
+            .any(|group| group.element_ids.is_empty())
+    );
     assert!(playback.notes.iter().all(|note| {
         playback.groups.iter().any(|group| {
             group.pitches.contains(&note.pitch)
@@ -284,8 +291,7 @@ fn property_commands_do_not_discard_tablature_playhead_spans() {
 
 #[test]
 fn fretboard_grid_systems_do_not_emit_playhead_spans() {
-    let source =
-        "music = { c'4 d'4 e'4 f'4 | g'4 a'4 b'4 c''4 | } \\score { \\new TabStaff \\music \\layout {} \\midi {} }";
+    let source = "music = { c'4 d'4 e'4 f'4 | g'4 a'4 b'4 c''4 | } \\score { \\new TabStaff \\music \\layout {} \\midi {} }";
     let head = |id: &str, x: f64, token: &str| {
         let start = source.find(token).unwrap();
         format!(
@@ -343,8 +349,10 @@ fn fretboard_grid_systems_do_not_emit_playhead_spans() {
     assert_eq!(layout.pages[0].systems.len(), 1, "{layout:?}");
     let playback = build_playback(&index, &layout, &midi, ContentHash::of(b"grid")).unwrap();
     assert_eq!(playback.systems.len(), 2);
-    assert!(playback
-        .systems
-        .iter()
-        .all(|span| span.y0 > 15.0 && span.y1 < 30.0));
+    assert!(
+        playback
+            .systems
+            .iter()
+            .all(|span| span.y0 > 15.0 && span.y1 < 30.0)
+    );
 }

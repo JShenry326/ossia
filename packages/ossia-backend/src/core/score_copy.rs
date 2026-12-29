@@ -1,7 +1,7 @@
 //! Drag offers are short-lived and can be claimed by one receiver only.
 //! Temporary files keep both process and HTTP messages independent of score size.
 use super::*;
-use base64::{engine::general_purpose::STANDARD, Engine as _};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use std::{
     fs::File,
     io::{Read, Write},
@@ -256,7 +256,7 @@ impl Runtime {
                 return Ok(ScoreCopyResult::Copied {
                     document_id: *id,
                     title: title.clone(),
-                })
+                });
             }
             Some((
                 _,

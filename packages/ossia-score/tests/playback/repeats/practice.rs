@@ -118,8 +118,8 @@ fn a_split_measure_keeps_the_downbeat_coordinates() {
 #[test]
 fn raw_barlines_require_matching_midi_and_printed_attacks() {
     use crate::{
-        build_index, build_layout, selection_geometry, MidiDivision, MidiNote, MidiTimeSignature,
-        MidiTrack, SvgPage,
+        MidiDivision, MidiNote, MidiTimeSignature, MidiTrack, SvgPage, build_index, build_layout,
+        selection_geometry,
     };
     let source = r"theme = { c'2 d'2 | e'1 | } \score { \new Staff \theme }";
     let index = build_index(source);

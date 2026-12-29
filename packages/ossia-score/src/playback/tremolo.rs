@@ -1,6 +1,6 @@
 use super::{
-    engraved, matching::Attack, ornaments, repeats::TickOffsets, seconds_at, MidiFile, ScoreIndex,
-    ScoreLayout,
+    MidiFile, ScoreIndex, ScoreLayout, engraved, matching::Attack, ornaments, repeats::TickOffsets,
+    seconds_at,
 };
 use crate::SvgObject;
 use ossia_types::{PianoTremolo, SampleInstrument};

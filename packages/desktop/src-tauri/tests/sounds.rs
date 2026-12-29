@@ -65,15 +65,19 @@ fn fresh_install_and_invalid_archives() {
             assert_eq!(s.sources[1].license, "CC-BY-SA-3.0");
         }
         if s.installed {
-            assert!(manager
-                .change(config.clone(), s.instrument, SoundAction::Delete)
-                .is_err());
+            assert!(
+                manager
+                    .change(config.clone(), s.instrument, SoundAction::Delete)
+                    .is_err()
+            );
             assert!(preview(&config, s.instrument).unwrap().starts_with(b"RIFF"));
         } else {
-            assert!(preview(&config, s.instrument)
-                .unwrap_err()
-                .message
-                .contains("download"));
+            assert!(
+                preview(&config, s.instrument)
+                    .unwrap_err()
+                    .message
+                    .contains("download")
+            );
             let target = sounds::releases(s.instrument).next().unwrap();
             assert!(unpack(dir.path(), target, b"bad").is_err());
             assert!(!target.root(dir.path()).exists());
@@ -116,14 +120,18 @@ fn verify_sound_archives() {
         assert_eq!(bank["revision"], target.revision);
         let name = bank["samples"][0]["ogg"].as_str().unwrap();
         assert!(sounds::sample(home, &audio, name, Some("stale")).is_err());
-        assert!(sounds::sample(home, &audio, name, Some(&target.revision))
-            .unwrap()
-            .starts_with(b"OggS"));
+        assert!(
+            sounds::sample(home, &audio, name, Some(&target.revision))
+                .unwrap()
+                .starts_with(b"OggS")
+        );
         assert!(sounds::sample(home, &audio, "../preferences.json", None).is_err());
         let lease = sounds::lease(home, id).unwrap();
-        assert!(manager
-            .change(config.clone(), id, SoundAction::Delete)
-            .is_err());
+        assert!(
+            manager
+                .change(config.clone(), id, SoundAction::Delete)
+                .is_err()
+        );
         drop(lease);
         manager
             .change(config.clone(), id, SoundAction::Disable)
@@ -203,10 +211,12 @@ fn download_with_retry(manager: &Manager, config: &Config, target: &'static Rele
     let mut corrupt = bytes.to_vec();
     corrupt[0] ^= 1;
     start(true).write_all(&corrupt).unwrap();
-    assert!(wait(|task| task.cancel.is_none())
-        .error
-        .unwrap()
-        .contains("checksum"));
+    assert!(
+        wait(|task| task.cancel.is_none())
+            .error
+            .unwrap()
+            .contains("checksum")
+    );
     assert!(!target.root(&config.home).exists());
 
     start(true).write_all(bytes).unwrap();
@@ -217,19 +227,23 @@ fn download_with_retry(manager: &Manager, config: &Config, target: &'static Rele
     start(false).write_all(&corrupt).unwrap();
     assert!(wait(|task| task.cancel.is_none()).error.is_some());
     target.verify(&target.root(&config.home)).unwrap();
-    assert!(preferences::load(&config.home)
-        .unwrap()
-        .enabled_sounds
-        .contains(&target.id));
+    assert!(
+        preferences::load(&config.home)
+            .unwrap()
+            .enabled_sounds
+            .contains(&target.id)
+    );
     manager
         .change(config.clone(), target.id, SoundAction::Disable)
         .unwrap();
     start(false).write_all(bytes).unwrap();
     assert!(wait(|task| task.cancel.is_none()).error.is_none());
-    assert!(!preferences::load(&config.home)
-        .unwrap()
-        .enabled_sounds
-        .contains(&target.id));
+    assert!(
+        !preferences::load(&config.home)
+            .unwrap()
+            .enabled_sounds
+            .contains(&target.id)
+    );
     manager
         .change(config.clone(), target.id, SoundAction::Enable)
         .unwrap();

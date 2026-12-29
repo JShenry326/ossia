@@ -1,6 +1,7 @@
 use crate::{
-    index::{unsupported_token, Syntax},
-    tokenize, Mode, SourceMap, Token, TokenKind,
+    Mode, SourceMap, Token, TokenKind,
+    index::{Syntax, unsupported_token},
+    tokenize,
 };
 use ossia_types::{AppError, SourceSpan};
 use serde::{Deserialize, Serialize};
@@ -284,7 +285,7 @@ pub(crate) fn resolve_pitches_with_tokens(
                 branches = ranges;
             }
             "\\\\" if branches.is_empty() => {
-                return Ok(unsupported("voice separator outside simultaneous music"))
+                return Ok(unsupported("voice separator outside simultaneous music"));
             }
             ">>" => branches.clear(),
             _ => {}

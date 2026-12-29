@@ -3,7 +3,7 @@
 mod decode;
 mod midi;
 
-use anyhow::{anyhow, bail, ensure, Context, Result};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use ort::{session::Session, value::Tensor};
 use std::path::Path;
 

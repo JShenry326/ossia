@@ -1,5 +1,5 @@
 use super::*;
-use futures_util::{poll, FutureExt};
+use futures_util::{FutureExt, poll};
 use std::time::Duration;
 
 #[tokio::test]

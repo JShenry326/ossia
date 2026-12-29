@@ -1,4 +1,4 @@
-use crate::{analysis::measure_ticks, midi::Reader, MidiDivision, MidiFile};
+use crate::{MidiDivision, MidiFile, analysis::measure_ticks, midi::Reader};
 use ossia_types::{AppError, ErrorCode, MeasureRange};
 use std::collections::{HashMap, VecDeque};
 
@@ -39,7 +39,7 @@ pub(crate) fn measure_bounds_with_pickup(
         _ => {
             return Err(AppError::unsupported(
                 "measure ranges require a shared PPQN MIDI timeline",
-            ))
+            ));
         }
     };
     if midi

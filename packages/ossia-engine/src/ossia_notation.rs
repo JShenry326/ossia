@@ -9,9 +9,9 @@ pub(crate) use source::{set_instruments_and_pedal, set_playback_tempos};
 
 use crate::{AppError, ErrorCode, MidiBeatSource, RunContext, Scratch};
 use ossia_midi2xml::{
-    midi_key_signatures, midi_named_piano_hands, quantize_drums, quantize_notes,
-    quantize_piano_performance, read_selected_performance_midi, simplify_melody_gaps,
-    write_musicxml_parts_with_keys, NotationInstrument, NotationPart, QuantizedNote,
+    NotationInstrument, NotationPart, QuantizedNote, midi_key_signatures, midi_named_piano_hands,
+    quantize_drums, quantize_notes, quantize_piano_performance, read_selected_performance_midi,
+    simplify_melody_gaps, write_musicxml_parts_with_keys,
 };
 use std::{collections::BTreeMap, path::Path};
 
@@ -431,7 +431,9 @@ fn drum_report(
         })
         .collect::<Vec<_>>()
         .join(", ");
-    let mut report = vec![format!("Channel 10 drum attacks: {summary}. Hand and foot voices and written durations were inferred from onsets, not MIDI releases")];
+    let mut report = vec![format!(
+        "Channel 10 drum attacks: {summary}. Hand and foot voices and written durations were inferred from onsets, not MIDI releases"
+    )];
     if from_audio {
         report.push("Transcribed drum velocities are synthetic. Verify drum identities and timing against the recording".into());
     } else if notes.iter().any(|note| note.velocity != notes[0].velocity) {

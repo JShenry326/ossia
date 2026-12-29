@@ -1,5 +1,5 @@
 use crate::*;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 
 impl Library {
     pub fn get_document(&self, id: DocumentId) -> Result<DocumentState> {

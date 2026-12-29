@@ -50,10 +50,12 @@ fn page_output_batches_selected_pages_into_one_directory() {
         vec![1, 2]
     );
     assert_eq!(outcome.directory, parent.join("pages").to_string_lossy());
-    assert!(outcome
-        .files
-        .iter()
-        .all(|file| std::path::Path::new(&file.path).is_file()));
+    assert!(
+        outcome
+            .files
+            .iter()
+            .all(|file| std::path::Path::new(&file.path).is_file())
+    );
 }
 
 #[test]

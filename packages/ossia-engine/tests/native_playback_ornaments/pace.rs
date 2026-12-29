@@ -34,21 +34,27 @@ fn pace_written_tempo_and_piano_phrasing() {
     assert!((bounds.end - 12.44).abs() < 0.001);
     assert_eq!(beats[12].start_seconds, bounds.end);
     assert!(beats[11].bpm < beats[10].bpm && beats[12].bpm == 60.);
-    assert!(playback
-        .columns
-        .as_ref()
-        .unwrap()
-        .iter()
-        .any(|c| c.start_seconds == bounds.end));
+    assert!(
+        playback
+            .columns
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|c| c.start_seconds == bounds.end)
+    );
     for beat in beats {
-        assert!(playback
-            .notes
-            .iter()
-            .any(|n| n.start_seconds == beat.start_seconds));
-        assert!(playback
-            .groups
-            .iter()
-            .any(|g| g.start_seconds == Some(beat.start_seconds)));
+        assert!(
+            playback
+                .notes
+                .iter()
+                .any(|n| n.start_seconds == beat.start_seconds)
+        );
+        assert!(
+            playback
+                .groups
+                .iter()
+                .any(|g| g.start_seconds == Some(beat.start_seconds))
+        );
     }
     let closing = playback
         .notes

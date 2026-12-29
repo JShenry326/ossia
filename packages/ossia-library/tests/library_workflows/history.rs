@@ -18,10 +18,11 @@ fn delete_versions_preserves_ancestry_and_rejects_invalid_batches() {
         ErrorCode::Conflict
     );
     assert_eq!(f.library.history(doc).unwrap().len(), 5);
-    assert!(f
-        .library
-        .delete_versions(doc, &[b.version_id, VersionId::new()])
-        .is_err());
+    assert!(
+        f.library
+            .delete_versions(doc, &[b.version_id, VersionId::new()])
+            .is_err()
+    );
     assert_eq!(f.library.history(doc).unwrap().len(), 5);
 
     f.library
@@ -169,10 +170,11 @@ fn explicit_restore_preserves_edit_on_compile_failure_or_concurrent_write() {
         summary: "restore",
     };
     *f.engine.error.lock().unwrap() = Some(AppError::new(ErrorCode::CompileFailed, "failed"));
-    assert!(f
-        .library
-        .restore(&f.engine, request(), &RunContext::default())
-        .is_err());
+    assert!(
+        f.library
+            .restore(&f.engine, request(), &RunContext::default())
+            .is_err()
+    );
     assert_eq!(fs::read(&f.doc.source_path).unwrap(), b"draft");
     assert_eq!(
         f.library.get_edit(edit.edit_id).unwrap().status,
@@ -181,10 +183,11 @@ fn explicit_restore_preserves_edit_on_compile_failure_or_concurrent_write() {
     let path = f.doc.source_path.clone();
     *f.engine.hook.lock().unwrap() =
         Some(Box::new(move |_| fs::write(&path, "newer draft").unwrap()));
-    assert!(f
-        .library
-        .restore(&f.engine, request(), &RunContext::default())
-        .is_err());
+    assert!(
+        f.library
+            .restore(&f.engine, request(), &RunContext::default())
+            .is_err()
+    );
     assert_eq!(fs::read(&f.doc.source_path).unwrap(), b"newer draft");
     assert_eq!(
         f.library.get_edit(edit.edit_id).unwrap().status,

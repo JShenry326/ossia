@@ -8,9 +8,11 @@ fn requires_stable_counts_and_independent_change_evidence() {
     let candidates = stable_count_changes(&beats, &downbeats, 8).unwrap();
     assert_eq!(candidates, vec![24, 28]);
     let mut evidence = vec![0.0; beats.len()];
-    assert!(corroborated_count_changes(&candidates, &evidence)
-        .unwrap()
-        .is_empty());
+    assert!(
+        corroborated_count_changes(&candidates, &evidence)
+            .unwrap()
+            .is_empty()
+    );
     evidence[25] = 0.46;
     assert_eq!(
         corroborated_count_changes(&candidates, &evidence).unwrap(),
@@ -20,7 +22,7 @@ fn requires_stable_counts_and_independent_change_evidence() {
 
 #[test]
 fn keeps_the_adaptive_candidate_without_compound_evidence() {
-    use super::{choose_pulses, PulseChoice};
+    use super::{PulseChoice, choose_pulses};
     use crate::{PerformanceNote, PulseCandidates, PulseTrack};
     let beats: Vec<_> = (0..=16).map(|i| i as f64 * 0.5).collect();
     let notes: Vec<_> = beats
@@ -59,7 +61,7 @@ fn keeps_the_adaptive_candidate_without_compound_evidence() {
 
 #[test]
 fn selects_slower_compound_candidate_when_fast_pulses_are_subdivisions() {
-    use super::{choose_pulses, PulseChoice};
+    use super::{PulseChoice, choose_pulses};
     use crate::{PerformanceNote, PulseCandidates, PulseTrack};
     let fast: Vec<_> = (0..=72).map(|i| i as f64 * 0.2).collect();
     let slow: Vec<_> = fast.iter().step_by(3).copied().collect();
@@ -100,7 +102,7 @@ fn selects_slower_compound_candidate_when_fast_pulses_are_subdivisions() {
 
 #[test]
 fn repairs_missing_beats_only_when_two_decoders_agree() {
-    use super::{binary_choice, PulseChoice};
+    use super::{PulseChoice, binary_choice};
     use crate::{PulseCandidates, PulseTrack};
     let beats: Vec<_> = (0..=48).map(|i| i as f64 * 0.5).collect();
     let complete = PulseTrack {
@@ -123,7 +125,7 @@ fn repairs_missing_beats_only_when_two_decoders_agree() {
 
 #[test]
 fn does_not_replace_a_sustained_tempo_change_with_a_denser_grid() {
-    use super::{binary_choice, PulseChoice};
+    use super::{PulseChoice, binary_choice};
     use crate::{PulseCandidates, PulseTrack};
     let beats: Vec<_> = (0..=64).map(|i| 0.4 * i as f64).collect();
     let regular = PulseTrack {

@@ -1,4 +1,4 @@
-use crate::{build_index, tokenize, ScoreIndex, Token, TokenKind};
+use crate::{ScoreIndex, Token, TokenKind, build_index, tokenize};
 
 /// Conservative musical identity used to decide whether a logical selection can
 /// survive a source-only edit such as an annotation or layout change.

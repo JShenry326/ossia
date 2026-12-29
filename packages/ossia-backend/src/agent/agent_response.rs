@@ -1,7 +1,7 @@
 //! Compact MCP and CLI responses without changing backend or browser contracts.
 
-use crate::{storage, Result};
-use serde_json::{json, Map, Value};
+use crate::{Result, storage};
+use serde_json::{Map, Value, json};
 
 const DIAGNOSTIC_BUDGET: usize = 8 * 1024;
 const DIAGNOSTIC_STRING_LIMIT: usize = 512;

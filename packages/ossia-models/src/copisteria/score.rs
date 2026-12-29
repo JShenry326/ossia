@@ -1,10 +1,10 @@
 //! Construct a multi-page score from recognised staff systems.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    assemble_voices, bar_events, measure_annotations, plan_parts, BarState, BoxStaff, BoxSystem,
-    MeasureAnnotations, MeasureState, ModelMetadata, NotatedEvent, Reading, Symbol, Voices,
+    BarState, BoxStaff, BoxSystem, MeasureAnnotations, MeasureState, ModelMetadata, NotatedEvent,
+    Reading, Symbol, Voices, assemble_voices, bar_events, measure_annotations, plan_parts,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
 /// A recognised staff within a score measure.

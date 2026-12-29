@@ -1,6 +1,6 @@
 use super::*;
 use crate::agent::Client;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fs;
 
 fn adapter(roots: &[&Path]) -> Qoder {
@@ -113,10 +113,11 @@ fn new_root_sync_is_atomic_and_remains_removable_when_client_disappears() {
     }
     fs::write(&settings, "{}").unwrap();
     both.sync(&ctx, &record).unwrap();
-    assert!(ctx
-        .files
-        .finish(Err(record::storage("store failed")))
-        .is_err());
+    assert!(
+        ctx.files
+            .finish(Err(record::storage("store failed")))
+            .is_err()
+    );
     assert_eq!(fs::read_to_string(&settings).unwrap(), "{}");
     assert!(!skill.exists());
     let next = managed(both.sync(&ctx, &record).unwrap().unwrap());

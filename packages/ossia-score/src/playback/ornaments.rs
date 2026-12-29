@@ -1,7 +1,7 @@
 use super::engraved::moment_ticks;
 use super::matching::{Attack, HeadAttack, HeadIndex};
 use super::timing::seconds_at;
-use super::{MidiFile, ScoreIndex, ScoreLayout, ONSET_EPSILON_SECONDS};
+use super::{MidiFile, ONSET_EPSILON_SECONDS, ScoreIndex, ScoreLayout};
 use crate::{SvgObject, TokenKind};
 use ossia_types::PlaybackNote;
 use std::collections::{HashMap, HashSet};

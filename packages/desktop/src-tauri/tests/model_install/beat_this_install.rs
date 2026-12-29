@@ -44,11 +44,13 @@ fn old_release_with_corrupt_files_keeps_its_identity_and_reports_error() {
     }
     let status = Manager::default().status(home.path()).unwrap();
     assert!(!status.installed && !status.update_available);
-    assert!(status
-        .error
-        .as_deref()
-        .unwrap()
-        .contains("checksum mismatch"));
+    assert!(
+        status
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("checksum mismatch")
+    );
     assert_eq!(status.installed_version.as_deref(), Some(old.revision));
     assert_eq!(status.installed_source.as_deref(), Some(old.repository));
     assert_eq!(
@@ -83,11 +85,13 @@ async fn cleanup_failure_reports_a_separate_error_and_keeps_the_old_release() {
         let status = manager.status(home.path()).unwrap();
         if status.cleanup_error.is_some() {
             assert!(!status.installed);
-            assert!(status
-                .error
-                .as_deref()
-                .unwrap()
-                .contains("checksum mismatch"));
+            assert!(
+                status
+                    .error
+                    .as_deref()
+                    .unwrap()
+                    .contains("checksum mismatch")
+            );
             assert!(old.exists());
             break;
         }

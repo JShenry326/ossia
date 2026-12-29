@@ -6,7 +6,7 @@ pub use grid::{midi_notation_grid, midi_notation_grid_with_meter, quantized_midi
 
 use crate::PerformanceNote;
 use midly::{Format, MetaMessage, MidiMessage, Smf, Timing, TrackEventKind};
-use ossia_types::{is_percussion_channel, AppError, DrumSound, NotationInstrument, PartSelection};
+use ossia_types::{AppError, DrumSound, NotationInstrument, PartSelection, is_percussion_channel};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A MIDI sustain controller event in performance seconds.
@@ -87,7 +87,7 @@ pub fn midi_key_signatures(input: &[u8]) -> Result<MidiKeySignatures, AppError> 
         _ => {
             return Err(AppError::invalid(
                 "MIDI keys require format 0 or 1 with metrical timing",
-            ))
+            ));
         }
     };
     let mut events = BTreeMap::<u64, Option<(i8, bool)>>::new();
@@ -192,7 +192,7 @@ pub fn read_selected_performance_midi(
         _ => {
             return Err(AppError::invalid(
                 "instrument MIDI requires format 0 or 1 and ticks-per-quarter timing",
-            ))
+            ));
         }
     };
     let tempos = timing::tempos(&midi)?;

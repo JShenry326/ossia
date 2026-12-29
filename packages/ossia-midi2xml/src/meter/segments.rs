@@ -1,8 +1,8 @@
 //! Select a continuous pulse level between agreed performance anchors.
 use super::{
+    METERS, MeterEvidence,
     path::MeterBar,
     scale::{near, peaks},
-    MeterEvidence, METERS,
 };
 const PHRASE_BARS: usize = 8;
 use crate::{PulseCandidates, PulseTrack};

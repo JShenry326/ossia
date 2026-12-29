@@ -16,7 +16,7 @@ mod crop;
 pub use crop::*;
 pub use instruments::*;
 pub use layout::*;
-pub use lexer::{serialize, tokenize, Mode, Token, TokenKind};
+pub use lexer::{Mode, Token, TokenKind, serialize, tokenize};
 pub use midi::*;
 pub use ossia_types::{
     AppError, ContentHash, ErrorCode, LocatedRegion, LocationCapability, Locator, MeasureRange,

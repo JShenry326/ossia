@@ -1,5 +1,5 @@
-use super::{unsupported, MeasureTime, MidiCluster};
-use crate::{measure_ticks, MidiDivision, MidiFile};
+use super::{MeasureTime, MidiCluster, unsupported};
+use crate::{MidiDivision, MidiFile, measure_ticks};
 use ossia_types::AppError;
 use std::collections::BTreeMap;
 
@@ -17,7 +17,18 @@ pub fn playback_lead_in_ms(source: &str) -> u32 {
     words
         .windows(9)
         .find_map(|w| {
-            let [r"\new", "Devnull", "{", r"\grace", "{", "s4", "*", ratio, "}"] = w else {
+            let [
+                r"\new",
+                "Devnull",
+                "{",
+                r"\grace",
+                "{",
+                "s4",
+                "*",
+                ratio,
+                "}",
+            ] = w
+            else {
                 return None;
             };
             ratio.strip_suffix("/225")?.parse::<u32>().ok()

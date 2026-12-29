@@ -4,7 +4,7 @@ use reqwest::multipart::{Form, Part};
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{atomic::AtomicBool, Arc, Mutex},
+    sync::{Arc, Mutex, atomic::AtomicBool},
 };
 
 #[test]
@@ -44,13 +44,15 @@ async fn health_is_public_and_capabilities_and_jobs_require_bearer_auth() {
         let _ = axum::serve(listener, crate::router(router(service))).await;
     });
     let client = reqwest::Client::new();
-    assert!(client
-        .get(format!("http://{address}/v1/health"))
-        .send()
-        .await
-        .unwrap()
-        .status()
-        .is_success());
+    assert!(
+        client
+            .get(format!("http://{address}/v1/health"))
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .is_success()
+    );
     assert_eq!(
         client
             .get(format!("http://{address}/v1/capabilities"))

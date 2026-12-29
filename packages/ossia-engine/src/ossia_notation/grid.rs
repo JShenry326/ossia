@@ -92,7 +92,9 @@ pub(super) fn apply_options(
                 let tick = signature.tick as f64 - origin;
                 let rounded = tick.round_ties_even();
                 if (tick - rounded).abs() > 1e-6 || rounded > u64::MAX as f64 {
-                    return Err(AppError::invalid("score start cannot represent a time signature change exactly; specify a fixed timeSignature"));
+                    return Err(AppError::invalid(
+                        "score start cannot represent a time signature change exactly; specify a fixed timeSignature",
+                    ));
                 }
                 shifted.push(TimeSignature {
                     tick: rounded as u64,

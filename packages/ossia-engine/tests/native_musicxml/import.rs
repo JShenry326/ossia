@@ -44,7 +44,7 @@ fn native_musicxml_import_renders_orphan_slashed_grace() {
 #[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
 fn native_musicxml_import_keeps_inline_clef_and_tied_note() {
     use ossia_engine::{CompileOptions, RenderFormat};
-    use ossia_score::{parse_midi, MidiDivision};
+    use ossia_score::{MidiDivision, parse_midi};
 
     let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
     let work = tempfile::tempdir().unwrap();

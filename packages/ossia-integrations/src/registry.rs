@@ -1,8 +1,8 @@
+use crate::HostPaths;
 use crate::agent::AgentAdapter;
 use crate::hosts::{
     antigravity, claude, codex, dsh, kimi_code, opencode, pi, qoder, workbuddy, zcode,
 };
-use crate::HostPaths;
 
 /// A single switch controlling independently installed and recorded profiles.
 pub(crate) struct ProfileGroup {

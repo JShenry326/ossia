@@ -1,6 +1,6 @@
 use ossia_backend::{
-    path_text, server, AppError, ErrorCode, ManagementPreferences, Result, StartupAction,
-    TrayClickAction, UiLanguage, UiPreferences, OSSIA_OMR_URL,
+    AppError, ErrorCode, ManagementPreferences, OSSIA_OMR_URL, Result, StartupAction,
+    TrayClickAction, UiLanguage, UiPreferences, path_text, server,
 };
 use std::time::Duration;
 use tauri::Emitter;

@@ -137,7 +137,7 @@ fn rejects_invalid_and_out_of_range_measures() {
 
 #[test]
 fn midi_export_visits_each_ending_once_and_never_expands_twice() {
-    use ossia_score::{build_index, build_layout, expand_midi_repeats, SvgPage};
+    use ossia_score::{SvgPage, build_index, build_layout, expand_midi_repeats};
     let index = build_index(include_str!(
         "../../../../tests/fixtures/rendered/sequential-variables/score.ly"
     ));
@@ -167,7 +167,7 @@ fn midi_export_visits_each_ending_once_and_never_expands_twice() {
 
 #[test]
 fn segmented_export_repeats_tempo_pedal_and_attacks_once() {
-    use ossia_score::{build_index, build_layout, expand_midi_repeats, SvgPage};
+    use ossia_score::{SvgPage, build_index, build_layout, expand_midi_repeats};
     let source = r#"\score { \new Staff {
         \repeat volta 2 { << { \context Voice = "ossia-voice-a" { c'1 } } \new Voice {} >> }
         << { \context Voice = "ossia-voice-a" { d'1 } } \new Voice {} >> \bar "|."
@@ -219,16 +219,18 @@ fn segmented_export_repeats_tempo_pedal_and_attacks_once() {
     );
     for base in [0, 384] {
         for (offset, down) in [(48, true), (300, false)] {
-            assert!(midi
-                .sustain
-                .iter()
-                .any(|s| s.time == base + offset && s.down == down));
+            assert!(
+                midi.sustain
+                    .iter()
+                    .any(|s| s.time == base + offset && s.down == down)
+            );
         }
         for (offset, tempo) in [(0, 500_000), (192, 1_000_000)] {
-            assert!(midi
-                .tempos
-                .iter()
-                .any(|t| t.tick == base + offset && t.microseconds_per_quarter == tempo));
+            assert!(
+                midi.tempos
+                    .iter()
+                    .any(|t| t.tick == base + offset && t.microseconds_per_quarter == tempo)
+            );
         }
     }
     assert_eq!(

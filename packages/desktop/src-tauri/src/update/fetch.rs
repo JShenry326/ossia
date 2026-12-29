@@ -2,10 +2,10 @@
 
 use super::{Error, Result};
 use reqwest::{
+    Url,
     blocking::{Client, RequestBuilder},
     header::{ACCEPT, AUTHORIZATION},
     redirect::Policy,
-    Url,
 };
 use std::time::Duration;
 

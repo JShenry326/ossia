@@ -1,4 +1,4 @@
-use crate::{record, AppError, ErrorCode};
+use crate::{AppError, ErrorCode, record};
 use std::{cell::RefCell, fs, io, path::PathBuf};
 
 #[cfg(test)]

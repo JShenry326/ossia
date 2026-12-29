@@ -30,8 +30,8 @@ use features::{
     beat_likelihood, local_intervals, meter_probabilities, opening_pulses, ternary_support,
 };
 use grid::build_meter_grid;
-use path::{solve_meter_path, MeterEvidence};
-use selection::{choose_pulses, corroborated_count_changes, stable_count_changes, PulseChoice};
+use path::{MeterEvidence, solve_meter_path};
+use selection::{PulseChoice, choose_pulses, corroborated_count_changes, stable_count_changes};
 use subdivision::subdivision_confidence;
 
 pub use grid::MeterGrid;

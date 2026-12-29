@@ -1,10 +1,10 @@
 //! Inference for the unified explicit-cache MuScriptor ONNX exports.
 use super::{
     audio,
-    instrument::{select_token, InstrumentCondition},
+    instrument::{InstrumentCondition, select_token},
     midi, tokenizer,
 };
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use ort::{session::Session, value::Tensor};
 use std::{ffi::OsString, path::PathBuf};
 

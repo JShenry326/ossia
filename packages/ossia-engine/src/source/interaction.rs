@@ -1,5 +1,5 @@
 use super::Edit;
-use ossia_score::{source_elements, tokenize, TokenKind};
+use ossia_score::{TokenKind, source_elements, tokenize};
 
 pub(super) fn edits(source: &str, preamble: usize) -> Vec<Edit> {
     let mut edits = vec![Edit {

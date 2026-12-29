@@ -1,5 +1,5 @@
 use ossia_types::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 
 const MAX_REFERENCE_DIFFERENCES: usize = 512;

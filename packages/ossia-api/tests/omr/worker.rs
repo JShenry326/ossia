@@ -43,12 +43,14 @@ fn worker_lifecycle_is_recorded_in_shared_diagnostics() {
         "{}::worker_lifecycle_is_recorded_in_shared_diagnostics",
         module_path!().split_once("::").unwrap().1
     );
-    assert!(std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", &name])
-        .env(VARIABLE, home.path())
-        .status()
-        .unwrap()
-        .success());
+    assert!(
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &name])
+            .env(VARIABLE, home.path())
+            .status()
+            .unwrap()
+            .success()
+    );
 }
 
 #[test]
@@ -107,9 +109,11 @@ fn mock_audiveris_runs_through_the_worker() {
         .path()
         .join("logs")
         .join(format!("omr-{}.log", job.job_id));
-    assert!(fs::read_to_string(log)
-        .unwrap()
-        .contains("WARN mock warning"));
+    assert!(
+        fs::read_to_string(log)
+            .unwrap()
+            .contains("WARN mock warning")
+    );
     assert!(!queue.output_dir(job.job_id).join("audiveris.log").exists());
 }
 

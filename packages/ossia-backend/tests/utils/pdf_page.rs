@@ -1,5 +1,5 @@
 use super::*;
-use lopdf::{dictionary, Document, Object, Stream};
+use lopdf::{Document, Object, Stream, dictionary};
 
 fn sample_pdf() -> Vec<u8> {
     let mut doc = Document::with_version("1.5");
@@ -98,13 +98,15 @@ fn rejects_invalid_input_page_and_dimensions() {
     assert!(render("/tmp/in.pdf", "relative.png", 1, 300, &sample_pdf()).is_err());
     let output = temp.path().join("out.png");
     fs::write(&output, b"existing").unwrap();
-    assert!(render(
-        "/tmp/in.pdf",
-        output.to_str().unwrap(),
-        1,
-        300,
-        &sample_pdf()
-    )
-    .is_err());
+    assert!(
+        render(
+            "/tmp/in.pdf",
+            output.to_str().unwrap(),
+            1,
+            300,
+            &sample_pdf()
+        )
+        .is_err()
+    );
     assert_eq!(fs::read(output).unwrap(), b"existing");
 }

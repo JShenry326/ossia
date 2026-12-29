@@ -1,5 +1,5 @@
 use ossia_engine::*;
-use ossia_score::{build_index, build_layout, selection_geometry, SvgPage};
+use ossia_score::{SvgPage, build_index, build_layout, selection_geometry};
 use std::{fs, path::PathBuf};
 
 #[path = "native_selection/source_bounds.rs"]

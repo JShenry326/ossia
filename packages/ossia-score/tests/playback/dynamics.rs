@@ -1,5 +1,5 @@
 use crate::{
-    build_index, build_layout, build_playback, MidiDivision, MidiFile, MidiNote, MidiTrack, SvgPage,
+    MidiDivision, MidiFile, MidiNote, MidiTrack, SvgPage, build_index, build_layout, build_playback,
 };
 use ossia_types::ContentHash;
 

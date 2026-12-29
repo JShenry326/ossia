@@ -1,6 +1,6 @@
 //! Decode raster pages and run the provisional local OMR pipeline.
-use super::{write_musicxml_draft, PageRecognizer, ScoreAssembly};
-use anyhow::{bail, Context, Result};
+use super::{PageRecognizer, ScoreAssembly, write_musicxml_draft};
+use anyhow::{Context, Result, bail};
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::{
     io::Write,
@@ -46,7 +46,7 @@ pub fn recognize_raster_pages(models: &Path, pages: &[PathBuf], output: &Path) -
     if pages.is_empty() || pages.len() > MAX_PAGES {
         bail!("invalid Copisteria page count");
     }
-    use crate::score_progress::{report, ScorePhase};
+    use crate::score_progress::{ScorePhase, report};
     report(ScorePhase::LoadingScoreModel, None)?;
     let mut recognizer = profile!("load-models", PageRecognizer::load(models))?;
     let mut score = ScoreAssembly::default();

@@ -15,7 +15,7 @@ mod window;
 
 pub use website::desktop_arguments;
 
-use ossia_backend::{server, AppError, ErrorCode, Result, UiLanguage};
+use ossia_backend::{AppError, ErrorCode, Result, UiLanguage, server};
 use runtime::QuitState;
 use std::{
     sync::{Arc, Mutex},
@@ -120,8 +120,12 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
                         startup_failed("activate", error.code);
                         if activation.is_some() {
                             let hint = match preferences::system_language() {
-                                UiLanguage::ZhCn => "无法连接已运行的 Ossia。请退出 Ossia，安装或更新至最新版后重试。",
-                                UiLanguage::EnUs => "Could not reach the running copy of Ossia. Quit Ossia, install or update to the latest version, then try again.",
+                                UiLanguage::ZhCn => {
+                                    "无法连接已运行的 Ossia。请退出 Ossia，安装或更新至最新版后重试。"
+                                }
+                                UiLanguage::EnUs => {
+                                    "Could not reach the running copy of Ossia. Quit Ossia, install or update to the latest version, then try again."
+                                }
                             };
                             show_startup_error(hint, None);
                         } else {

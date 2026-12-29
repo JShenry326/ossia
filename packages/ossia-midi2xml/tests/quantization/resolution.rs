@@ -119,10 +119,11 @@ fn adjacent_quarter_conflicts_never_lose_more_attacks_than_a_uniform_grid() {
                 assert!(out.collisions <= uniform.collisions);
                 assert_eq!(out.notes.len() + out.collisions, input.len());
                 assert!(out.notes.iter().all(|n| n.end_tick > n.start_tick));
-                assert!(out
-                    .notes
-                    .windows(2)
-                    .all(|w| { w[0].pitch != w[1].pitch || w[0].end_tick <= w[1].start_tick }));
+                assert!(
+                    out.notes
+                        .windows(2)
+                        .all(|w| { w[0].pitch != w[1].pitch || w[0].end_tick <= w[1].start_tick })
+                );
                 if out.collisions == 0 {
                     assert_eq!(out.notes[0].start_tick, out.notes[4].start_tick);
                 }

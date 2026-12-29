@@ -1,4 +1,4 @@
-use super::{engraved, repeats::Visits, seconds_at, Fermatas};
+use super::{Fermatas, engraved, repeats::Visits, seconds_at};
 use crate::{MidiFile, ScoreIndex, ScoreLayout};
 use ossia_types::{PlaybackNote, PlaybackNoteGroup, PlaybackSystemSpan};
 use std::collections::{BTreeMap, HashMap};

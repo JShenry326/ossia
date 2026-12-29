@@ -2,10 +2,10 @@
 
 use super::joint::{self, Support};
 use super::{
-    beat_likelihood, boundary_strength, build_meter_grid, choose_pulses,
-    corroborated_count_changes, local_intervals, meter_probabilities, meter_weights,
-    opening_pulses, persistent_switches, section_weights, solve_meter_path, stable_count_changes,
-    subdivision_confidence, ternary_support, MeterEvidence, MeterGrid, PulseChoice, METERS,
+    METERS, MeterEvidence, MeterGrid, PulseChoice, beat_likelihood, boundary_strength,
+    build_meter_grid, choose_pulses, corroborated_count_changes, local_intervals,
+    meter_probabilities, meter_weights, opening_pulses, persistent_switches, section_weights,
+    solve_meter_path, stable_count_changes, subdivision_confidence, ternary_support,
 };
 use super::{continuity, segments};
 use crate::{PerformanceNote, PulseCandidates, PulseTrack};

@@ -1,5 +1,5 @@
 use ossia_backend::{AppError, ErrorCode, Result, UiLanguage};
-use tauri::{webview::WebviewWindowBuilder, Manager, Url, WebviewUrl, WindowEvent};
+use tauri::{Manager, Url, WebviewUrl, WindowEvent, webview::WebviewWindowBuilder};
 
 #[cfg(target_os = "macos")]
 mod score_drop;

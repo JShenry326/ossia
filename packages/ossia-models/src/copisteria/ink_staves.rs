@@ -1,8 +1,8 @@
 //! Select staff rows from page ink and detected measure boxes.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    box_staves::rows, clean_page, find_staves, staves::find_staves_with_paper_tol, BoxStaff,
-    ModelMetadata, Symbol,
+    BoxStaff, ModelMetadata, Symbol, box_staves::rows, clean_page, find_staves,
+    staves::find_staves_with_paper_tol,
 };
 use anyhow::{Context, Result};
 use std::collections::HashSet;

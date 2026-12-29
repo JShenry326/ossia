@@ -28,22 +28,26 @@ fn native_import_migrates_legacy_scores_and_preserves_original_bytes() {
         None,
     );
     assert_eq!(stopped.report.status, ImportStatus::Refused);
-    assert!(stopped
-        .report
-        .blocking
-        .iter()
-        .any(|s| s.contains("old-relative")));
+    assert!(
+        stopped
+            .report
+            .blocking
+            .iter()
+            .any(|s| s.contains("old-relative"))
+    );
     assert!(stopped.render.is_none() && stopped.document.is_none());
     assert!(stopped.report.confirmation.is_none());
 
     let input = b"\\version \"2.14.0\"\r\n\\score { { \\set subdivideBeams = ##t \\times 2/3 { c'4 d' e' } } \\layout {} }\r\n";
     let pending = import(input, None);
     assert_eq!(pending.report.status, ImportStatus::NeedsConfirmation);
-    assert!(pending
-        .report
-        .losses
-        .iter()
-        .any(|s| s.contains("subdivideBeams")));
+    assert!(
+        pending
+            .report
+            .losses
+            .iter()
+            .any(|s| s.contains("subdivideBeams"))
+    );
     assert!(pending.report.playback_error.is_none());
     assert!(pending.document.is_none());
     assert_eq!(library.document_count().unwrap(), 0);
@@ -148,13 +152,15 @@ fn native_import_requires_version_and_confirms_unplayable_book() {
     let source = b"\\version \"2.26.0\"\n\\book { \\score { { c'1 } \\layout {} } }";
     let result = import(source, None);
     assert_eq!(result.report.status, ImportStatus::NeedsConfirmation);
-    assert!(result
-        .report
-        .playback_error
-        .as_ref()
-        .unwrap()
-        .message
-        .contains("\\book"));
+    assert!(
+        result
+            .report
+            .playback_error
+            .as_ref()
+            .unwrap()
+            .message
+            .contains("\\book")
+    );
     assert_eq!(library.document_count().unwrap(), 0);
     let accepted = import(source, result.report.confirmation.as_ref());
     assert!(accepted.document.is_some());

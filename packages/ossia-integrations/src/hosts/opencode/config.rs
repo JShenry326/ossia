@@ -1,8 +1,8 @@
 use super::File;
 use crate::*;
 use jsonc_parser::{
-    cst::{CstInputValue, CstObject, CstObjectProp, CstRootNode},
     ParseOptions,
+    cst::{CstInputValue, CstObject, CstObjectProp, CstRootNode},
 };
 use std::path::{Path, PathBuf};
 

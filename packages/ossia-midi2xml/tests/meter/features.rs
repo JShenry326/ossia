@@ -14,10 +14,12 @@ fn note(t: f64) -> PerformanceNote {
 fn probabilities_and_opening_pulses_remain_consistent() {
     let views = vec![vec![[0.0, 0.0]; 100]; 7];
     let probabilities = meter_probabilities(&views).unwrap();
-    assert!(probabilities
-        .iter()
-        .flatten()
-        .all(|p| (*p - 0.5).abs() < 1e-12));
+    assert!(
+        probabilities
+            .iter()
+            .flatten()
+            .all(|p| (*p - 0.5).abs() < 1e-12)
+    );
     let beats = opening_pulses(&[1.0, 1.5, 2.0], &[note(0.45)]).unwrap();
     assert_eq!(beats, [0.0, 0.5, 1.0, 1.5, 2.0]);
     assert_eq!(local_intervals(&beats).unwrap(), vec![0.5; 5]);

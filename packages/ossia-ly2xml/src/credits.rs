@@ -1,4 +1,4 @@
-use crate::{events::Metadata, invalid_events, write::Xml, Result};
+use crate::{Result, events::Metadata, invalid_events, write::Xml};
 
 pub(super) fn write(xml: &mut Xml, meta: &Metadata) -> Result<()> {
     let Some(page) = &meta.page else {

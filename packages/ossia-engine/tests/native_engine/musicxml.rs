@@ -31,10 +31,12 @@ fn native_ossia_converter_lyrics_render_and_measures_are_locatable() {
     );
     let svg = fs::read_to_string(assets.join(&render.pages[0].artifact.path)).unwrap();
     assert!(svg.contains("Hello") && svg.contains("world"));
-    assert!(!render
-        .diagnostics
-        .iter()
-        .any(|d| d.message.contains("alignBelowContext")));
+    assert!(
+        !render
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("alignBelowContext"))
+    );
     let midi = ossia_score::parse_midi(&fs::read(assets.join(render.midi.unwrap().path)).unwrap())
         .unwrap();
     let layout = ossia_score::build_layout(

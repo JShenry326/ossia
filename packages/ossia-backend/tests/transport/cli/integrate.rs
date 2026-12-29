@@ -1,5 +1,5 @@
 use crate::{
-    cli::{run, Args},
+    cli::{Args, run},
     path_text,
 };
 use clap::Parser;
@@ -40,13 +40,17 @@ async fn manual_exports_a_working_skill_and_explicit_resource_overrides() {
     assert_eq!(manual["env"], json!({}));
     assert!(ossia_integrations::launcher::cli_path(&home).is_file());
     let skill = std::path::Path::new(manual["skillPath"].as_str().unwrap());
-    assert!(skill
-        .parent()
-        .unwrap()
-        .join("references/piano.ly")
-        .is_file());
-    assert!(!fs::read_to_string(skill)
-        .unwrap()
-        .contains("{{OSSIA_CLI_GUIDE}}"));
+    assert!(
+        skill
+            .parent()
+            .unwrap()
+            .join("references/piano.ly")
+            .is_file()
+    );
+    assert!(
+        !fs::read_to_string(skill)
+            .unwrap()
+            .contains("{{OSSIA_CLI_GUIDE}}")
+    );
     assert!(!home.join("integrations/managed.json").exists());
 }

@@ -1,4 +1,4 @@
-use ossia_convert_ly::{migrate, TARGET};
+use ossia_convert_ly::{TARGET, migrate};
 
 fn current(body: &str) -> String {
     format!("\\version \"{TARGET}\"\n{body}")
@@ -92,10 +92,12 @@ fn retains_the_last_complete_step_on_failure() {
 fn warns_without_blocking_when_semantics_require_review() {
     let result = migrate("\\version \"2.24.0\"\n\\set subdivideBeams = ##t").unwrap();
     assert!(result.failure.is_none());
-    assert!(result
-        .warnings
-        .iter()
-        .any(|s| s.contains("subdivideBeams") && s.contains("2.25.8")));
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|s| s.contains("subdivideBeams") && s.contains("2.25.8"))
+    );
     assert!(result.source.contains(TARGET));
 }
 

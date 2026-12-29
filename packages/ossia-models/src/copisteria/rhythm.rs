@@ -1,6 +1,6 @@
 //! Joint onset and tuplet decoding on a 48-tick quarter-note grid.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 
 const GRID: usize = 48;
 pub(super) const STATES: usize = 16 * GRID;

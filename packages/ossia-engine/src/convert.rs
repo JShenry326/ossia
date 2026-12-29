@@ -1,7 +1,8 @@
 use crate::{
-    diagnostics, duet_notation, io_error, musicxml_direct, musicxml_overlap, mxl, ossia_notation,
+    ConvertOptions, Engine, RunContext, diagnostics, duet_notation, io_error, musicxml_direct,
+    musicxml_overlap, mxl, ossia_notation,
     process::{self, Scratch},
-    source, ConvertOptions, Engine, RunContext,
+    source,
 };
 use ossia_types::*;
 use std::fs;
@@ -173,8 +174,8 @@ impl Engine {
                         || !matches!(midi.division, ossia_score::MidiDivision::Ppqn { .. })
                     {
                         return Err(AppError::invalid(
-                                    "automatic notation requires format 0 or 1 MIDI with ticks-per-quarter timing",
-                                ));
+                            "automatic notation requires format 0 or 1 MIDI with ticks-per-quarter timing",
+                        ));
                     }
                     let engine = context
                         .midi_notation

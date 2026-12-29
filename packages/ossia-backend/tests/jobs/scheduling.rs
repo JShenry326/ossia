@@ -329,12 +329,13 @@ async fn output_progress_is_live_and_cleared_after_cancellation() {
         track: None,
         channel: None,
     };
-    assert!(f
-        .runtime
-        .job_outcome(args.clone())
-        .unwrap()
-        .progress
-        .is_none());
+    assert!(
+        f.runtime
+            .job_outcome(args.clone())
+            .unwrap()
+            .progress
+            .is_none()
+    );
     f.scheduler = Some(tokio::spawn(f.runtime.clone().schedule()));
     until(|| {
         f.runtime

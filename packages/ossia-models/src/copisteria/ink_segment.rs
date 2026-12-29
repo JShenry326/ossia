@@ -1,7 +1,7 @@
 //! Find measure boundaries in systems whose staves were detected from ink.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::{ink_run, BoxStaff, InkMask, ModelMetadata, Symbol};
-use anyhow::{bail, Context, Result};
+use super::{BoxStaff, InkMask, ModelMetadata, Symbol, ink_run};
+use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone)]

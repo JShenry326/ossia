@@ -1,6 +1,6 @@
 mod common;
 
-use common::{until, Fixture};
+use common::{Fixture, until};
 use ossia_backend::*;
 use std::time::Duration;
 

@@ -6,8 +6,8 @@ use ossia_library::{EngineBackend, ImportRequest, Library};
 use std::{
     path::Path,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -202,7 +202,9 @@ impl EngineBackend for Engine {
         }
         context.check()?;
         let objects = if self.interaction.load(Ordering::Acquire) {
-            let mut objects = String::from("<a data-ossia-kind='Clef' data-ossia-staff='0'><rect x='5' y='20' width='3' height='6'/></a>");
+            let mut objects = String::from(
+                "<a data-ossia-kind='Clef' data-ossia-staff='0'><rect x='5' y='20' width='3' height='6'/></a>",
+            );
             for (i, token) in ossia_score::tokenize(snapshot.source())
                 .iter()
                 .filter(|t| t.kind == ossia_score::TokenKind::Note)

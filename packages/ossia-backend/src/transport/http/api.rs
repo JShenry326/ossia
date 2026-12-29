@@ -1,15 +1,15 @@
 use super::transfer::{events, upload};
 use super::{
-    bind_document, body, id, job_args, page_args, AppErrorResponse, RequestId, WebState,
-    CLIENT_ID_HEADER,
+    AppErrorResponse, CLIENT_ID_HEADER, RequestId, WebState, bind_document, body, id, job_args,
+    page_args,
 };
 use crate::*;
 use axum::{
     extract::{Request, State},
-    http::{header, HeaderValue, StatusCode},
+    http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use percent_encoding::{percent_decode_str, utf8_percent_encode, NON_ALPHANUMERIC};
+use percent_encoding::{NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use serde_json::json;
 
 pub(super) async fn api(

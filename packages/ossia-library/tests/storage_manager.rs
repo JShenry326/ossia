@@ -157,12 +157,14 @@ fn retention_prunes_terminal_jobs_but_keeps_newest_and_active_receipts() {
         .unwrap();
     assert_eq!(report.removed_jobs, 21);
     assert_eq!(remaining, 4);
-    assert!(fixture
-        .library
-        .get_document(fixture.doc.document_id)
-        .unwrap()
-        .last_successful_render
-        .is_some());
+    assert!(
+        fixture
+            .library
+            .get_document(fixture.doc.document_id)
+            .unwrap()
+            .last_successful_render
+            .is_some()
+    );
 }
 
 #[test]

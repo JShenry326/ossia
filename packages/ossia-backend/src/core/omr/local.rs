@@ -24,7 +24,7 @@ pub(super) fn transcribe(
                 return Err(AppError::new(
                     ErrorCode::RuntimeUnavailable,
                     "Local transcription worker is unavailable",
-                ))
+                ));
             }
         }
     };

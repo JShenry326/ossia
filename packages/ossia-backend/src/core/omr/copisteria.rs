@@ -54,7 +54,7 @@ pub(super) fn transcribe(
                 return Err(AppError::new(
                     ErrorCode::RuntimeUnavailable,
                     "Copisteria worker is unavailable",
-                ))
+                ));
             }
         }
     };

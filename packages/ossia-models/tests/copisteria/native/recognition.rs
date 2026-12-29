@@ -3,8 +3,8 @@ use super::*;
 #[test]
 #[ignore = "requires the pinned models and a prepared real-page reference"]
 fn page_recognizer_produces_parseable_draft_musicxml() {
-    use ossia_models::copisteria::{write_musicxml_draft, PageRecognizer, ScoreAssembly};
-    use quick_xml::{events::Event, Reader};
+    use ossia_models::copisteria::{PageRecognizer, ScoreAssembly, write_musicxml_draft};
+    use quick_xml::{Reader, events::Event};
     let models = PathBuf::from(std::env::var_os("OSSIA_COPISTERIA_MODELS").expect("model path"));
     let gray = std::fs::read(fixture("page-1/gray.bin")).unwrap();
     let mut recognizer = PageRecognizer::load(&models).unwrap();
@@ -98,14 +98,18 @@ fn page_recognizer_produces_parseable_draft_musicxml() {
         .find(|staff| staff.page == 1 && staff.annotations.repeat_bar)
         .unwrap();
     assert!(!repeat.events.is_empty());
-    assert!(repeat
-        .events
-        .iter()
-        .all(|event| event.copied && !event.tie && event.marks.is_empty()));
-    assert!(repeat.events.iter().any(|event| event
-        .rhythm_evidence
-        .as_ref()
-        .is_some_and(|e| !e.beats.is_empty())));
+    assert!(
+        repeat
+            .events
+            .iter()
+            .all(|event| event.copied && !event.tie && event.marks.is_empty())
+    );
+    assert!(repeat.events.iter().any(|event| {
+        event
+            .rhythm_evidence
+            .as_ref()
+            .is_some_and(|e| !e.beats.is_empty())
+    }));
 }
 
 #[test]
@@ -302,7 +306,7 @@ fn ink_staff_candidates_match_reference() {
 #[test]
 #[ignore = "requires pinned ONNX models and the synthetic ink-layout reference"]
 fn page_recognizer_selects_ink_layout() {
-    use ossia_models::copisteria::{write_musicxml_draft, PageRecognizer, ScoreAssembly};
+    use ossia_models::copisteria::{PageRecognizer, ScoreAssembly, write_musicxml_draft};
     let models = PathBuf::from(std::env::var_os("OSSIA_COPISTERIA_MODELS").unwrap());
     let gray = std::fs::read(fixture("ink-synthetic/gray.bin")).unwrap();
     let mut recognizer = PageRecognizer::load(&models).unwrap();
@@ -331,7 +335,7 @@ fn page_recognizer_selects_ink_layout() {
 #[test]
 #[ignore = "requires pinned ONNX models and the original photo references"]
 fn automatic_recognizer_processes_all_original_pages() {
-    use ossia_models::copisteria::{write_musicxml_draft, PageRecognizer, ScoreAssembly};
+    use ossia_models::copisteria::{PageRecognizer, ScoreAssembly, write_musicxml_draft};
     let models = PathBuf::from(std::env::var_os("OSSIA_COPISTERIA_MODELS").unwrap());
     let mut recognizer = PageRecognizer::load(&models).unwrap();
     let mut combined = ScoreAssembly::default();

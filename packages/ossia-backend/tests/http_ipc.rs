@@ -1,10 +1,10 @@
 mod common;
 
-use common::{wait_job, Engine, SOURCE};
+use common::{Engine, SOURCE, wait_job};
 use ossia_backend::*;
 use ossia_library::Library;
-use percent_encoding::{utf8_percent_encode, NON_ALPHANUMERIC};
-use serde_json::{json, Value};
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 
 #[path = "http_ipc/document_checks.rs"]
@@ -119,17 +119,21 @@ async fn language_route_persists_and_broadcasts_only_valid_changes() {
     let events = runtime
         .events(None, &before.instance_id, before.seq)
         .unwrap();
-    assert!(events
-        .iter()
-        .any(|event| event.r#type == "ui-language-changed"));
-    assert!(!client
-        .put(format!("{base}/api/v1/ui-language"))
-        .json(&json!({"language":"invalid"}))
-        .send()
-        .await
-        .unwrap()
-        .status()
-        .is_success());
+    assert!(
+        events
+            .iter()
+            .any(|event| event.r#type == "ui-language-changed")
+    );
+    assert!(
+        !client
+            .put(format!("{base}/api/v1/ui-language"))
+            .json(&json!({"language":"invalid"}))
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .is_success()
+    );
     assert_eq!(runtime.ui_language(), Some(UiLanguage::ZhCn));
     server.abort();
 }

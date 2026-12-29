@@ -133,8 +133,8 @@ fn shared_environment_recovers_cli_and_reports_failures() {
     use std::{
         os::unix::fs::PermissionsExt,
         sync::{
-            atomic::{AtomicUsize, Ordering},
             Arc,
+            atomic::{AtomicUsize, Ordering},
         },
     };
     let root = tempfile::tempdir().unwrap();
@@ -169,11 +169,13 @@ fn shared_environment_recovers_cli_and_reports_failures() {
         cli.parent().unwrap().to_str()
     );
     std::fs::write(&cli, "#!/bin/sh\necho 'diagnostic failure' >&2\nexit 1\n").unwrap();
-    assert!(resolver
-        .probe(&cli, BTreeMap::new(), &[], false)
-        .unwrap_err()
-        .message
-        .contains("diagnostic failure"));
+    assert!(
+        resolver
+            .probe(&cli, BTreeMap::new(), &[], false)
+            .unwrap_err()
+            .message
+            .contains("diagnostic failure")
+    );
 }
 
 #[test]
@@ -217,8 +219,8 @@ fn pending_shell_lookup_does_not_delay_an_independent_detected_agent() {
 #[test]
 fn shell_path_is_loaded_once_for_concurrent_discovery() {
     use std::sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     };
     let calls = Arc::new(AtomicUsize::new(0));
     let count = calls.clone();
@@ -229,10 +231,12 @@ fn shell_path_is_loaded_once_for_concurrent_discovery() {
     std::thread::scope(|scope| {
         for _ in 0..8 {
             scope.spawn(|| {
-                assert!(resolver
-                    .detect("ossia-test-absent-agent", None, [], BTreeMap::new(), &[])
-                    .unwrap()
-                    .is_none());
+                assert!(
+                    resolver
+                        .detect("ossia-test-absent-agent", None, [], BTreeMap::new(), &[])
+                        .unwrap()
+                        .is_none()
+                );
             });
         }
     });
@@ -278,16 +282,18 @@ fn explicit_and_known_executables_take_precedence_over_shell_discovery() {
             .0,
         known
     );
-    assert!(resolver
-        .detect(
-            "ossia-absent-priority-test",
-            Some(&root.path().join("missing")),
-            [],
-            BTreeMap::new(),
-            &[]
-        )
-        .unwrap()
-        .is_none());
+    assert!(
+        resolver
+            .detect(
+                "ossia-absent-priority-test",
+                Some(&root.path().join("missing")),
+                [],
+                BTreeMap::new(),
+                &[]
+            )
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]

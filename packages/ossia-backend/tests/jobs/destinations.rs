@@ -7,12 +7,13 @@ async fn output_and_render_keys_enforce_version_ownership_and_do_not_overwrite()
         f.doc.document_id,
         f.doc.last_successful_render.as_ref().unwrap(),
     );
-    assert!(!f
-        .runtime
-        .library
-        .read_render_page(&key, 1)
-        .unwrap()
-        .is_empty());
+    assert!(
+        !f.runtime
+            .library
+            .read_render_page(&key, 1)
+            .unwrap()
+            .is_empty()
+    );
     assert!(f.runtime.library.read_render_page(&key, 2).is_err());
     let target = f.root.path().join("export.ly");
     let args = OutputArgs {
@@ -71,19 +72,23 @@ async fn output_and_render_keys_enforce_version_ownership_and_do_not_overwrite()
 
 #[test]
 fn restore_and_crop_requests_reject_incomplete_contracts() {
-    assert!(serde_json::from_value::<RestoreArgs>(json!({
-        "versionId": VersionId::new(),
-        "expectedSourceHash": ContentHash::of(b"source"),
-        "summary": "restore"
-    }))
-    .is_err());
-    assert!(serde_json::from_value::<RestoreArgs>(json!({
-        "versionId": VersionId::new(),
-        "baseVersionId": null,
-        "expectedSourceHash": ContentHash::of(b"source"),
-        "summary": "restore"
-    }))
-    .is_err());
+    assert!(
+        serde_json::from_value::<RestoreArgs>(json!({
+            "versionId": VersionId::new(),
+            "expectedSourceHash": ContentHash::of(b"source"),
+            "summary": "restore"
+        }))
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<RestoreArgs>(json!({
+            "versionId": VersionId::new(),
+            "baseVersionId": null,
+            "expectedSourceHash": ContentHash::of(b"source"),
+            "summary": "restore"
+        }))
+        .is_err()
+    );
 }
 
 #[tokio::test]

@@ -1,5 +1,5 @@
 use ossia_engine::*;
-use ossia_score::{build_index, build_layout, expand_selection, selection_geometry, SvgPage};
+use ossia_score::{SvgPage, build_index, build_layout, expand_selection, selection_geometry};
 use std::{collections::BTreeSet, fs, path::PathBuf};
 
 #[test]
@@ -195,9 +195,11 @@ fn note_ink_ownership_ties_graces_and_chords_are_exact() {
             .contains(&after_grace.region.target),
         "afterGrace belongs to its preceding main note"
     );
-    assert!(!following
-        .linked_targets
-        .contains(&after_grace.region.target));
+    assert!(
+        !following
+            .linked_targets
+            .contains(&after_grace.region.target)
+    );
     let fingered = elements
         .iter()
         .find(|e| e.region.element_kind.as_deref() == Some("NoteHead") && text(e) == "d''")

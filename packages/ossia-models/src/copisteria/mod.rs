@@ -1,6 +1,6 @@
 //! Copista's detector graphs. Layout interpretation and score writing are separate.
 
-use anyhow::{anyhow, bail, Result};
+use anyhow::{Result, anyhow, bail};
 use ort::{
     session::Session,
     value::{Tensor, TensorRef},
@@ -23,41 +23,41 @@ macro_rules! profile {
 }
 
 mod annotations;
-pub use annotations::{measure_annotations, Direction, MeasureAnnotations};
+pub use annotations::{Direction, MeasureAnnotations, measure_annotations};
 mod arpeggios;
 mod beams;
 mod ending_lines;
 mod evidence;
 pub use evidence::{Evidence, EvidenceInput};
 mod events;
-pub use events::{bar_events, BarState, EventKind, NotatedEvent, RhythmEvidence};
+pub use events::{BarState, EventKind, NotatedEvent, RhythmEvidence, bar_events};
 mod features;
-pub use features::{page_features, TokenBatch};
+pub use features::{TokenBatch, page_features};
 mod box_staves;
-pub use box_staves::{assign_staff, box_staves, BoxStaff};
+pub use box_staves::{BoxStaff, assign_staff, box_staves};
 mod box_gaps;
 pub use box_gaps::{fill_box_gaps, snap_box_bars};
 mod clean;
 pub use clean::clean_page;
 mod image;
-pub use image::{prepare_gray, PreparedPage};
+pub use image::{PreparedPage, prepare_gray};
 mod input;
 pub use input::recognize_raster_pages;
 mod ink;
-pub use ink::{ink_mask, ink_run, unframe_page, InkMask};
+pub use ink::{InkMask, ink_mask, ink_run, unframe_page};
 mod ink_staves;
 pub use ink_staves::{ink_staves, ink_staves_from};
 mod ink_segment;
 pub use ink_segment::{segment_ink_system, segment_ink_system_with_cuts};
 mod layout;
-pub use layout::{merge_detections, ModelMetadata, Symbol};
+pub use layout::{ModelMetadata, Symbol, merge_detections};
 mod measure_state;
 pub use measure_state::MeasureState;
 mod meter;
 mod musicxml;
 pub use musicxml::write_musicxml_draft;
 mod parts;
-pub use parts::{plan_parts, PartLayout, PartPlan};
+pub use parts::{PartLayout, PartPlan, plan_parts};
 mod page;
 pub use page::{PageRecognizer, RecognizedPage};
 mod links;
@@ -70,21 +70,21 @@ pub use revise::missed_bar_lines;
 mod score;
 pub use score::{ScoreAssembly, ScoreMeasure, ScorePart, ScoreStaff};
 mod rhythm;
-pub use rhythm::{decode_rhythm, RhythmEvent};
+pub use rhythm::{RhythmEvent, decode_rhythm};
 mod interpretation;
-pub use interpretation::{interpret_context, Head, Reading};
+pub use interpretation::{Head, Reading, interpret_context};
 mod symbols;
 pub use symbols::{Detection, SymbolDetector};
 mod systems;
-pub use systems::{build_box_systems, build_ink_systems, BoxSystem};
+pub use systems::{BoxSystem, build_box_systems, build_ink_systems};
 mod slurs;
 mod spanners;
 mod ties;
 mod voices;
 mod xml_direction;
-pub use voices::{assemble_voices, VoiceItem, Voices};
+pub use voices::{VoiceItem, Voices, assemble_voices};
 mod staves;
-pub use staves::{find_staves, Staff, StaffLine, StaffLines};
+pub use staves::{Staff, StaffLine, StaffLines, find_staves};
 
 fn environment() -> Result<&'static ort::environment::Environment> {
     static ENV: OnceLock<std::result::Result<ort::environment::Environment, String>> =

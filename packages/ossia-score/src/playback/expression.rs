@@ -1,5 +1,5 @@
 use super::matching::{Attack, HeadIndex};
-use crate::{index::Syntax, ScoreIndex, Token, TokenKind};
+use crate::{ScoreIndex, Token, TokenKind, index::Syntax};
 use ossia_types::{NoteExpression, PlaybackNoteGroup, SampleInstrument};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -94,7 +94,7 @@ fn suffix(tokens: &[Token]) -> Marks {
                     | TokenKind::Slash
             ) || raw == r"\noBeam" =>
             {
-                continue
+                continue;
             }
             _ => break,
         }

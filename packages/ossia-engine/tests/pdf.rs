@@ -1,5 +1,5 @@
 use super::*;
-use lopdf::{dictionary, Document, LoadOptions, Object};
+use lopdf::{Document, LoadOptions, Object, dictionary};
 
 fn minimal_pdf() -> Vec<u8> {
     let mut document = Document::with_version("1.5");
@@ -38,11 +38,10 @@ fn minimal_pdf() -> Vec<u8> {
 fn encrypted_pdf_requires_the_configured_password() {
     let encrypted = protect_pdf(&minimal_pdf(), "ossia-secret").unwrap();
     assert!(encrypted.windows(8).any(|window| window == b"/Encrypt"));
-    assert!(Document::load_mem_with_options(
-        &encrypted,
-        LoadOptions::with_password("ossia-secret")
-    )
-    .is_ok());
+    assert!(
+        Document::load_mem_with_options(&encrypted, LoadOptions::with_password("ossia-secret"))
+            .is_ok()
+    );
     assert!(
         Document::load_mem_with_options(&encrypted, LoadOptions::with_password("wrong")).is_err()
     );

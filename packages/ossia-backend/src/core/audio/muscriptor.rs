@@ -202,7 +202,7 @@ pub(super) fn transcribe(
                 return Err(AppError::new(
                     ErrorCode::RuntimeUnavailable,
                     "Audio worker is unavailable",
-                ))
+                ));
             }
         }
     };

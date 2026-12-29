@@ -141,10 +141,12 @@ async fn http_document_routes_support_localhost_without_tokens_or_views() {
         .unwrap();
     assert!(!status.contains(&edit.edit_id.to_string()));
     let status: serde_json::Value = serde_json::from_str(&status).unwrap();
-    assert!(!status["runtime"]["home"]
-        .as_str()
-        .unwrap()
-        .contains(r"\\?\"));
+    assert!(
+        !status["runtime"]["home"]
+            .as_str()
+            .unwrap()
+            .contains(r"\\?\")
+    );
     let changed = b"\\score { \\new Staff { e'1 | d'1 | } \\layout {} }";
     std::fs::write(&document.source_path, changed).unwrap();
     let hash = ContentHash::of(changed);
@@ -229,10 +231,12 @@ async fn http_document_routes_support_localhost_without_tokens_or_views() {
         downloaded.headers()["content-disposition"],
         "attachment; filename=\"export.ly\"; filename*=UTF-8''export%2Ely"
     );
-    assert!(downloaded.headers()["content-type"]
-        .to_str()
-        .unwrap()
-        .starts_with("text/plain"));
+    assert!(
+        downloaded.headers()["content-type"]
+            .to_str()
+            .unwrap()
+            .starts_with("text/plain")
+    );
     assert_eq!(downloaded.bytes().await.unwrap().as_ref(), changed);
     let encoded = client
         .get(format!(
@@ -244,10 +248,12 @@ async fn http_document_routes_support_localhost_without_tokens_or_views() {
         .await
         .unwrap();
     assert_eq!(encoded.status(), 200);
-    assert!(encoded.headers()["content-disposition"]
-        .to_str()
-        .unwrap()
-        .contains("filename*=UTF-8''%E5%BF%83%E6%B9%96%2Epdf"));
+    assert!(
+        encoded.headers()["content-disposition"]
+            .to_str()
+            .unwrap()
+            .contains("filename*=UTF-8''%E5%BF%83%E6%B9%96%2Epdf")
+    );
     let spaced = client
         .get(format!(
             "{api}/jobs/{}/output?filename=My+Score.pdf",
@@ -257,10 +263,12 @@ async fn http_document_routes_support_localhost_without_tokens_or_views() {
         .await
         .unwrap();
     assert_eq!(spaced.status(), 200);
-    assert!(spaced.headers()["content-disposition"]
-        .to_str()
-        .unwrap()
-        .contains("filename*=UTF-8''My%20Score%2Epdf"));
+    assert!(
+        spaced.headers()["content-disposition"]
+            .to_str()
+            .unwrap()
+            .contains("filename*=UTF-8''My%20Score%2Epdf")
+    );
     assert_eq!(
         client
             .get(format!(

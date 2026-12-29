@@ -1,5 +1,5 @@
 use super::{order::MidiOrder, plan};
-use crate::{build_index, build_layout, SvgPage};
+use crate::{SvgPage, build_index, build_layout};
 
 #[test]
 fn identical_attacks_in_the_tail_cannot_prove_an_unfolded_performance() {

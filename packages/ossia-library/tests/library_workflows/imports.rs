@@ -267,21 +267,23 @@ fn loss_confirmation_and_refusal_never_publish_unconfirmed_documents() {
                     .code,
                 ErrorCode::Conflict
             );
-            assert!(library
-                .import(
-                    &engine,
-                    ImportRequest {
-                        title: "test",
-                        input,
-                        format: InputFormat::MusicXml,
-                        confirmation: Some(&token),
-                        author: "test"
-                    },
-                    &RunContext::default()
-                )
-                .unwrap()
-                .document
-                .is_some());
+            assert!(
+                library
+                    .import(
+                        &engine,
+                        ImportRequest {
+                            title: "test",
+                            input,
+                            format: InputFormat::MusicXml,
+                            confirmation: Some(&token),
+                            author: "test"
+                        },
+                        &RunContext::default()
+                    )
+                    .unwrap()
+                    .document
+                    .is_some()
+            );
             break;
         }
     }

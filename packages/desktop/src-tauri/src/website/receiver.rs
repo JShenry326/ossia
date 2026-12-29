@@ -1,14 +1,14 @@
 //! A fixed loopback port independent of the library's configurable HTTP service.
 //! Only a short-lived OS activation can authorize a matching website request.
-use super::{storage, valid_score, AppError, Package, Result, Url, MAX_BYTES};
+use super::{AppError, MAX_BYTES, Package, Result, Url, storage, valid_score};
 use axum::{
+    Json, Router,
     body::to_bytes,
     extract::{Path, Request, State},
-    http::{header, HeaderMap, Method, StatusCode},
+    http::{HeaderMap, Method, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::get,
-    Json, Router,
 };
 use ossia_types::ContentHash;
 use serde_json::json;

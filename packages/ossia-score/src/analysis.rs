@@ -1,4 +1,4 @@
-use crate::{build_index, tokenize, MidiDivision, MidiFile, TokenKind};
+use crate::{MidiDivision, MidiFile, TokenKind, build_index, tokenize};
 use ossia_types::*;
 use std::collections::BTreeSet;
 

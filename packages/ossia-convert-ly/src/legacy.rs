@@ -1,5 +1,5 @@
 // Adapted from LilyPond convertrules.py. See NOTICE.
-use super::{rewrite, Captures, Result, Step};
+use super::{Captures, Result, Step, rewrite};
 use std::collections::HashSet;
 
 fn strip_export(s: &str) -> Result<String> {

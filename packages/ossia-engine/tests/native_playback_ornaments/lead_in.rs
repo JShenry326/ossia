@@ -19,11 +19,13 @@ fn native_silent_lead_in_preserves_pickup_and_measure_times() {
     for (i, note) in playback.notes.iter().enumerate() {
         let time = 1.25 + i as f64 * 0.5;
         assert!((note.start_seconds - time).abs() < 0.001);
-        assert!(playback
-            .groups
-            .iter()
-            .any(|g| g.pitches.contains(&note.pitch)
-                && g.start_seconds.is_some_and(|t| (t - time).abs() < 0.001)));
+        assert!(
+            playback
+                .groups
+                .iter()
+                .any(|g| g.pitches.contains(&note.pitch)
+                    && g.start_seconds.is_some_and(|t| (t - time).abs() < 0.001))
+        );
     }
     let second = playback_measure_bounds(
         &build_index(source),

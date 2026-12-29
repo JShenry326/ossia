@@ -1,5 +1,5 @@
 use crate::{db, *};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{OptionalExtension, params};
 
 impl Library {
     /// Page through active or archived management metadata without reading mutable sources.

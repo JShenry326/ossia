@@ -229,7 +229,9 @@ impl TokenDecoder {
             _ => true,
         });
         if events.is_empty() {
-            anyhow::bail!("MuScriptor omitted the instrument for some notes; select a single instrument and transcribe again");
+            anyhow::bail!(
+                "MuScriptor omitted the instrument for some notes; select a single instrument and transcribe again"
+            );
         }
         Ok(unknown.len())
     }

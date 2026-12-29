@@ -2,9 +2,9 @@ use crate::{preferences, window};
 use ossia_backend::{Result, TrayClickAction, UiLanguage};
 use std::sync::atomic::{AtomicU8, Ordering};
 use tauri::{
+    Manager,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager,
 };
 
 const TRAY_ID: &str = "ossia";

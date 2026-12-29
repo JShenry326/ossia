@@ -157,7 +157,7 @@ impl Integrator {
                                     || (status.state == AgentState::Installed
                                         && !store.group_problems.contains_key(&management_id)) =>
                             {
-                                continue
+                                continue;
                             }
                             Err(error) => {
                                 problems.push(AgentProblem {

@@ -1,13 +1,14 @@
 //! Tauri commands and lifecycle wiring for the desktop updater.
 
 use super::{
+    InstallOutcome, UpdateService,
     schedule::{self, NextCheck},
-    version, InstallOutcome, UpdateService,
+    version,
 };
-use crate::{config, storage, window, Management};
+use crate::{Management, config, storage, window};
 use ossia_backend::{
-    ipc, preferences as preference_store, server, AppError, ErrorCode, ManagementPreferences,
-    Result, UiPreferences, UpdateChannel, UpdateSnapshot, UpdateSource, UpdateState,
+    AppError, ErrorCode, ManagementPreferences, Result, UiPreferences, UpdateChannel,
+    UpdateSnapshot, UpdateSource, UpdateState, ipc, preferences as preference_store, server,
 };
 use tauri::Emitter;
 

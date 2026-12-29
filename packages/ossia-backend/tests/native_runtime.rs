@@ -1,11 +1,11 @@
 use ossia_backend::*;
 use rmcp::{
+    ServiceExt,
     model::{CallToolRequestParams, ClientConfig},
     service::{RoleClient, RunningService},
     transport::TokioChildProcess,
-    ServiceExt,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -200,9 +200,11 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
         .unwrap();
     let tools = client.list_all_tools().await.unwrap();
     assert_eq!(tools.len(), mcp::tools().len());
-    assert!(tools
-        .iter()
-        .all(|t| t.input_schema.get("type").and_then(Value::as_str) == Some("object")));
+    assert!(
+        tools
+            .iter()
+            .all(|t| t.input_schema.get("type").and_then(Value::as_str) == Some("object"))
+    );
     let mcp_guide = call(&client, "ossia_guide", json!({})).await;
     assert_eq!(mcp_guide, guide);
     let web = reqwest::Client::new();
@@ -240,10 +242,12 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
             json!({"documentId":doc.document_id}),
         )
         .await;
-        assert!(context["document"]["url"]
-            .as_str()
-            .unwrap()
-            .contains(&format!("/scores?documentId={}", doc.document_id)));
+        assert!(
+            context["document"]["url"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("/scores?documentId={}", doc.document_id))
+        );
         let edit:EditSession=serde_json::from_value(call(&client,"ossia_edit",json!({"action":"begin","documentId":doc.document_id,"baseVersionId":initial,"expectedSourceHash":doc.source_hash,"author":"native-agent"})).await).unwrap();
         let original = std::fs::read(&doc.source_path).unwrap();
         let mut changed = String::from_utf8(original.clone()).unwrap();
@@ -338,10 +342,12 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
                     .await
                     .unwrap();
                 assert_eq!(response.status(), 200);
-                assert!(response.headers()["content-type"]
-                    .to_str()
-                    .unwrap()
-                    .starts_with("audio/wav"));
+                assert!(
+                    response.headers()["content-type"]
+                        .to_str()
+                        .unwrap()
+                        .starts_with("audio/wav")
+                );
                 assert!(response.bytes().await.unwrap().starts_with(b"RIFF"));
             }
             match format {
@@ -448,21 +454,27 @@ async fn real_mcp_cli_http_native_loop_and_runtime_lifecycle() {
         .iter()
         .find(|record| record["event"] == "job.queued" && record["requestId"].is_string())
         .expect("request associated with queued job");
-    assert!(records
-        .iter()
-        .any(|record| record["event"] == "job.finished"
-            && record["jobId"] == queued["jobId"]
-            && record["requestId"] == queued["requestId"]));
+    assert!(
+        records
+            .iter()
+            .any(|record| record["event"] == "job.finished"
+                && record["jobId"] == queued["jobId"]
+                && record["requestId"] == queued["requestId"])
+    );
     let preview = records
         .iter()
         .find(|record| record["event"] == "watch.preview")
         .expect("automatic preview is identified");
-    assert!(records
-        .iter()
-        .any(|record| record["event"] == "job.finished" && record["jobId"] == preview["jobId"]));
-    assert!(records
-        .iter()
-        .any(|record| record["event"] == "output.finished" && record["success"] == true));
+    assert!(
+        records
+            .iter()
+            .any(|record| record["event"] == "job.finished" && record["jobId"] == preview["jobId"])
+    );
+    assert!(
+        records
+            .iter()
+            .any(|record| record["event"] == "output.finished" && record["success"] == true)
+    );
     assert!(!diagnostic_text.contains("Native runtime edit 中文"));
     let child_guide = guide_path.parent().unwrap().join("guide/editing.md");
     std::fs::write(&child_guide, "stale").unwrap();
@@ -730,9 +742,11 @@ async fn native_crash_stale_endpoint_edit_recovery_port_conflict() {
                 .collect::<Vec<_>>()
         })
         .collect();
-    assert!(records
-        .iter()
-        .any(|record| record["event"] == "backend.start_failed" && record["phase"] == "engine"));
+    assert!(
+        records
+            .iter()
+            .any(|record| record["event"] == "backend.start_failed" && record["phase"] == "engine")
+    );
     let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = occupied.local_addr().unwrap().port();
     let conflict = work.path().join("port-conflict");
@@ -748,10 +762,12 @@ async fn native_crash_stale_endpoint_edit_recovery_port_conflict() {
     assert!(!output.status.success());
     let error: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(error["error"]["code"], "runtime-unavailable");
-    assert!(error["error"]["message"]
-        .as_str()
-        .unwrap()
-        .contains(&port.to_string()));
+    assert!(
+        error["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains(&port.to_string())
+    );
     assert!(!conflict.join("run/runtime.json").exists());
     drop(occupied);
     let home = work.path().join("crash-recovery");
@@ -791,10 +807,12 @@ async fn native_crash_stale_endpoint_edit_recovery_port_conflict() {
     )
     .unwrap();
     let web = reqwest::Client::new();
-    assert!(context
-        .document
-        .url
-        .contains(&format!("/scores?documentId={}", doc.document_id)));
+    assert!(
+        context
+            .document
+            .url
+            .contains(&format!("/scores?documentId={}", doc.document_id))
+    );
     let edit:EditSession=serde_json::from_value(ipc::call(&old.endpoint,"edit",json!({"action":"begin","documentId":doc.document_id,"baseVersionId":doc.head_version_id,"expectedSourceHash":doc.source_hash})).await.unwrap()).unwrap();
     let mut bytes = std::fs::read(&doc.source_path).unwrap();
     bytes.extend_from_slice(b"\n% work survives runtime crash\n");
@@ -840,11 +858,13 @@ async fn native_crash_stale_endpoint_edit_recovery_port_conflict() {
     let resumed:EditSession=serde_json::from_value(ipc::call(&new.endpoint,"edit",json!({"action":"resume","documentId":doc.document_id,"editId":edit.edit_id,"baseVersionId":doc.head_version_id,"expectedSourceHash":hash})).await.unwrap()).unwrap();
     assert_eq!(resumed.edit_id, edit.edit_id);
     ipc::call(&new.endpoint, "stop", json!({})).await.unwrap();
-    assert!(tokio::time::timeout(Duration::from_secs(5), child.wait())
-        .await
-        .unwrap()
-        .unwrap()
-        .success());
+    assert!(
+        tokio::time::timeout(Duration::from_secs(5), child.wait())
+            .await
+            .unwrap()
+            .unwrap()
+            .success()
+    );
     assert!(!home.join("run/runtime.json").exists());
     if let Some(path) = std::env::var_os("OSSIA_NATIVE_EVIDENCE") {
         let path = PathBuf::from(path).with_file_name("p04-lifecycle.json");

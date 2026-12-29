@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn staff_alignment_uses_clef_when_a_system_has_missing_staves() {
-    use ossia_models::copisteria::{plan_parts, BoxStaff, BoxSystem, Head, Reading};
+    use ossia_models::copisteria::{BoxStaff, BoxSystem, Head, Reading, plan_parts};
     use std::collections::BTreeMap;
     let staves: Vec<_> = (0..4)
         .map(|i| BoxStaff {
@@ -116,7 +116,7 @@ fn measure_state_preserves_unknown_values_and_rejects_partial_updates() {
 
 #[test]
 fn voice_assembly_tracks_chords_gaps_grace_and_tuplets() {
-    use ossia_models::copisteria::{assemble_voices, NotatedEvent};
+    use ossia_models::copisteria::{NotatedEvent, assemble_voices};
     use std::collections::BTreeMap;
     let note = |symbol, x, chord, grace: &str, tuplet: &str, onset| NotatedEvent {
         symbol,
@@ -186,7 +186,7 @@ fn voice_assembly_tracks_chords_gaps_grace_and_tuplets() {
 #[test]
 fn missed_bar_revision_requires_overfull_voice_and_ink_stroke() {
     use ossia_models::copisteria::{
-        missed_bar_lines, BoxStaff, BoxSystem, Head, InkMask, Reading, Symbol,
+        BoxStaff, BoxSystem, Head, InkMask, Reading, Symbol, missed_bar_lines,
     };
     use std::collections::BTreeMap;
     let symbol = |bounds: [f64; 4]| Symbol {

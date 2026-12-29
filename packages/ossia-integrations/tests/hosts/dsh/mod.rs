@@ -59,27 +59,33 @@ fn plugin_package_declares_both_halves_and_absolute_mcp_command() {
     let package: Value = serde_json::from_slice(&package.bytes).unwrap();
     assert_eq!(package["name"], PLUGIN);
     assert_eq!(package["exports"]["./icon"], "./icon.svg");
-    assert!(package["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|file| file == "icon.svg"));
+    assert!(
+        package["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file == "icon.svg")
+    );
     let icon = files.iter().find(|file| file.kind == "asset").unwrap();
     assert_eq!(icon.path, bundle_dir(&ctx).join("icon.svg"));
     assert_eq!(icon.bytes, ctx.icon().unwrap());
     assert_eq!(package["dsh"]["bundle"]["patch"], "./cordis.patch.yml");
     assert_eq!(package["dsh"]["client"]["platform"], "web");
     assert_eq!(package["engines"]["dsh"], ">=0.2.2-rc.1 <0.3.0");
-    assert!(package["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|file| file == "config.json"));
-    assert!(package["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|file| file == "skills/ossia/references/*.ly"));
+    assert!(
+        package["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file == "config.json")
+    );
+    assert!(
+        package["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file == "skills/ossia/references/*.ly")
+    );
 
     let config = files
         .iter()
@@ -444,14 +450,18 @@ mod lifecycle_tests;
 #[test]
 fn embedded_plugin_resources_are_complete() {
     let resources = ResourceSource::Bundled;
-    assert!(resources
-        .read_text(CLIENT)
-        .unwrap()
-        .contains("__ModuleLoader__"));
-    assert!(resources
-        .read_text(HOST)
-        .unwrap()
-        .contains("/ossia-selection"));
+    assert!(
+        resources
+            .read_text(CLIENT)
+            .unwrap()
+            .contains("__ModuleLoader__")
+    );
+    assert!(
+        resources
+            .read_text(HOST)
+            .unwrap()
+            .contains("/ossia-selection")
+    );
     for resource in [LOCALE_EN, LOCALE_ZH] {
         let locale: serde_json::Value =
             serde_json::from_slice(&resources.read(resource).unwrap()).unwrap();

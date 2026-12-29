@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    build_index, build_layout, selection_geometry, MidiDivision, MidiNote, MidiTrack, SvgPage,
+    MidiDivision, MidiNote, MidiTrack, SvgPage, build_index, build_layout, selection_geometry,
 };
 
 fn fixture(pitches: &[u8]) -> (ScoreIndex, ScoreLayout, Vec<GeometryPage>, MidiFile) {
@@ -140,12 +140,14 @@ fn muted_heads_remain_silent() {
         &HashMap::new(),
         &mut groups,
     );
-    assert!(groups
-        .iter()
-        .find(|group| group.element_ids.contains(&id))
-        .unwrap()
-        .pitches
-        .is_empty());
+    assert!(
+        groups
+            .iter()
+            .find(|group| group.element_ids.contains(&id))
+            .unwrap()
+            .pitches
+            .is_empty()
+    );
 }
 
 #[test]
@@ -304,9 +306,11 @@ fn rests_use_engraved_moments_and_durations_across_tempo_changes() {
     assert_eq!(groups[1].duration_seconds, Some(3.));
     assert_eq!(groups[2].start_seconds, Some(3.5));
     assert_eq!(groups[2].duration_seconds, Some(8.));
-    assert!(groups
-        .iter()
-        .all(|group| group.pitches.is_empty() && group.part_id.is_none()));
+    assert!(
+        groups
+            .iter()
+            .all(|group| group.pitches.is_empty() && group.part_id.is_none())
+    );
     let playback = crate::build_playback(
         &index,
         &layout,

@@ -318,9 +318,11 @@ async fn musicxml_output_publishes_the_checked_snapshot_once() {
         assert_eq!(result.source_hash, expected);
         assert_eq!(result.sha256, ContentHash::of(&bytes));
         assert_eq!(result.media_type, "application/vnd.recordare.musicxml+xml");
-        assert!(std::str::from_utf8(&bytes)
-            .unwrap()
-            .contains(&expected.to_string()));
+        assert!(
+            std::str::from_utf8(&bytes)
+                .unwrap()
+                .contains(&expected.to_string())
+        );
 
         let request: OutputArgs = serde_json::from_value(json!({
             "source": source, "format": "musicxml", "outputPath": result.path

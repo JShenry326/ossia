@@ -1,9 +1,9 @@
 use super::events::{
-    ticks, Context, Duration, Event, Fraction, Id, RawNote, RawSound, RawTuplet, Sound, Tick,
+    Context, Duration, Event, Fraction, Id, RawNote, RawSound, RawTuplet, Sound, Tick, ticks,
 };
-use super::tablature::{positions, TabPosition};
-use super::{invalid_events, Result};
-use crate::marks::{add_articulation, Mark, RawArticulation};
+use super::tablature::{TabPosition, positions};
+use super::{Result, invalid_events};
+use crate::marks::{Mark, RawArticulation, add_articulation};
 use crate::slurs::Slurs;
 use std::collections::{BTreeMap, HashMap};
 
@@ -309,7 +309,7 @@ pub(super) fn build_voice(
                 if needs_grace_carrier {
                     for skip in skips {
                         let (written,): (Duration,) = skip.fields()?;
-                        if written.0 .0 <= 0 {
+                        if written.0.0 <= 0 {
                             continue;
                         }
                         if note.is_some() {
@@ -322,8 +322,8 @@ pub(super) fn build_voice(
                     }
                 } else if let (Some(skip), None) = (skips.next(), skips.next()) {
                     let (written,): (Duration,) = skip.fields()?;
-                    let non_dyadic = !crate::measures::is_dyadic(written.0 .0, written.0 .1);
-                    if written.0 .0 > 0
+                    let non_dyadic = !crate::measures::is_dyadic(written.0.0, written.0.1);
+                    if written.0.0 > 0
                         && (inside_tuplet || non_dyadic)
                         && (-3..=10).contains(&written.1)
                         && written.2 <= 8

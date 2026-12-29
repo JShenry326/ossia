@@ -117,7 +117,7 @@ pub(crate) fn desktop_candidates<const N: usize>(
 pub(crate) fn windows_version(executable: &Path) -> Option<String> {
     use std::{os::windows::ffi::OsStrExt, ptr};
     use windows_sys::Win32::Storage::FileSystem::{
-        GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO,
+        GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW,
     };
     let name: Vec<_> = executable.as_os_str().encode_wide().chain([0]).collect();
     // SAFETY: name is NUL-terminated and buf remains alive while reading the returned pointer.

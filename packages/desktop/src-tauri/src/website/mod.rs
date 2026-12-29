@@ -1,10 +1,10 @@
 //! Website activation is accepted only as a standalone OS argument or macOS Opened event.
 mod receiver;
 
-use crate::{config, preferences, storage, window, Management};
+use crate::{Management, config, preferences, storage, window};
 use clap::Parser;
-use ossia_backend::score_package::{valid_score, Package, MAX_COMPRESSED_BYTES, MAX_FILE_BYTES};
-use ossia_backend::{cli, ipc, server, AppError, DocumentId, ErrorCode, Result, UiLanguage};
+use ossia_backend::score_package::{MAX_COMPRESSED_BYTES, MAX_FILE_BYTES, Package, valid_score};
+use ossia_backend::{AppError, DocumentId, ErrorCode, Result, UiLanguage, cli, ipc, server};
 use serde_json::json;
 use std::{
     ffi::OsString,
@@ -120,9 +120,19 @@ fn language(app: &tauri::AppHandle) -> UiLanguage {
 
 // A digest inside a local file can detect corruption but cannot authenticate its author.
 async fn confirm_source(lang: UiLanguage, slug: &str) -> bool {
-    let (title,message)=match lang{
-        UiLanguage::ZhCn=>("导入本地乐谱？",format!("这份文件包含 LilyPond 源谱，编译时可能运行代码。请仅在信任文件来源时继续。\n\n乐谱标识：{slug}")),
-        UiLanguage::EnUs=>("Import local score?",format!("This file contains LilyPond source that may run code during compilation. Continue only if you trust the file’s origin.\n\nScore ID: {slug}")),
+    let (title, message) = match lang {
+        UiLanguage::ZhCn => (
+            "导入本地乐谱？",
+            format!(
+                "这份文件包含 LilyPond 源谱，编译时可能运行代码。请仅在信任文件来源时继续。\n\n乐谱标识：{slug}"
+            ),
+        ),
+        UiLanguage::EnUs => (
+            "Import local score?",
+            format!(
+                "This file contains LilyPond source that may run code during compilation. Continue only if you trust the file’s origin.\n\nScore ID: {slug}"
+            ),
+        ),
     };
     rfd::AsyncMessageDialog::new()
         .set_title(title)

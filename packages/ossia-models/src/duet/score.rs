@@ -1,7 +1,7 @@
 //! Reconstruct score positions from DuET's note-aligned predictions.
 
 use super::DuetRecord;
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

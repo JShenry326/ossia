@@ -1,6 +1,6 @@
 mod common;
 
-use common::{wait_job, Fixture, SOURCE};
+use common::{Fixture, SOURCE, wait_job};
 use ossia_backend::*;
 use std::sync::atomic::Ordering;
 
@@ -239,10 +239,12 @@ async fn note_selection_expands_ties_authoritatively_and_recomputes_after_source
         .unwrap();
     let untied_selection = choose(&f, vec![first.region.target.clone()]);
     assert_eq!(untied_selection.regions.len(), 1);
-    assert!(untied_selection
-        .regions
-        .iter()
-        .all(|r| r.element_kind.as_deref() == Some("NoteHead")));
+    assert!(
+        untied_selection
+            .regions
+            .iter()
+            .all(|r| r.element_kind.as_deref() == Some("NoteHead"))
+    );
     let hash = f.save(tied.as_bytes());
     assert_eq!(
         wait_job(&f.runtime, f.check(hash).job_id).await.state,

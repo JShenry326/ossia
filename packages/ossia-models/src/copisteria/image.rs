@@ -1,6 +1,6 @@
 //! Page preparation using Pillow-compatible 8-bit Lanczos resampling.
 //! Based on the Copisteria port in MusicOCR (Apache-2.0, KobiMusic).
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 
 /// A grayscale page resized and padded for the detector.
 pub struct PreparedPage {

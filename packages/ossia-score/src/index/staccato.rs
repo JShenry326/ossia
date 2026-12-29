@@ -1,4 +1,4 @@
-use super::{index_with_syntax, StaffKind, Syntax, Token, TokenKind};
+use super::{StaffKind, Syntax, Token, TokenKind, index_with_syntax};
 use std::collections::BTreeMap;
 
 #[cfg(test)]

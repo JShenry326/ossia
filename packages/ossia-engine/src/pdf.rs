@@ -23,7 +23,10 @@ pub(crate) fn validate_cairo_fonts(bytes: &[u8]) -> Result<(), AppError> {
             .and_then(Object::as_name)
             .unwrap_or_default();
         if name.rsplit(|&b| b == b'+').next() == Some(b"LastResort") {
-            return Err(failure("pdf-font", "PDF contains missing glyphs. Install a font covering the score text and export again."));
+            return Err(failure(
+                "pdf-font",
+                "PDF contains missing glyphs. Install a font covering the score text and export again.",
+            ));
         }
         if font.get(b"Subtype").and_then(Object::as_name).ok() == Some(b"Type0")
             && !font.has(b"ToUnicode")

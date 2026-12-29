@@ -2,7 +2,7 @@ mod integrate;
 
 use crate::*;
 use clap::{Parser, Subcommand};
-pub use integrate::{integrator, manual_integration, IntegrateAction};
+pub use integrate::{IntegrateAction, integrator, manual_integration};
 use serde_json::json;
 use std::{net::Ipv4Addr, path::PathBuf};
 
@@ -336,7 +336,7 @@ pub fn entry(args: Args) -> Option<i32> {
         use windows_sys::Win32::{
             Foundation::INVALID_HANDLE_VALUE,
             System::Console::{
-                AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_OUTPUT_HANDLE,
+                ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_OUTPUT_HANDLE,
             },
         };
         // Keep inherited MCP pipes; attach a parent console only when no stdout handle exists.

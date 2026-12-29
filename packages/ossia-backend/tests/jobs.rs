@@ -1,6 +1,6 @@
 mod common;
 
-use common::{until, wait_job, Fixture, SOURCE};
+use common::{Fixture, SOURCE, until, wait_job};
 use ossia_backend::*;
 use ossia_library::ImportRequest;
 use serde_json::json;

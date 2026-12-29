@@ -76,7 +76,12 @@ pub async fn serve(config: Config) -> Result<()> {
             || uri.query().is_some()
             || origin.ends_with('/')
         {
-            return Err(startup_error("configuration", invalid("development Origin must be an explicit loopback HTTP origin without trailing slash")));
+            return Err(startup_error(
+                "configuration",
+                invalid(
+                    "development Origin must be an explicit loopback HTTP origin without trailing slash",
+                ),
+            ));
         }
     }
     let library = ossia_library::Library::open(&config.home)
@@ -157,7 +162,7 @@ pub async fn serve(config: Config) -> Result<()> {
                     ErrorCode::RuntimeUnavailable,
                     format!("cannot bind requested loopback IPv6 port {port}: {error}"),
                 ),
-            ))
+            ));
         }
     };
     let engine = crate::RuntimeEngine::new(
@@ -407,7 +412,12 @@ async fn ensure_runtime_inner(
                 break;
             }
             if started.elapsed() > Duration::from_secs(15) {
-                return Err(AppError::new(ErrorCode::RuntimeUnavailable,format!("runtime failed to start or another process holds the library; child exit: {exit:?}")));
+                return Err(AppError::new(
+                    ErrorCode::RuntimeUnavailable,
+                    format!(
+                        "runtime failed to start or another process holds the library; child exit: {exit:?}"
+                    ),
+                ));
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }

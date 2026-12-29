@@ -1,11 +1,12 @@
 //! Update state machine, ownership and install hand-off.
 
 use super::{
+    Error, Result,
     feed::{self, Endpoints, Release},
     github,
     notes::{self, NotesCache},
     stage::{self, Download},
-    target, version, Error, Result,
+    target, version,
 };
 use ossia_types::{
     UiPreferences, UpdateChannel, UpdateChannelPreference, UpdateSnapshot, UpdateSource,
@@ -14,8 +15,8 @@ use ossia_types::{
 use std::{
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Condvar, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
 };
 

@@ -1,4 +1,4 @@
-use crate::{index::Syntax, Mode, ScoreIndex, TokenKind};
+use crate::{Mode, ScoreIndex, TokenKind, index::Syntax};
 use ossia_types::PlaybackRepeatPass;
 use std::collections::HashMap;
 

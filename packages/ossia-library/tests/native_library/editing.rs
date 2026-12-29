@@ -50,11 +50,13 @@ fn native_import_edit_check_commit_restore_and_reopen() {
             assert_eq!(imported.report.status, ImportStatus::NeedsConfirmation);
             assert!(!imported.report.confirmed);
             assert!(imported.document.is_none());
-            assert!(imported
-                .report
-                .losses
-                .iter()
-                .any(|loss| loss.contains("quantized the original MIDI timing")));
+            assert!(
+                imported
+                    .report
+                    .losses
+                    .iter()
+                    .any(|loss| loss.contains("quantized the original MIDI timing"))
+            );
             let token = imported.report.confirmation.as_ref().unwrap();
             let confirmed = import(Some(token));
             assert!(confirmed.report.confirmed);
@@ -210,11 +212,13 @@ fn native_import_edit_check_commit_restore_and_reopen() {
         .unwrap();
     assert_eq!(negative.report.status, ImportStatus::NeedsConfirmation);
     assert!(negative.document.is_none());
-    assert!(negative
-        .report
-        .losses
-        .iter()
-        .any(|loss| loss.contains("overlap within one MusicXML voice (measures: 1)")));
+    assert!(
+        negative
+            .report
+            .losses
+            .iter()
+            .any(|loss| loss.contains("overlap within one MusicXML voice (measures: 1)"))
+    );
     let broken = b"\\version \"2.26.0\"\n\\score { { c'1 \\unknownPThreeCommand } \\layout {} }\n";
     let import_ly = |input: &[u8]| {
         library.import(

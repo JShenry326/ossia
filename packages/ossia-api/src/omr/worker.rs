@@ -1,11 +1,11 @@
-use super::{process, queue::Queue, CancelSignal};
+use super::{CancelSignal, process, queue::Queue};
 use ossia_models::audiveris;
 use ossia_types::{AppError, Diagnostic, ErrorCode, JobId, JobState};
 use std::{
     collections::HashMap,
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
     thread,
     time::Duration,

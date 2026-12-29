@@ -159,7 +159,7 @@ pub fn gm_program_by_name(name: &str) -> Option<u8> {
 }
 
 mod samples;
-pub use samples::{sample_for_name, sample_for_program, SampleInstrument};
+pub use samples::{SampleInstrument, sample_for_name, sample_for_program};
 
 /// GM program families, plus the separate percussion channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]

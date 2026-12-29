@@ -44,10 +44,11 @@ fn triplets_do_not_split_a_synchronous_key_or_hide_a_fast_repeat() {
     ];
     let out = piano_grid(&repeated);
     assert_eq!(out.notes.len(), repeated.len());
-    assert!(out
-        .notes
-        .windows(2)
-        .all(|w| w[0].pitch != w[1].pitch || w[0].end_tick <= w[1].start_tick));
+    assert!(
+        out.notes
+            .windows(2)
+            .all(|w| w[0].pitch != w[1].pitch || w[0].end_tick <= w[1].start_tick)
+    );
 }
 
 #[test]
@@ -94,10 +95,11 @@ fn straight_rhythms_incomplete_groups_and_held_voices_keep_binary_boundaries() {
     ] {
         let out = piano_grid(&notes);
         assert_eq!(out.notes.len(), notes.len());
-        assert!(out
-            .notes
-            .iter()
-            .all(|n| n.start_tick % 15 == 0 && n.end_tick % 15 == 0));
+        assert!(
+            out.notes
+                .iter()
+                .all(|n| n.start_tick % 15 == 0 && n.end_tick % 15 == 0)
+        );
     }
 }
 
@@ -140,10 +142,12 @@ fn a_single_detached_pattern_needs_corroboration_from_the_next_triplet() {
     let one = piano_grid(&notes[..3]);
     assert!(one.notes.iter().all(|n| n.end_tick % 15 == 0));
     let repeated = piano_grid(&notes);
-    assert!(repeated
-        .notes
-        .iter()
-        .all(|n| n.end_tick - n.start_tick == 160));
+    assert!(
+        repeated
+            .notes
+            .iter()
+            .all(|n| n.end_tick - n.start_tick == 160)
+    );
 }
 
 #[test]
@@ -328,10 +332,11 @@ fn rhythm_competition_is_stable_across_registers_and_performance_tempos() {
                 if offsets == [0, 160, 320] {
                     assert!(out.notes.iter().all(|n| n.end_tick - n.start_tick == 160));
                 } else {
-                    assert!(out
-                        .notes
-                        .iter()
-                        .all(|n| n.start_tick % 15 == 0 && n.end_tick % 15 == 0));
+                    assert!(
+                        out.notes
+                            .iter()
+                            .all(|n| n.start_tick % 15 == 0 && n.end_tick % 15 == 0)
+                    );
                 }
             }
         }

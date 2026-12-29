@@ -1,6 +1,6 @@
 //! Multi-window log-mel front end matching Transkun's `MelSpectrum`.
 use crate::audio::fft_inplace;
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use std::path::Path;
 
 pub(super) const SAMPLE_RATE: u32 = 44_100;

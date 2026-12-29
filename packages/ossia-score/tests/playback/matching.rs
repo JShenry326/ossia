@@ -1,4 +1,4 @@
-use crate::{build_index, build_layout, build_playback, parse_midi, SvgPage};
+use crate::{SvgPage, build_index, build_layout, build_playback, parse_midi};
 use ossia_types::ContentHash;
 
 thread_local! {

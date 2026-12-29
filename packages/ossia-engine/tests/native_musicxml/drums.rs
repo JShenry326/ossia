@@ -74,7 +74,9 @@ fn native_musicxml_exports_drum_chords() {
     numbers.sort_unstable();
     assert_eq!(
         numbers,
-        ["37", "37", "39", "39", "43", "43", "43", "43", "43", "43", "43", "43"]
+        [
+            "37", "37", "39", "39", "43", "43", "43", "43", "43", "43", "43", "43"
+        ]
     );
 }
 
@@ -156,7 +158,7 @@ fn technique<'a>(note: Node<'a, '_>) -> Option<(&'a str, &'a str)> {
 #[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
 fn native_musicxml_exports_kit_spellings_and_scopes_instruments_by_part() {
     use ossia_midi2xml::{
-        write_musicxml_with_pickup, NotationInstrument, QuantizedNote, TimeSignature,
+        NotationInstrument, QuantizedNote, TimeSignature, write_musicxml_with_pickup,
     };
     use ossia_types::DrumSound;
     let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());

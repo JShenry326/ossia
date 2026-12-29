@@ -1,6 +1,6 @@
 //! Inference for the happytunesai medium FP16 ONNX export.
 use super::{audio, midi, tokenizer};
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use half::f16;
 use ort::{
     memory::{AllocationDevice, Allocator, AllocatorType, MemoryInfo, MemoryType},

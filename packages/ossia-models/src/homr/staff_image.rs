@@ -8,7 +8,7 @@ use crate::homr::npmath::{np_mean, py_int, py_round};
 use crate::homr::raster::fill_convex_poly;
 use crate::homr::staff::{Staff, StaffPoint};
 use crate::homr::warp::{
-    bounding_rect_f, get_affine_transform, resize, resize_region, warp_affine, Gray, Subdiv2D,
+    Gray, Subdiv2D, bounding_rect_f, get_affine_transform, resize, resize_region, warp_affine,
 };
 
 pub const CANVAS_W: usize = 1280;

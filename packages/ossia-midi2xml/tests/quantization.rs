@@ -1,5 +1,5 @@
 use super::{quantize_piano_performance, simplify_piano_runs};
-use crate::{quantize_notes, simplify_melody_gaps, NotationGrid, PerformanceNote, QuantizedNote};
+use crate::{NotationGrid, PerformanceNote, QuantizedNote, quantize_notes, simplify_melody_gaps};
 
 #[path = "quantization/articulation.rs"]
 mod articulation;

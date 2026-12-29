@@ -5,9 +5,9 @@
 use crate::homr::braces::MultiStaff;
 use crate::homr::musicxml::generate_xml;
 use crate::homr::staff::Staff;
-use crate::homr::staff_image::{prepare_staff, Regions};
+use crate::homr::staff_image::{Regions, prepare_staff};
 use crate::homr::systems::repair_systems;
-use crate::homr::tokens::{is_lower, remove_duplicated_symbols, Symbol};
+use crate::homr::tokens::{Symbol, is_lower, remove_duplicated_symbols};
 use crate::homr::triplets::restore_unmarked_triplets;
 use crate::homr::warp::Gray;
 

@@ -1,6 +1,6 @@
 //! Render input for beat detection using the sample banks available for playback.
 use crate::{
-    audio, AppError, ContentHash, PlaybackNote, RunContext, SampleInstrument, ScorePlayback,
+    AppError, ContentHash, PlaybackNote, RunContext, SampleInstrument, ScorePlayback, audio,
 };
 use ossia_midi2xml::Performance;
 use std::path::Path;

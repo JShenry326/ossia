@@ -1,7 +1,7 @@
 //! Shared validation for offline files and source-free website handshakes.
 use crate::{AppError, Result};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::Read;
 
 /// Leave room for IPC framing below the 64 MiB frame limit.

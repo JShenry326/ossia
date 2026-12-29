@@ -1,4 +1,4 @@
-use super::{scan_rhythm, MeterFraction, Scan};
+use super::{MeterFraction, Scan, scan_rhythm};
 use crate::index::{Measure, ScoreIndex, StaffVoices, Syntax};
 use crate::{SourceSpan, Token};
 use serde::Serialize;

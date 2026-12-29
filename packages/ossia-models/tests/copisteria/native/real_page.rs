@@ -416,11 +416,13 @@ fn real_page_detections_match_reference_runner() {
         let expected = sample["events"].as_array().unwrap();
         assert_eq!(actual.len(), expected.len(), "staff {staff} bar {bar}");
         for (a, b) in actual.iter().zip(expected) {
-            assert!(merged[a.symbol]
-                .bounds
-                .iter()
-                .zip(b["box"].as_array().unwrap())
-                .all(|(x, y)| (x - y.as_f64().unwrap()).abs() < 0.16));
+            assert!(
+                merged[a.symbol]
+                    .bounds
+                    .iter()
+                    .zip(b["box"].as_array().unwrap())
+                    .all(|(x, y)| (x - y.as_f64().unwrap()).abs() < 0.16)
+            );
             let kind = match a.kind {
                 EventKind::Note => "note",
                 EventKind::Rest => "rest",

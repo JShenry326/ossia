@@ -1,7 +1,7 @@
 //! Snapshots for user-initiated diagnostic exports.
 use super::{
     allowed_field, ensure_directory,
-    files::{checked_open, dated_files, open_file, MAX_SIZE, MAX_TOTAL},
+    files::{MAX_SIZE, MAX_TOTAL, checked_open, dated_files, open_file},
 };
 use fs2::FileExt;
 use serde_json::Value;

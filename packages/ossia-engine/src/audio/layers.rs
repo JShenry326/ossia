@@ -1,4 +1,4 @@
-use super::{audio_error, Instrument, Mapping, Sample};
+use super::{Instrument, Mapping, Sample, audio_error};
 use ossia_types::{AppError, PlaybackNote, SampleInstrument};
 use std::collections::HashMap;
 

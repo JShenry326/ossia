@@ -1,7 +1,7 @@
 //! RMVPE (16 kHz) and ROSVOT (24 kHz) log-mel spectrogram feature extractors.
 use crate::audio::fft_inplace;
 use crate::stft::reflect_index;
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::f64::consts::PI;
 use std::path::Path;
 

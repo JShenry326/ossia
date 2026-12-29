@@ -2,10 +2,9 @@
 //! preview with the live pointer and leave drop handling to WebKit.
 use block2::StackBlock;
 use objc2::{
-    define_class, msg_send,
+    AnyThread, ClassType, DeclaredClass, MainThreadOnly, Message, define_class, msg_send,
     rc::Retained,
     runtime::{Bool, ProtocolObject},
-    AnyThread, ClassType, DeclaredClass, MainThreadOnly, Message,
 };
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSDragOperation, NSDraggingDestination, NSDraggingInfo,

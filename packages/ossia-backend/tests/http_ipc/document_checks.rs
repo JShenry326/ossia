@@ -106,9 +106,11 @@ pub(super) async fn settings_and_drawing_events(
             context.seq,
         )
         .unwrap();
-    assert!(events
-        .iter()
-        .any(|event| event.r#type == "drawing-changed" && event.payload["revision"] == 1));
+    assert!(
+        events
+            .iter()
+            .any(|event| event.r#type == "drawing-changed" && event.payload["revision"] == 1)
+    );
     let agent_saved = runtime
         .write_drawing(WriteDrawingArgs {
             document_id: document.document_id,
@@ -138,9 +140,11 @@ pub(super) async fn settings_and_drawing_events(
             events.last().unwrap().seq,
         )
         .unwrap();
-    assert!(agent_events
-        .iter()
-        .any(|event| event.r#type == "drawing-changed" && event.payload["revision"] == 2));
+    assert!(
+        agent_events
+            .iter()
+            .any(|event| event.r#type == "drawing-changed" && event.payload["revision"] == 2)
+    );
     let drawing_cursor = agent_events.last().unwrap().seq;
     let key = ossia_library::render_key(
         document.document_id,
@@ -290,10 +294,12 @@ pub(super) async fn library_and_version_protection(
         .unwrap();
     assert_eq!(blocked.status(), 409);
     let error: Value = blocked.json().await.unwrap();
-    assert!(error["error"]["message"]
-        .as_str()
-        .unwrap()
-        .contains("active version tasks"));
+    assert!(
+        error["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("active version tasks")
+    );
     runtime
         .library
         .transition_job(

@@ -1,7 +1,7 @@
-use crate::{config, storage, Management};
+use crate::{Management, config, storage};
 use ossia_backend::{
-    cli::integrator, server, AgentManualIntegration, AgentsChange, AgentsMutation, AgentsSnapshot,
-    Result, SkillsChange, SkillsSnapshot,
+    AgentManualIntegration, AgentsChange, AgentsMutation, AgentsSnapshot, Result, SkillsChange,
+    SkillsSnapshot, cli::integrator, server,
 };
 use tauri::Emitter;
 

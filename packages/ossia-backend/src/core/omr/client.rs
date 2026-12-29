@@ -1,15 +1,15 @@
 use super::config::OssiaOmrConfig;
-use crate::{invalid, storage, Result};
+use crate::{Result, invalid, storage};
 use ossia_engine::RunContext;
 use ossia_types::{AppError, Diagnostic, ErrorCode, JobId, JobState, OmrJob, OmrSourceFormat};
 use reqwest::{
-    blocking::{
-        multipart::{Form, Part},
-        Client, Response,
-    },
     StatusCode,
+    blocking::{
+        Client, Response,
+        multipart::{Form, Part},
+    },
 };
-use serde::{de::DeserializeOwned, Deserialize};
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
 use std::time::Duration;
 
@@ -107,19 +107,19 @@ impl OssiaOmrClient {
                 JobState::Error => {
                     return Err(job.error.unwrap_or_else(|| {
                         AppError::new(ErrorCode::CompileFailed, "remote OMR job failed")
-                    }))
+                    }));
                 }
                 JobState::Cancelled => {
                     return Err(AppError::new(
                         ErrorCode::Cancelled,
                         "remote OMR job was cancelled",
-                    ))
+                    ));
                 }
                 JobState::Interrupted => {
                     return Err(AppError::new(
                         ErrorCode::RuntimeUnavailable,
                         "remote OMR job was interrupted by a service restart",
-                    ))
+                    ));
                 }
             }
         }
@@ -243,16 +243,16 @@ fn http_error(error: reqwest::Error) -> AppError {
 mod tests {
     use super::*;
     use axum::{
+        Json, Router,
         extract::State,
-        http::{header, HeaderMap, StatusCode},
+        http::{HeaderMap, StatusCode, header},
         response::{IntoResponse, Response},
         routing::{get, post},
-        Json, Router,
     };
     use ossia_types::ContentHash;
     use std::sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     };
 
     #[derive(Clone)]

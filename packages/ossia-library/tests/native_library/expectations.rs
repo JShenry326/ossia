@@ -86,14 +86,16 @@ fn native_scale_expectations_gate_commit_before_output() {
         .unwrap();
     let result: CheckResult = serde_json::from_value(checked.job.result.unwrap()).unwrap();
     assert_eq!(result.verification.status, VerificationStatus::Failed);
-    assert!(library
-        .commit(CommitRequest {
-            edit_id: edit.edit_id,
-            base_version_id: edit.base_version_id,
-            expected_source_hash: &doc.source_hash,
-            summary: "wrong octave"
-        })
-        .is_err());
+    assert!(
+        library
+            .commit(CommitRequest {
+                edit_id: edit.edit_id,
+                base_version_id: edit.base_version_id,
+                expected_source_hash: &doc.source_hash,
+                summary: "wrong octave"
+            })
+            .is_err()
+    );
     let page = library
         .read_source(&ReadSourceArgs {
             document_id: doc.document_id,
@@ -389,35 +391,37 @@ fn native_scale_expectations_gate_commit_before_output() {
     assert_eq!(old_svg.sha256, original_svg.sha256);
     assert_ne!(old_svg.source_hash, hash);
     let invalid_path = work.path().join("invalid.png");
-    assert!(library
-        .output(
-            &engine,
-            &OutputArgs {
-                source: OutputSource::Job {
-                    job_id: checked.job.job_id,
+    assert!(
+        library
+            .output(
+                &engine,
+                &OutputArgs {
+                    source: OutputSource::Job {
+                        job_id: checked.job.job_id,
+                    },
+                    format: OutputFormat::Png,
+                    pages: None,
+                    width: Some(4097),
+                    pdf_password: None,
+                    pdf_outline: None,
+                    png_quality: None,
+                    png_transparent: None,
+                    output_path: Some(invalid_path.to_string_lossy().into_owned()),
+                    output_directory: None,
+                    crop: None,
+                    padding_staff_spaces: None,
+                    expand_repeats: None,
+                    omit_unpaired_slurs: None,
+                    reverb: None,
+                    audio_range: None,
+                    include_drawing: None,
+                    wait_ms: None,
                 },
-                format: OutputFormat::Png,
-                pages: None,
-                width: Some(4097),
-                pdf_password: None,
-                pdf_outline: None,
-                png_quality: None,
-                png_transparent: None,
-                output_path: Some(invalid_path.to_string_lossy().into_owned()),
-                output_directory: None,
-                crop: None,
-                padding_staff_spaces: None,
-                expand_repeats: None,
-                omit_unpaired_slurs: None,
-                reverb: None,
-                audio_range: None,
-                include_drawing: None,
-                wait_ms: None,
-            },
-            &invalid_path,
-            &RunContext::default()
-        )
-        .is_err());
+                &invalid_path,
+                &RunContext::default()
+            )
+            .is_err()
+    );
     let result: CheckResult = serde_json::from_value(checked.job.result.unwrap()).unwrap();
     assert_eq!(
         result.verification.status,

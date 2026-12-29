@@ -19,9 +19,11 @@ fn a_regular_melody_can_cross_middle_c_in_either_direction() {
             }
         }
         let written = written_voices(&out.notes);
-        assert!(written
-            .iter()
-            .all(|&(staff, voice, _)| (staff, voice) == (written[0].0, written[0].1)));
+        assert!(
+            written
+                .iter()
+                .all(|&(staff, voice, _)| (staff, voice) == (written[0].0, written[0].1))
+        );
     }
 }
 
@@ -82,11 +84,12 @@ fn parallel_parts_keep_separate_rhythms_when_only_one_crosses_middle_c() {
     let written = written_voices(&out.notes);
     assert_eq!(written.iter().filter(|n| n.0 == 2).count(), 5);
     assert_eq!(written.iter().filter(|n| n.0 == 1).count(), 5);
-    assert!(out
-        .notes
-        .iter()
-        .filter(|n| n.start_tick < 960)
-        .all(|n| n.end_tick - n.start_tick == 240));
+    assert!(
+        out.notes
+            .iter()
+            .filter(|n| n.start_tick < 960)
+            .all(|n| n.end_tick - n.start_tick == 240)
+    );
 }
 
 #[test]
@@ -142,10 +145,11 @@ fn rests_leaps_and_ambiguous_chords_break_the_cross_staff_path() {
         vec![performed(59, 0, 228), performed(60, 240, 459)],
     ] {
         let out = piano_grid(&input);
-        assert!(out
-            .notes
-            .iter()
-            .all(|n| n.staff_index() == u8::from(n.pitch < 60)));
+        assert!(
+            out.notes
+                .iter()
+                .all(|n| n.staff_index() == u8::from(n.pitch < 60))
+        );
     }
 }
 
@@ -189,10 +193,11 @@ fn a_crossing_path_survives_intervening_bass_attacks() {
     }
     let out = piano_grid(&notes);
     assert_eq!(out.notes.len(), 10);
-    assert!(out
-        .notes
-        .iter()
-        .all(|n| n.staff_index() == u8::from(n.pitch < 50)));
+    assert!(
+        out.notes
+            .iter()
+            .all(|n| n.staff_index() == u8::from(n.pitch < 50))
+    );
     assert_eq!(
         written_voices(&out.notes)
             .iter()
@@ -290,10 +295,11 @@ fn a_phrase_can_change_pulse_while_crossing_the_split() {
             notes.push(performed(pitch, t, t + step - 14));
         }
         let out = piano_grid(&notes);
-        assert!(out
-            .notes
-            .iter()
-            .all(|n| n.staff_index() == out.notes[0].staff_index()));
+        assert!(
+            out.notes
+                .iter()
+                .all(|n| n.staff_index() == out.notes[0].staff_index())
+        );
     }
 }
 
@@ -308,10 +314,11 @@ fn sustained_half_note_line_can_continue_across_multiple_beats_of_accompaniment(
         }
     }
     let out = piano_grid(&input);
-    assert!(out
-        .notes
-        .iter()
-        .all(|n| n.staff_index() == u8::from(n.pitch == 42)));
+    assert!(
+        out.notes
+            .iter()
+            .all(|n| n.staff_index() == u8::from(n.pitch == 42))
+    );
 }
 
 #[test]
@@ -331,10 +338,11 @@ fn repeated_outer_voice_anchors_follow_a_phrase_across_detached_notes() {
         input.push(performed(37, t, t + 210));
     }
     let out = piano_grid(&input);
-    assert!(out
-        .notes
-        .iter()
-        .all(|n| n.staff_index() == u8::from(n.pitch == 37)));
+    assert!(
+        out.notes
+            .iter()
+            .all(|n| n.staff_index() == u8::from(n.pitch == 37))
+    );
 }
 
 #[test]
@@ -346,10 +354,11 @@ fn an_unanchored_half_note_gap_does_not_join_two_hands() {
         performed(63, 2880, 3320),
         performed(65, 3840, 4320),
     ]);
-    assert!(out
-        .notes
-        .iter()
-        .all(|n| n.staff_index() == u8::from(n.pitch < 60)));
+    assert!(
+        out.notes
+            .iter()
+            .all(|n| n.staff_index() == u8::from(n.pitch < 60))
+    );
 }
 
 #[test]

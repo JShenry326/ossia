@@ -1,4 +1,4 @@
-use super::{rounded, sorted_unique, AppError, StaffGeometry, StaffKind, SvgElement, SvgObject};
+use super::{AppError, StaffGeometry, StaffKind, SvgElement, SvgObject, rounded, sorted_unique};
 
 pub(super) fn groups(
     elements: &[SvgElement],

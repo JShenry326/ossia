@@ -15,10 +15,12 @@ fn bundled_resources_are_complete() {
         Resource::SKILL_GUITAR_TAB,
         Resource::SKILL_CHINESE_ENSEMBLE,
     ] {
-        assert!(resources
-            .read_text(resource)
-            .unwrap()
-            .starts_with("\\version \"2.26.0\"\n"));
+        assert!(
+            resources
+                .read_text(resource)
+                .unwrap()
+                .starts_with("\\version \"2.26.0\"\n")
+        );
     }
     let guitar_tab = resources.read_text(Resource::SKILL_GUITAR_TAB).unwrap();
     assert!(guitar_tab.contains("\\new TabStaff"));
@@ -30,20 +32,24 @@ fn bundled_resources_are_complete() {
     let piano = resources.read_text(Resource::SKILL_PIANO).unwrap();
     assert!(piano.contains("\\key c \\major"));
     assert!(piano.contains("c4 d e f"));
-    assert!(resources
-        .read_text(Resource::SKILL_JIANPU)
-        .unwrap()
-        .starts_with("% ossia:notation=jianpu\n\\version \"2.26.0\"\n"));
+    assert!(
+        resources
+            .read_text(Resource::SKILL_JIANPU)
+            .unwrap()
+            .starts_with("% ossia:notation=jianpu\n\\version \"2.26.0\"\n")
+    );
     for resource in [
         Resource::SKILL_PIANO,
         Resource::SKILL_SINGLE_STAFF,
         Resource::SKILL_GUITAR_TAB,
         Resource::SKILL_CHINESE_ENSEMBLE,
     ] {
-        assert!(resources
-            .read_text(resource)
-            .unwrap()
-            .contains("tagline = ##f"));
+        assert!(
+            resources
+                .read_text(resource)
+                .unwrap()
+                .contains("tagline = ##f")
+        );
     }
     let chinese = resources
         .read_text(Resource::SKILL_CHINESE_ENSEMBLE)
@@ -51,10 +57,12 @@ fn bundled_resources_are_complete() {
     assert!(chinese.contains("instrumentName = \"二胡\""));
     assert!(chinese.contains("instrumentName = \"古筝\""));
     assert!(chinese.contains("tagline = ##f"));
-    assert!(!resources
-        .read_text(Resource::SKILL_SINGLE_STAFF)
-        .unwrap()
-        .contains("set-paper-size"));
+    assert!(
+        !resources
+            .read_text(Resource::SKILL_SINGLE_STAFF)
+            .unwrap()
+            .contains("set-paper-size")
+    );
 }
 
 #[test]

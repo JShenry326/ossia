@@ -2,9 +2,9 @@ use crate::{
     CompileOptions, DocumentId, Engine, InputFormat, RenderFormat, RunContext, SourceSnapshot,
 };
 use ossia_midi2xml::{
-    write_musicxml_parts, NotationInstrument, NotationPart, QuantizedNote, TimeSignature,
+    NotationInstrument, NotationPart, QuantizedNote, TimeSignature, write_musicxml_parts,
 };
-use ossia_score::{parse_midi, MidiDivision};
+use ossia_score::{MidiDivision, parse_midi};
 use std::{fs, path::PathBuf, time::Duration};
 
 fn quantized(pitch: u8, start_tick: u64, end_tick: u64) -> QuantizedNote {

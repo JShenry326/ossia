@@ -28,13 +28,13 @@ pub use website::{WebsiteDocument, WebsiteImport};
 pub use import_diagnostics::add_recognition_render_diagnostics;
 pub use ossia_engine::{CompileOptions, Engine, RunContext};
 pub use ossia_types::*;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::{
     fs::{self, File},
     path::Path,
     sync::Mutex,
 };
-use storage::{atomic_write, Store};
+use storage::{Store, atomic_write};
 
 pub use api::{
     BeginEditRequest, CheckRequest, CommitRequest, EngineBackend, ImportRequest, RestoreRequest,

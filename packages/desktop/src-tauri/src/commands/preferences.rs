@@ -1,9 +1,9 @@
 use crate::{
-    config, preferences, runtime::restart_after_preferences_save, storage, tray, window, Management,
+    Management, config, preferences, runtime::restart_after_preferences_save, storage, tray, window,
 };
 use ossia_backend::{
-    ipc, server, AppError, ErrorCode, ManagementPreferences, ManagementPreferencesChange,
-    OssiaOmrProvider, OssiaOmrSettingsChange, Result, TrayClickAction, UiLanguage, UiPreferences,
+    AppError, ErrorCode, ManagementPreferences, ManagementPreferencesChange, OssiaOmrProvider,
+    OssiaOmrSettingsChange, Result, TrayClickAction, UiLanguage, UiPreferences, ipc, server,
 };
 use serde_json::json;
 

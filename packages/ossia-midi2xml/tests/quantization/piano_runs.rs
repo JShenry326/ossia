@@ -127,12 +127,14 @@ fn repeated_piano_attacks_write_one_voice_without_internal_rests_or_ties() {
     assert_eq!(upper.len(), 3);
     for note in upper {
         assert!(note.children().any(|c| c.has_tag_name("pitch")));
-        assert!(note
-            .children()
-            .any(|c| c.has_tag_name("type") && c.text() == Some("eighth")));
-        assert!(note
-            .children()
-            .any(|c| c.has_tag_name("voice") && c.text() == Some("1")));
+        assert!(
+            note.children()
+                .any(|c| c.has_tag_name("type") && c.text() == Some("eighth"))
+        );
+        assert!(
+            note.children()
+                .any(|c| c.has_tag_name("voice") && c.text() == Some("1"))
+        );
         assert!(!note.children().any(|c| c.has_tag_name("tie")));
     }
 }

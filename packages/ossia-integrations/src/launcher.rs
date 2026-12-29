@@ -1,6 +1,6 @@
 //! Stable CLI entry published in the selected data directory.
 use crate::record::storage;
-use ossia_types::{normalize_path, path_text, AppError, ContentHash, ErrorCode};
+use ossia_types::{AppError, ContentHash, ErrorCode, normalize_path, path_text};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,

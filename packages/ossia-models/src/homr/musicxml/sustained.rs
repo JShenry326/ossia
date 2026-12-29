@@ -1,5 +1,5 @@
 //! Keep the moving line together when a sustained voice has been reused.
-use super::{is_tuplet_symbol, Chord, Frac, Symbol, EMPTY, NONOTE};
+use super::{Chord, EMPTY, Frac, NONOTE, Symbol, is_tuplet_symbol};
 
 /// The first attack has a bar-long note and a second, moving voice.
 /// A later chord tone tagged with the sustained position would make

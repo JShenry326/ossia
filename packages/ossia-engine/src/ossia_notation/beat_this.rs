@@ -1,6 +1,6 @@
-use crate::{diagnostics, failure, io_error, process, AppError, ErrorCode, RunContext, Scratch};
+use crate::{AppError, ErrorCode, RunContext, Scratch, diagnostics, failure, io_error, process};
 use ossia_midi2xml::{
-    decode_pulses, infer_meter_grid, NotationGrid, PerformanceNote, TimeSignature,
+    NotationGrid, PerformanceNote, TimeSignature, decode_pulses, infer_meter_grid,
 };
 use ossia_types::BeatThisOutput;
 use std::{

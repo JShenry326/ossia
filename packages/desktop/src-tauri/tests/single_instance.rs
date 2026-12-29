@@ -121,9 +121,11 @@ async fn activation_waits_for_listener_and_receives_acknowledgement() {
 #[tokio::test]
 async fn activation_reports_missing_primary() {
     let root = tempfile::tempdir().unwrap();
-    assert!(activate(root.path(), Duration::from_millis(150), None)
-        .await
-        .is_err());
+    assert!(
+        activate(root.path(), Duration::from_millis(150), None)
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]

@@ -1,7 +1,7 @@
 //! Parse performance MIDI in the order expected by DuET.
 
 use super::{DuetNote, DuetPedal, DuetPerformance};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use midly::{Format, MetaMessage, MidiMessage, Smf, Timing, TrackEventKind};
 use std::collections::{BTreeMap, VecDeque};
 

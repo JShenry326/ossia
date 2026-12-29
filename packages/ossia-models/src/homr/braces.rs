@@ -3,8 +3,8 @@
 
 use crate::homr::npmath::{np_mean, py_round};
 use crate::homr::raster::{ellipse_kernel, fill_poly, morph, subtract};
-use crate::homr::staff::{Staff, StaffPoint, LINES};
-use crate::homr::symbols::{rotated_boxes, Shape};
+use crate::homr::staff::{LINES, Staff, StaffPoint};
+use crate::homr::symbols::{Shape, rotated_boxes};
 
 /// np.median of floats (the mean of the two middle ones for an even count).
 pub(crate) fn median(mut v: Vec<f64>) -> f64 {

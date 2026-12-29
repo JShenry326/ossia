@@ -1,10 +1,10 @@
 use crate::{
-    write_musicxml, write_musicxml_with_pickup, NotationInstrument, QuantizedNote, TimeSignature,
+    NotationInstrument, QuantizedNote, TimeSignature, write_musicxml, write_musicxml_with_pickup,
 };
 
 #[test]
 fn spells_extreme_key_signatures_with_correct_octaves() {
-    use crate::{write_musicxml_parts_with_keys, KeySignature, NotationPart};
+    use crate::{KeySignature, NotationPart, write_musicxml_parts_with_keys};
     let notes = [
         QuantizedNote {
             piano_staff: None,
@@ -65,7 +65,7 @@ fn spells_extreme_key_signatures_with_correct_octaves() {
 
 #[test]
 fn equal_simultaneous_pitches_remain_on_both_explicit_staves() {
-    use crate::{write_musicxml_parts_with_keys, NotationPart};
+    use crate::{NotationPart, write_musicxml_parts_with_keys};
     let note = QuantizedNote {
         piano_staff: None,
         staccato: false,
@@ -536,9 +536,11 @@ fn staccato_is_written_once_per_complete_chord_and_never_on_tied_fragments() {
         .unwrap();
     assert!(!root.children().any(|n| n.has_tag_name("chord")));
     for other in [note(64, 240, false), note(64, 480, true)] {
-        assert!(!write_musicxml(&[chord[0], other], &bars)
-            .unwrap()
-            .contains("staccato"));
+        assert!(
+            !write_musicxml(&[chord[0], other], &bars)
+                .unwrap()
+                .contains("staccato")
+        );
     }
     let split = write_musicxml(&[note(60, 1200, true)], &bars).unwrap();
     assert!(split.contains("<tied "));

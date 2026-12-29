@@ -1,4 +1,4 @@
-use crate::{source, ErrorCode, RenderFormat};
+use crate::{ErrorCode, RenderFormat, source};
 
 #[test]
 fn svg_links_map_original_unicode_and_never_map_library_files() {
@@ -16,7 +16,12 @@ fn svg_links_map_original_unicode_and_never_map_library_files() {
             n + 1
         }
     });
-    let svg = format!("<svg xmlns:xlink='http://www.w3.org/1999/xlink'><a xlink:href='textedit:///private/tmp/job/score.ly:{}:{}:{}'><text>A &amp; B</text></a><a xlink:href='textedit:///engine/english.ly:1:0:1'/></svg>",p.line,p.column-1,column);
+    let svg = format!(
+        "<svg xmlns:xlink='http://www.w3.org/1999/xlink'><a xlink:href='textedit:///private/tmp/job/score.ly:{}:{}:{}'><text>A &amp; B</text></a><a xlink:href='textedit:///engine/english.ly:1:0:1'/></svg>",
+        p.line,
+        p.column - 1,
+        column
+    );
     let normalized = source::svg_normalizer(&derived, original)(&svg).unwrap();
     assert!(normalized.contains(&format!(
         "textedit://score.ly:{}:{}:{}",
@@ -48,9 +53,11 @@ fn malformed_svg_reports_parser_position() {
     assert_eq!(error.message, "engine produced malformed SVG");
     let detail = error.detail.unwrap();
     assert!(detail["position"].is_number());
-    assert!(detail["error"]
-        .as_str()
-        .is_some_and(|error| !error.is_empty()));
+    assert!(
+        detail["error"]
+            .as_str()
+            .is_some_and(|error| !error.is_empty())
+    );
 }
 
 #[test]

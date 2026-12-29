@@ -1,4 +1,4 @@
-use super::{matching::Attack, MeasureTime};
+use super::{MeasureTime, matching::Attack};
 use std::collections::HashSet;
 
 // Work from the printed attacks before graces and rolled chords move

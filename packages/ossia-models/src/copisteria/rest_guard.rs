@@ -1,6 +1,6 @@
 //! Reject an ambiguous empty measure when a multi-rest resembles a percussion clef.
 use super::{InkMask, RecognizedPage};
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 
 pub(super) fn reject_suspected_multirest(page: &RecognizedPage, mask: &InkMask) -> Result<()> {
     for (index, symbol) in page.symbols.iter().enumerate() {
@@ -67,7 +67,9 @@ pub(super) fn reject_suspected_multirest(page: &RecognizedPage, mask: &InkMask) 
             })
             .sum::<usize>();
         if ink as f64 >= staff.spacing * 0.5 {
-            bail!("Copisteria detected a possible multi-measure rest but cannot read its count; use another recognition service");
+            bail!(
+                "Copisteria detected a possible multi-measure rest but cannot read its count; use another recognition service"
+            );
         }
     }
     Ok(())

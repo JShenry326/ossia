@@ -1,5 +1,5 @@
 use crate::model_install::ensure_update_backend;
-use crate::{config, storage, Management};
+use crate::{Management, config, storage};
 use ossia_backend::{AppError, ErrorCode, Result};
 
 #[tauri::command]

@@ -1,5 +1,5 @@
 // Adapted from LilyPond convertrules.py. See NOTICE for copyright and license.
-use super::{duration, legacy, overrides, Rule};
+use super::{Rule, duration, legacy, overrides};
 
 pub(super) const RULES: &[Rule] = &[
     ([2, 17, 0], |m| {

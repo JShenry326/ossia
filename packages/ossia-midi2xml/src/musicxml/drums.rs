@@ -1,6 +1,6 @@
 //! One unpitched staff, with a distinct MusicXML instrument per GM key.
-use super::{triplets, Chord, QuantizedNote};
-use ossia_types::{AppError, DrumSound, UnpitchedSound, GM_PERCUSSION_CHANNEL};
+use super::{Chord, QuantizedNote, triplets};
+use ossia_types::{AppError, DrumSound, GM_PERCUSSION_CHANNEL, UnpitchedSound};
 use std::{collections::BTreeMap, fmt::Write};
 
 pub(super) struct Kit {

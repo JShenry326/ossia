@@ -14,9 +14,11 @@ fn native_convert_ly_migrates_an_independent_candidate() {
     let candidate = report.source.unwrap();
     assert!(candidate.contains(&format!("\\version \"{LILYPOND_VERSION}\"")));
     assert!(candidate.contains("\\tuplet 3/2"));
-    assert!(engine
-        .migrate_lilypond(b"\\version \"999.0.0\"", &context)
-        .is_err());
+    assert!(
+        engine
+            .migrate_lilypond(b"\\version \"999.0.0\"", &context)
+            .is_err()
+    );
     assert!(engine.migrate_lilypond(b"{ c'1 }", &context).is_err());
     let snapshot = SourceSnapshot::new(DocumentId::new(), candidate.into_bytes()).unwrap();
     let render = engine
@@ -138,21 +140,27 @@ fn native_conversion_compilation_cache_and_original_mapping() {
         assert_eq!(report.status, expected, "{file}: {report:?}");
         if file == "xml-negative-skip.musicxml" {
             assert!(report.confirmation.is_some());
-            assert!(report
-                .losses
-                .iter()
-                .any(|line| line.contains("overlap within one MusicXML voice (measures: 1)")));
-            assert!(!report
-                .losses
-                .iter()
-                .any(|line| line.contains("Negative skip")));
+            assert!(
+                report
+                    .losses
+                    .iter()
+                    .any(|line| line.contains("overlap within one MusicXML voice (measures: 1)"))
+            );
+            assert!(
+                !report
+                    .losses
+                    .iter()
+                    .any(|line| line.contains("Negative skip"))
+            );
         }
         if format == InputFormat::Midi {
             assert!(report.confirmation.is_some());
-            assert!(report
-                .losses
-                .iter()
-                .any(|loss| loss.contains("quantized the original MIDI timing")));
+            assert!(
+                report
+                    .losses
+                    .iter()
+                    .any(|loss| loss.contains("quantized the original MIDI timing"))
+            );
         }
         let again = engine.convert(&bytes, format, None, &context).unwrap();
         assert_eq!(

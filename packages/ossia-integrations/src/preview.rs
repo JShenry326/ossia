@@ -1,6 +1,6 @@
 use crate::{
-    command, record, registry, AgentAdapter, AgentContext, AgentInspection, Integrator,
-    ManagedRecord, PluginPlan,
+    AgentAdapter, AgentContext, AgentInspection, Integrator, ManagedRecord, PluginPlan, command,
+    record, registry,
 };
 use ossia_types::{AgentIntegration, AgentState, AppError, ErrorCode};
 use serde::Serialize;

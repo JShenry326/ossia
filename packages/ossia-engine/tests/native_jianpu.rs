@@ -2,7 +2,7 @@ use ossia_engine::{
     CompileOptions, DocumentId, Engine, ErrorCode, RenderFormat, RunContext, SourceSnapshot,
 };
 use ossia_score::{
-    build_index, build_layout, build_playback, parse_midi, LocationCapability, SvgPage,
+    LocationCapability, SvgPage, build_index, build_layout, build_playback, parse_midi,
 };
 use std::{fs, path::PathBuf, time::Duration};
 
@@ -147,10 +147,12 @@ fn prelude_jianpu_preserves_midi_and_maps_all_measures() {
         "{:?}",
         jianpu.format_errors
     );
-    assert!(jianpu
-        .diagnostics
-        .iter()
-        .all(|diagnostic| !diagnostic.message.contains("cyclic dependency")));
+    assert!(
+        jianpu
+            .diagnostics
+            .iter()
+            .all(|diagnostic| !diagnostic.message.contains("cyclic dependency"))
+    );
     assert!(jianpu.pdf.is_some());
     let staff = compile(&original, vec![RenderFormat::Midi]);
     let jianpu_midi = fs::read(assets.join(jianpu.midi.unwrap().path)).unwrap();
@@ -221,28 +223,35 @@ fn prelude_jianpu_preserves_midi_and_maps_all_measures() {
     assert!((center_x(bass.bbox) - center_x(upper_voice_rest.bbox)).abs() < 0.1);
     assert!(bass.bbox.y0 > upper_voice_rest.bbox.y1);
     let final_page = layout.pages.last().unwrap();
-    assert!(final_page
-        .objects
-        .iter()
-        .any(|object| object.kind == "Arpeggio"));
-    assert!(playback
-        .groups
-        .iter()
-        .any(|group| !group.element_ids.is_empty() && group.pitches.contains(&60)));
-    assert!(playback
-        .notes
-        .iter()
-        .all(|note| playback.groups.iter().any(|group| {
-            group.part_id.as_ref() == Some(&note.part_id)
-                && group.start_seconds.is_some_and(|start| {
-                    if let Some(anchor) = &note.ornament_anchor {
-                        group.element_ids.contains(anchor) && start <= note.start_seconds + 0.001
-                    } else {
-                        group.pitches.contains(&note.pitch)
-                            && (start - note.start_seconds).abs() < 0.001
-                    }
-                })
-        })));
+    assert!(
+        final_page
+            .objects
+            .iter()
+            .any(|object| object.kind == "Arpeggio")
+    );
+    assert!(
+        playback
+            .groups
+            .iter()
+            .any(|group| !group.element_ids.is_empty() && group.pitches.contains(&60))
+    );
+    assert!(
+        playback
+            .notes
+            .iter()
+            .all(|note| playback.groups.iter().any(|group| {
+                group.part_id.as_ref() == Some(&note.part_id)
+                    && group.start_seconds.is_some_and(|start| {
+                        if let Some(anchor) = &note.ornament_anchor {
+                            group.element_ids.contains(anchor)
+                                && start <= note.start_seconds + 0.001
+                        } else {
+                            group.pitches.contains(&note.pitch)
+                                && (start - note.start_seconds).abs() < 0.001
+                        }
+                    })
+            }))
+    );
 }
 
 #[test]
@@ -254,7 +263,9 @@ fn jianpu_keys_and_unsupported_features_use_source_positions() {
     let engine = Engine::verify(&root, &work.path().join("scratch"), &context).unwrap();
     let assets = work.path().join("artifacts");
     let compile = |music: &str| {
-        let source = format!("\u{feff}{MARKER}\\version \"2.26.0\"\n\\score {{ \\new Staff {{ {music} }} \\layout {{ }} }}\n");
+        let source = format!(
+            "\u{feff}{MARKER}\\version \"2.26.0\"\n\\score {{ \\new Staff {{ {music} }} \\layout {{ }} }}\n"
+        );
         let snapshot = SourceSnapshot::new(DocumentId::new(), source.into_bytes()).unwrap();
         engine
             .compile(
@@ -282,10 +293,12 @@ fn jianpu_keys_and_unsupported_features_use_source_positions() {
     ] {
         let score = compile(&format!("\\key {key} \\time 4/4 {music}"));
         assert!(score.format_errors.is_empty(), "{:?}", score.format_errors);
-        assert!(score
-            .diagnostics
-            .iter()
-            .all(|diagnostic| !diagnostic.message.contains("stray UTF-8 BOM")));
+        assert!(
+            score
+                .diagnostics
+                .iter()
+                .all(|diagnostic| !diagnostic.message.contains("stray UTF-8 BOM"))
+        );
         let svg = fs::read_to_string(assets.join(&score.pages[0].artifact.path)).unwrap();
         assert!(svg.contains(&format!("<tspan>{label}</tspan>")));
         assert_eq!(svg.matches("<tspan>–</tspan>").count(), 3);
@@ -508,10 +521,11 @@ fn jianpu_renders_single_and_compressed_multi_measure_rests() {
         .filter(|o| !o.hit_only && o.kind == "MultiMeasureRest")
         .collect();
     assert_eq!(mmrs.len(), 3);
-    assert!(page
-        .objects
-        .iter()
-        .any(|o| !o.hit_only && o.kind == "MultiMeasureRestScript"));
+    assert!(
+        page.objects
+            .iter()
+            .any(|o| !o.hit_only && o.kind == "MultiMeasureRestScript")
+    );
 
     let midi = parse_midi(&jianpu_midi).unwrap();
     let playback = build_playback(&index, &layout, &midi, snapshot.source_hash().clone()).unwrap();

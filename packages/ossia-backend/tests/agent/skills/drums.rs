@@ -1,5 +1,5 @@
 use super::*;
-use crate::{DrumSound, InputFormat, Runtime, SampleInstrument, DEFAULT_AUTHOR};
+use crate::{DEFAULT_AUTHOR, DrumSound, InputFormat, Runtime, SampleInstrument};
 use ossia_engine::{Engine, RunContext};
 use ossia_library::{ImportRequest, Library};
 use std::sync::Arc;
@@ -37,9 +37,11 @@ fn duet_distinguishes_unpitched_hits_from_piano_notes_on_the_same_key() {
     let english = examples(&skill.content);
     let duet = ossia_score::analyze_source(english.last().unwrap());
     let events = &duet.events;
-    assert!(events
-        .iter()
-        .any(|event| event.pitches == [36] && event.unpitched.is_none()));
+    assert!(
+        events
+            .iter()
+            .any(|event| event.pitches == [36] && event.unpitched.is_none())
+    );
     assert!(events.iter().any(|event| event.pitches == [36]
         && event.unpitched.as_deref() == Some(&[DrumSound::Kick.into()])));
     // The chord <hh sn> keeps written order even though MIDI keys are sorted.

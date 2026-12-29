@@ -1,7 +1,7 @@
 //! homr/staff_detection.py: detect_staff and everything it calls, with
 //! Partsong's speed patches (omr/runner.py: _find_staff_anchors_fast).
 
-use crate::homr::geom::{min_area_rect, RBox, NO_FRAGMENT};
+use crate::homr::geom::{NO_FRAGMENT, RBox, min_area_rect};
 use crate::homr::npmath::*;
 
 pub const LINES: usize = 5;

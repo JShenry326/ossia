@@ -137,14 +137,16 @@ fn rejects_invalid_grids_and_notes() {
     assert!(NotationGrid::new(vec![0.0, 0.0], vec![0.0, 1.0]).is_err());
     assert!(NotationGrid::new(vec![0.0, 1.0], vec![0.0, f64::NAN]).is_err());
     let grid = NotationGrid::new(vec![0.0, 1.0], vec![0.0, 1.0]).unwrap();
-    assert!(quantize_notes(
-        &grid,
-        &[PerformanceNote {
-            pitch: 60,
-            velocity: 100,
-            start_seconds: 1.0,
-            end_seconds: 1.0,
-        }]
-    )
-    .is_err());
+    assert!(
+        quantize_notes(
+            &grid,
+            &[PerformanceNote {
+                pitch: 60,
+                velocity: 100,
+                start_seconds: 1.0,
+                end_seconds: 1.0,
+            }]
+        )
+        .is_err()
+    );
 }

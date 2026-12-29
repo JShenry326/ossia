@@ -96,16 +96,20 @@ fn corrupt_or_cancelled_snapshot_never_publishes() {
     let f = Fixture::new();
     let target = Fixture::new();
     let mut file = export(&f);
-    assert!(target
-        .library
-        .import_score_copy(&mut file, |_| Ok(()), || Err(conflict("cancel")))
-        .is_err());
+    assert!(
+        target
+            .library
+            .import_score_copy(&mut file, |_| Ok(()), || Err(conflict("cancel")))
+            .is_err()
+    );
     file.rewind().unwrap();
     file.write_all(b"bad").unwrap();
-    assert!(target
-        .library
-        .import_score_copy(&mut file, |_| Ok(()), || Ok(()))
-        .is_err());
+    assert!(
+        target
+            .library
+            .import_score_copy(&mut file, |_| Ok(()), || Ok(()))
+            .is_err()
+    );
     assert_eq!(
         target
             .library
@@ -129,10 +133,12 @@ fn keeps_initial_source_even_after_deleting_first_version() {
         .import_score_copy(&mut export(&f), |_| Ok(()), || Ok(()))
         .unwrap();
     assert_eq!(target.library.history(copy.document_id).unwrap()[0].seq, 2);
-    assert!(target
-        .library
-        .has_initial_content(&f.doc.source_hash)
-        .unwrap());
+    assert!(
+        target
+            .library
+            .has_initial_content(&f.doc.source_hash)
+            .unwrap()
+    );
     assert!(!target.library.get_document(copy.document_id).unwrap().dirty);
 }
 

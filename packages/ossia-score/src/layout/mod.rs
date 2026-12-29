@@ -1,4 +1,4 @@
-use crate::{resolve_locator, ScoreIndex, SourceMap};
+use crate::{ScoreIndex, SourceMap, resolve_locator};
 use ossia_types::{AppError, ContentHash, ErrorCode, LocatedRegion, LocationCapability, Locator};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -9,9 +9,9 @@ mod svg;
 mod systems;
 
 use svg::read_svg;
-pub use svg::{path_bbox, BBox, EngravedNote, EngravedTiming, SourceAnchor, SvgElement, SvgObject};
-use systems::systems;
+pub use svg::{BBox, EngravedNote, EngravedTiming, SourceAnchor, SvgElement, SvgObject, path_bbox};
 pub(crate) use systems::SYSTEM_PADDING;
+use systems::systems;
 pub use systems::{StaffGeometry, SystemGeometry};
 
 /// Original and expanded page rectangles when LilyPond prints an overfull

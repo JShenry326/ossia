@@ -139,11 +139,7 @@ pub fn resize_region(
     };
     let clip = |y: i64| {
         if y >= 0 {
-            if y < sh {
-                y
-            } else {
-                sh - 1
-            }
+            if y < sh { y } else { sh - 1 }
         } else {
             0
         }

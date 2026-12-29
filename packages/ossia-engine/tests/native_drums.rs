@@ -1,5 +1,5 @@
 use ossia_engine::*;
-use ossia_score::{build_index, build_layout, build_playback, parse_midi, SvgPage};
+use ossia_score::{SvgPage, build_index, build_layout, build_playback, parse_midi};
 use std::{fs, path::PathBuf, time::Duration};
 
 fn render(music: &str) -> ScorePlayback {

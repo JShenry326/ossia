@@ -1,8 +1,8 @@
 use crate::events::Tick;
-use crate::score::{key_signature, Part};
+use crate::score::{Part, key_signature};
 use crate::tablature::write_tuning;
 use crate::write::Xml;
-use crate::{invalid_events, Result};
+use crate::{Result, invalid_events};
 use ossia_types::AppError;
 
 pub(super) fn write_attributes(
@@ -123,7 +123,7 @@ pub(super) fn write_attributes(
             _ => {
                 return Err(AppError::unsupported(format!(
                     "MusicXML export does not support clef {glyph}"
-                )))
+                )));
             }
         };
         let line = if let Some(lines) = part.staves[i].drum_lines {

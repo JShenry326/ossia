@@ -21,10 +21,11 @@ async fn memory_patches_are_scoped_and_migration_cannot_resurrect_clears() {
     assert_eq!(initial.get("loop"), Some(&Value::Null));
     assert!(write(json!({"active":"other"}), false).is_err());
     assert!(write(json!({"view":{"x":42}}), false).is_err());
-    assert!(f
-        .runtime
-        .read_score_memory(id, &key, "version=other")
-        .is_err());
+    assert!(
+        f.runtime
+            .read_score_memory(id, &key, "version=other")
+            .is_err()
+    );
     assert_eq!(initial, f.runtime.read_score_memory(id, &key, "").unwrap());
     let practice = json!({
         "view": {"x": 0.5, "y": -2.3},

@@ -1,7 +1,7 @@
 use super::{BBox, ScoreLayout};
-use crate::{selection::bounds, ScoreIndex};
+use crate::{ScoreIndex, selection::bounds};
 use ossia_types::{DifferenceKind, MeasureDifference, PageDifference, PageMark};
-use similar::{capture_diff_slices, Algorithm, DiffTag};
+use similar::{Algorithm, DiffTag, capture_diff_slices};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[derive(PartialEq, Eq, Hash)]

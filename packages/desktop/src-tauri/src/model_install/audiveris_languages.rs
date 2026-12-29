@@ -1,4 +1,4 @@
-use ossia_backend::{ocr_data, AppError, ErrorCode, Result};
+use ossia_backend::{AppError, ErrorCode, Result, ocr_data};
 use ossia_types::{AudiverisLanguage, AudiverisLanguageStatus};
 use std::{
     collections::HashMap,

@@ -1,7 +1,7 @@
 use crate::AppError;
 use quick_xml::{
-    events::{BytesStart, Event},
     Reader, XmlVersion,
+    events::{BytesStart, Event},
 };
 use std::{
     io::{Cursor, Read, Seek},
@@ -76,7 +76,7 @@ fn rootfile_path(container: &[u8]) -> Result<String, AppError> {
             Err(_) => {
                 return Err(AppError::invalid(
                     "compressed MusicXML has a malformed container",
-                ))
+                ));
             }
         }
     }

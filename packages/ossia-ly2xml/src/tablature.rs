@@ -1,7 +1,7 @@
 use super::events::{Event, Harmony, Pitch, Tick};
-use super::harmony::{classify_chord, Chord};
+use super::harmony::{Chord, classify_chord};
 use super::write::Xml;
-use super::{invalid_events, Result};
+use super::{Result, invalid_events};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

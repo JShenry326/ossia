@@ -500,7 +500,7 @@ fn select_audio_from(
             return Err(AppError::new(
                 ErrorCode::RuntimeUnavailable,
                 "No audio transcription service is enabled for this format",
-            ))
+            ));
         }
         None if services.iter().filter(|service| service.ready).count() == 1 => {
             services.iter().find(|service| service.ready).unwrap()
@@ -509,7 +509,7 @@ fn select_audio_from(
             return Err(AppError::new(
                 ErrorCode::RuntimeUnavailable,
                 "No audio transcription service is ready for this format",
-            ))
+            ));
         }
         None => {
             return Err(AppError {
@@ -518,7 +518,7 @@ fn select_audio_from(
                 detail: Some(
                     serde_json::json!({"reason":"model-service-required", "services":services.iter().filter(|s| s.ready).map(|s| s.id).collect::<Vec<_>>() }),
                 ),
-            })
+            });
         }
     };
     if !selected.ready {

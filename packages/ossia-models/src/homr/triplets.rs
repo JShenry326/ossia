@@ -11,7 +11,7 @@
 //! measure where a voice does not carry on.
 
 use crate::homr::rational::Frac;
-use crate::homr::tokens::{sort_token_chord_indices, Symbol};
+use crate::homr::tokens::{Symbol, sort_token_chord_indices};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A candidate three: the breaks it leaves, if it starts off the beat, its sorted indices, the three.
@@ -121,11 +121,7 @@ fn play(measure: &Measure, triplets: &Indices) -> Vec<(Frac, Vec<(String, Frac)>
 }
 
 fn abs_diff(a: Frac, b: Frac) -> Frac {
-    if a > b {
-        a - b
-    } else {
-        b - a
-    }
+    if a > b { a - b } else { b - a }
 }
 
 /// The places where a voice does not carry on exactly where its previous note ended,

@@ -1,6 +1,6 @@
 use crate::events::Event;
 use crate::notes::Voice;
-use crate::{invalid_events, Result};
+use crate::{Result, invalid_events};
 use std::collections::BTreeSet;
 
 // A before-grace and an after-grace can occur at the same main moment.

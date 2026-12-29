@@ -83,11 +83,13 @@ fn ordinary_short_gates_and_ambiguous_foreground_are_not_marked() {
     let mut collision = line.clone();
     collision.push(line[0]);
     unmarked(&collision, false);
-    assert!(quantize_notes(&grid, &line)
-        .unwrap()
-        .notes
-        .iter()
-        .all(|n| !n.staccato));
+    assert!(
+        quantize_notes(&grid, &line)
+            .unwrap()
+            .notes
+            .iter()
+            .all(|n| !n.staccato)
+    );
 }
 
 #[test]

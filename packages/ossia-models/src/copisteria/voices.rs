@@ -1,7 +1,7 @@
 //! Assemble note events into voices, chords and exact rhythmic durations.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::{decode_rhythm, EventKind, NotatedEvent, Reading, RhythmEvent};
-use anyhow::{bail, Context, Result};
+use super::{EventKind, NotatedEvent, Reading, RhythmEvent, decode_rhythm};
+use anyhow::{Context, Result, bail};
 use num_rational::Ratio;
 use std::collections::BTreeMap;
 

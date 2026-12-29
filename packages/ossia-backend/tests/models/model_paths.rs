@@ -247,9 +247,11 @@ fn rejects_symlinked_locks() {
     let external = tempfile::NamedTempFile::new().unwrap();
     write(home.path(), "audio/beat-this/v1/model", b"model");
     symlink(external.path(), home.path().join("library.lock")).unwrap();
-    assert!(migrate_desktop(home.path())
-        .unwrap_err()
-        .to_string()
-        .contains("not a regular file"));
+    assert!(
+        migrate_desktop(home.path())
+            .unwrap_err()
+            .to_string()
+            .contains("not a regular file")
+    );
     assert!(home.path().join("audio/beat-this/v1/model").exists());
 }

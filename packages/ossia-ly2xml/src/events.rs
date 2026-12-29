@@ -1,9 +1,9 @@
-use super::unpitched::Unpitched;
 use super::Result;
+use super::unpitched::Unpitched;
 use super::{invalid_events, unsupported};
 use crate::Check;
 use ossia_types::{AppError, DrumSound};
-use serde::{de::DeserializeOwned, Deserialize};
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -242,17 +242,17 @@ impl Notation {
                         let (text,): (String,) = decode(&event.4)?;
                         return Err(unsupported(source, &event.3, text));
                     }
-                    accumulate_scale(&mut scale, event.2 .0, source, &event.3)?;
-                    accumulate_scale(&mut scale, event.2 .1, source, &event.3)?;
+                    accumulate_scale(&mut scale, event.2.0, source, &event.3)?;
+                    accumulate_scale(&mut scale, event.2.1, source, &event.3)?;
                     match event.0.as_str() {
                         "note" => {
                             let note: RawNote = decode(&event.4)?;
-                            accumulate_scale(&mut scale, note.1 .0, source, &event.3)?;
+                            accumulate_scale(&mut scale, note.1.0, source, &event.3)?;
                         }
                         "rest" | "measure-rest" | "skip" => {
                             let (duration,): (Duration,) = decode(&event.4)?;
                             // Scaled skips carry timing but no printed duration.
-                            if duration.0 .0 > 0 {
+                            if duration.0.0 > 0 {
                                 accumulate_scale(&mut scale, duration.0, source, &event.3)?;
                             }
                         }

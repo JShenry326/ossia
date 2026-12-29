@@ -1,6 +1,6 @@
 //! Context model over the detected symbols of adjacent systems.
 use super::Array;
-use anyhow::{anyhow, bail, Result};
+use anyhow::{Result, anyhow, bail};
 use ort::{
     session::{Session, SessionInputValue},
     value::Tensor,

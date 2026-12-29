@@ -103,9 +103,11 @@ fn native_ossia_converter_grace_cross_voice_slurs_preserve_playback_and_location
     assert!(source.lines().any(
         |line| line.contains("Note_performer") && line.contains("\\grace { s16 d'8\\=1 ( s16")
     ));
-    assert!(source
-        .lines()
-        .any(|line| line.contains("Note_performer") && line.contains("\\grace { s16 b8\\=2 )")));
+    assert!(
+        source
+            .lines()
+            .any(|line| line.contains("Note_performer") && line.contains("\\grace { s16 b8\\=2 )"))
+    );
     assert_cross_voice_slurs_with_expectations(&multi_grace, 1, None, 2);
 
     // Two grace endpoints may share a main beat but occupy different grace moments.

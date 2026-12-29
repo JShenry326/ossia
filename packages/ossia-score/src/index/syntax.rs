@@ -1,9 +1,9 @@
-use crate::{tokenize, Mode, SourceMap, Token, TokenKind};
+use crate::{Mode, SourceMap, Token, TokenKind, tokenize};
 use ossia_types::LocationCapability;
 use std::collections::HashSet;
 
-use super::rhythm;
 use super::VoiceRegion;
+use super::rhythm;
 
 pub(crate) struct Syntax {
     pub(crate) tokens: Vec<Token>,

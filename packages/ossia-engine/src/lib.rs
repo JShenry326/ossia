@@ -27,7 +27,7 @@ pub use ossia_types::*;
 pub use pdf::{overlay_pdf_drawing, protect_pdf, select_pdf_pages};
 pub use process::{Cancellation, RunContext};
 
-use process::{executable_path, run, tool_path, Scratch};
+use process::{Scratch, executable_path, run, tool_path};
 use resources::Target;
 use serde::Serialize;
 use std::path::{Path, PathBuf};

@@ -4,17 +4,17 @@ use axum::{
     extract::{FromRequest, Multipart, Request},
     http::StatusCode,
     response::{
-        sse::{Event, KeepAlive, Sse},
         IntoResponse, Response,
+        sse::{Event, KeepAlive, Sse},
     },
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{convert::Infallible, sync::Arc, time::Duration};
 
 // LAN access to a library does not authorize compilation of arbitrary source.
 // Check the transport peer as well as the HTTP boundary's Host and Origin.
 pub(super) async fn score_package(runtime: Arc<Runtime>, request: Request) -> Result<Response> {
-    use crate::score_package::{Package, MAX_COMPRESSED_BYTES, MAX_FILE_BYTES};
+    use crate::score_package::{MAX_COMPRESSED_BYTES, MAX_FILE_BYTES, Package};
     use axum::{extract::ConnectInfo, http::header};
     use std::net::{IpAddr, SocketAddr};
 

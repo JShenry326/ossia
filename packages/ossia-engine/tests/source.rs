@@ -1,4 +1,4 @@
-use crate::{source, ErrorCode, InputFormat, RenderFormat};
+use crate::{ErrorCode, InputFormat, RenderFormat, source};
 use std::path::Path;
 
 #[test]
@@ -79,12 +79,10 @@ fn musicxml_conversion_activates_only_the_generated_tempo_block() {
         converted
     );
     for unexpected in ["\\score { c'1 }".to_owned(), converted.repeat(2)] {
-        assert!(source::normalize_conversion(
-            &unexpected,
-            Path::new("/scratch"),
-            InputFormat::MusicXml
-        )
-        .is_err());
+        assert!(
+            source::normalize_conversion(&unexpected, Path::new("/scratch"), InputFormat::MusicXml)
+                .is_err()
+        );
     }
 }
 

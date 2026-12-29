@@ -1,4 +1,4 @@
-use super::{interaction, Derived};
+use super::{Derived, interaction};
 use crate::io_error;
 use ossia_score::SourceMap;
 use ossia_types::{AppError, ErrorCode};
@@ -15,8 +15,8 @@ pub(crate) fn svg_normalizer<'a>(
     move |svg| {
         let input = normalize_svg_colors(svg)?;
         use quick_xml::{
-            events::{BytesStart, Event},
             Reader, Writer,
+            events::{BytesStart, Event},
         };
         let mut overflow = ossia_score::overfull_page(&input, &derived_map);
         let mut reader = Reader::from_str(&input);
@@ -170,7 +170,7 @@ fn expand_page(
 /// Rewrite CSS color functions that SVG rasterizers reject, such as LilyPond's
 /// percentage alpha (`rgba(100%, 100%, 100%, 100.0000%)`).
 pub(crate) fn normalize_svg_colors(svg: &str) -> Result<String, AppError> {
-    use quick_xml::{events::Event, Reader, Writer};
+    use quick_xml::{Reader, Writer, events::Event};
     let mut reader = Reader::from_str(svg);
     let mut writer = Writer::new(Vec::new());
     loop {

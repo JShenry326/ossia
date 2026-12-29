@@ -1,4 +1,4 @@
-use crate::{analyze_source, build_index, measure_selection, Locator};
+use crate::{Locator, analyze_source, build_index, measure_selection};
 
 const PIANO: &str = r#"\score { \new PianoStaff <<
   \new Staff = Upper {
@@ -195,9 +195,11 @@ fn a_moved_tuplet_note_can_fill_a_staff_with_only_a_timing_skip() {
     assert_eq!(selected(&source, 0, 1), ["e'4"]);
     assert_eq!(selected(&source, 1, 1), ["c4 g4", "c4"]);
     assert_eq!(selected(&source, 0, 2), ["e''2."]);
-    assert!(build_index(&source.replace("Upper e'4", "Lower e'4"))
-        .measure_count()
-        .is_err());
+    assert!(
+        build_index(&source.replace("Upper e'4", "Lower e'4"))
+            .measure_count()
+            .is_err()
+    );
 }
 
 #[test]

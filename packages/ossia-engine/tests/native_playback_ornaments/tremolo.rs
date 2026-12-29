@@ -10,10 +10,12 @@ music = { \tempo 4 = 60 \repeat tremolo 4 { <c' e'>16 g'16 } \repeat tremolo 8 a
 \score { \unfoldRepeats \music \midi {} }
 "#,
     );
-    assert!(layout.pages[0]
-        .objects
-        .iter()
-        .any(|o| o.ornament.as_deref() == Some("tremolo,4,16")));
+    assert!(
+        layout.pages[0]
+            .objects
+            .iter()
+            .any(|o| o.ornament.as_deref() == Some("tremolo,4,16"))
+    );
     let strokes = playback
         .notes
         .iter()
@@ -23,9 +25,11 @@ music = { \tempo 4 = 60 \repeat tremolo 4 { <c' e'>16 g'16 } \repeat tremolo 8 a
     assert_eq!(playback.notes.len(), strokes.len() + 3);
     assert_eq!(strokes[20].start_seconds, 4.);
     assert_eq!(strokes[27].start_seconds, 4.875);
-    assert!(strokes
-        .iter()
-        .all(|n| n.start_seconds + n.duration_seconds <= 5.));
+    assert!(
+        strokes
+            .iter()
+            .all(|n| n.start_seconds + n.duration_seconds <= 5.)
+    );
 }
 
 #[test]

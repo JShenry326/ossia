@@ -1,4 +1,4 @@
-use super::{compile_playback, MidiFile};
+use super::{MidiFile, compile_playback};
 
 fn original_velocity(midi: &MidiFile, pitch: u8) -> u8 {
     midi.tracks

@@ -30,10 +30,12 @@ fn converter_lyrics_and_repeated_measure_keep_source_locations() {
         },
     )
     .unwrap();
-    assert!(selection
-        .spans
-        .iter()
-        .any(|span| source[span.byte_start..span.byte_end].contains("g' 4")));
+    assert!(
+        selection
+            .spans
+            .iter()
+            .any(|span| source[span.byte_start..span.byte_end].contains("g' 4"))
+    );
 }
 
 #[test]
@@ -98,10 +100,12 @@ fn indexes_tuplets_grace_notes_and_scaled_skips_with_explicit_bars() {
         },
     )
     .unwrap();
-    assert!(selection
-        .spans
-        .iter()
-        .any(|span| source[span.byte_start..span.byte_end].contains("f'1")));
+    assert!(
+        selection
+            .spans
+            .iter()
+            .any(|span| source[span.byte_start..span.byte_end].contains("f'1"))
+    );
 }
 
 #[test]
@@ -242,10 +246,12 @@ staff = \context Staff << \notes >>
 fn cyclic_staff_references_are_reported() {
     let source = r#"one = { \two } two = { \one } \score { \one }"#;
     let index = build_index(source);
-    assert!(index
-        .reason
-        .as_deref()
-        .is_some_and(|reason| reason.contains("cyclic")));
+    assert!(
+        index
+            .reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains("cyclic"))
+    );
 }
 
 #[test]
@@ -422,9 +428,11 @@ fn quoted_markup_styles_do_not_hide_unknown_music_commands() {
     for style in ["italic", "huge", "smaller"] {
         let source = format!(r#"\score {{ \new Staff {{ c1^\markup \{style} "text" | d1 | }} }}"#);
         assert_eq!(build_index(&source).measure_count(), Ok(2));
-        assert!(build_index(&source.replace(r"\markup", ""))
-            .measure_count()
-            .is_err());
+        assert!(
+            build_index(&source.replace(r"\markup", ""))
+                .measure_count()
+                .is_err()
+        );
     }
 }
 

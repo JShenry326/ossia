@@ -1,5 +1,5 @@
 use crate::*;
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 use serde::Deserialize;
 use serde_json::json;
 use std::{

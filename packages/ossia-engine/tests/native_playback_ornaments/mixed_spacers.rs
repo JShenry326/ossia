@@ -28,11 +28,13 @@ theme = {{ \time 4/4 {music} }}
     );
     assert_eq!(midi.end_tick, beats * 384);
     assert_eq!(playback.duration_seconds, beats as f64);
-    assert!(playback
-        .notes
-        .iter()
-        .map(|n| (n.start_seconds, n.pitch))
-        .eq(expected.iter().map(|&(b, p)| (b as f64, p))));
+    assert!(
+        playback
+            .notes
+            .iter()
+            .map(|n| (n.start_seconds, n.pitch))
+            .eq(expected.iter().map(|&(b, p)| (b as f64, p)))
+    );
     assert_eq!(
         ossia_score::expand_midi_repeats(&index, &layout, expanded.clone()).unwrap(),
         expanded

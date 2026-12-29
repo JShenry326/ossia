@@ -1,6 +1,6 @@
 use crate::*;
-use base64::{engine::general_purpose::STANDARD, Engine as _};
-use rmcp::{model::*, service::RequestContext, RoleServer, ServerHandler, ServiceExt};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use rmcp::{RoleServer, ServerHandler, ServiceExt, model::*, service::RequestContext};
 
 #[derive(Clone)]
 pub struct Mcp {
@@ -90,16 +90,36 @@ pub fn tools() -> Vec<Tool> {
             "ossia_status",
             "Inspect backend, library, active jobs, application update status and installed dependency updates. update is null when unknown; checkedAt is Unix seconds and stale marks an outdated result. Returns AgentStatus.",
         ),
-        read_tool::<crate::core::model_services::catalog::CatalogArgs>("ossia_model_services", "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. Remote readiness means configured, not verified online. See the import guide."),
-        read_tool::<crate::midi_notes::MidiNotesArgs>("ossia_midi_notes", "Read a bounded page of MIDI notes with pitches, instruments and timing in seconds. See the import guide."),
-        write_tool::<crate::utils::UtilsArgs>("ossia_utils", "Run a local utility selected by action. See the action schema for arguments and the Ossia guide for workflows.", false),
+        read_tool::<crate::core::model_services::catalog::CatalogArgs>(
+            "ossia_model_services",
+            "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. Remote readiness means configured, not verified online. See the import guide.",
+        ),
+        read_tool::<crate::midi_notes::MidiNotesArgs>(
+            "ossia_midi_notes",
+            "Read a bounded page of MIDI notes with pitches, instruments and timing in seconds. See the import guide.",
+        ),
+        write_tool::<crate::utils::UtilsArgs>(
+            "ossia_utils",
+            "Run a local utility selected by action. See the action schema for arguments and the Ossia guide for workflows.",
+            false,
+        ),
         read_tool::<ListArgs>(
             "ossia_list",
             "List compact documents with limit/offset. Returns DocumentPage; does not load render or check history.",
         ),
-        read_tool::<AgentSkillsListArgs>("ossia_skills_list", "List skills without full content. Defaults to enabled; filter may be enabled, disabled (including unadded built-ins), or all."),
-        read_tool::<AgentSkillReadArgs>("ossia_skills_read", "Read a skill's SKILL.md and contentHash, including unadded built-in skills."),
-        write_tool::<AgentSkillChange>("ossia_skills_change", "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.", true),
+        read_tool::<AgentSkillsListArgs>(
+            "ossia_skills_list",
+            "List skills without full content. Defaults to enabled; filter may be enabled, disabled (including unadded built-ins), or all.",
+        ),
+        read_tool::<AgentSkillReadArgs>(
+            "ossia_skills_read",
+            "Read a skill's SKILL.md and contentHash, including unadded built-in skills.",
+        ),
+        write_tool::<AgentSkillChange>(
+            "ossia_skills_change",
+            "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.",
+            true,
+        ),
         tool::<UpdateMetadataArgs>(
             "ossia_update_metadata",
             "Update one active score's library metadata. Currently supports title only. Trims surrounding whitespace, rejects blank, control-character and over-200-character titles, and does not modify source, rendered output or version history. Returns DocumentSummary.",

@@ -1,16 +1,16 @@
 use super::events::Tick;
 use super::harmony::write_harmony;
 use super::measures::Barline;
-use super::note_xml::{write_note_group, NoteTrack};
+use super::note_xml::{NoteTrack, write_note_group};
 use super::score::{Part, Score};
-use super::{invalid_events, Result};
+use super::{Result, invalid_events};
 use crate::attributes::write_attributes;
-use crate::directions::{write_direction, write_tempo, Direction, Octaves, ScoreMark};
+use crate::directions::{Direction, Octaves, ScoreMark, write_direction, write_tempo};
 use crate::marks::Mark;
-use crate::{failure, io_error, Check};
+use crate::{Check, failure, io_error};
 use ossia_types::AppError;
-use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use quick_xml::Writer;
+use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use std::collections::BTreeSet;
 use std::ops::Bound::{Excluded, Included};
 

@@ -102,10 +102,12 @@ fn beat_synthesis_selects_the_drum_bank_and_velocity_layer() {
     let wav = render(&performance).unwrap();
     assert!(wav.starts_with(b"RIFF"));
     performance.notes[0].velocity = 80;
-    assert!(render(&performance)
-        .unwrap_err()
-        .message
-        .contains("velocity 80"));
+    assert!(
+        render(&performance)
+            .unwrap_err()
+            .message
+            .contains("velocity 80")
+    );
     // Without layers the same kit must receive the linear velocity gain.
     std::fs::write(
         manifest,
@@ -117,10 +119,12 @@ fn beat_synthesis_selects_the_drum_bank_and_velocity_layer() {
     let soft = render(&performance).unwrap();
     assert!(energy(loud) > 8.0 * energy(soft));
     performance.note_sources[0].channel = 0;
-    assert!(render(&performance)
-        .unwrap_err()
-        .message
-        .contains("piano samples missing"));
+    assert!(
+        render(&performance)
+            .unwrap_err()
+            .message
+            .contains("piano samples missing")
+    );
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use ossia_engine::*;
 use ossia_score::{
-    build_index, build_layout, build_playback, parse_midi, MidiFile, ScoreLayout, SvgPage,
+    MidiFile, ScoreLayout, SvgPage, build_index, build_layout, build_playback, parse_midi,
 };
 use ossia_types::ScorePlayback;
 use std::{fs, path::PathBuf};

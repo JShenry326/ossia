@@ -1,6 +1,6 @@
 use crate::events::Event;
 use crate::notes::{Note, Voice};
-use crate::{invalid_events, Result};
+use crate::{Result, invalid_events};
 
 struct OpenSlur<'a> {
     phrasing: bool,

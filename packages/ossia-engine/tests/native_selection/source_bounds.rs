@@ -348,10 +348,12 @@ Music = { \clef treble \key g \major \time 4/4 \tempo "Andante" 4 = 80
             "{e:?}"
         );
         for span in &e.region.spans {
-            assert!(!ossia_score::SourceMap::new(source)
-                .slice(*span)
-                .unwrap()
-                .is_empty())
+            assert!(
+                !ossia_score::SourceMap::new(source)
+                    .slice(*span)
+                    .unwrap()
+                    .is_empty()
+            )
         }
     }
 }

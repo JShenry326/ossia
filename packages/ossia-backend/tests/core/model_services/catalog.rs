@@ -9,10 +9,12 @@ fn model_details_describe_distinct_capabilities_and_licenses() {
         small["licenseUrl"],
         "https://huggingface.co/MuScriptor/muscriptor-small"
     );
-    assert!(small["limitations"]
-        .as_str()
-        .unwrap()
-        .contains("fixed velocity"));
+    assert!(
+        small["limitations"]
+            .as_str()
+            .unwrap()
+            .contains("fixed velocity")
+    );
     assert!(small["limitations"].as_str().unwrap().contains("128 MiB"));
     let piano = detail("mobimml-piano");
     assert!(piano["purpose"].as_str().unwrap().contains("sustain pedal"));
@@ -24,32 +26,40 @@ fn model_details_describe_distinct_capabilities_and_licenses() {
         crate::dettato::FILES.iter().map(|f| f.1).sum::<u64>()
     );
     assert!(dettato["limitations"].as_str().unwrap().contains("40 kHz"));
-    assert!(dettato["licenseNotes"]
-        .as_str()
-        .unwrap()
-        .contains("non-commercial"));
+    assert!(
+        dettato["licenseNotes"]
+            .as_str()
+            .unwrap()
+            .contains("non-commercial")
+    );
     let duet = detail("duet");
-    assert!(duet["purpose"]
-        .as_str()
-        .unwrap()
-        .contains("Audio can first"));
+    assert!(
+        duet["purpose"]
+            .as_str()
+            .unwrap()
+            .contains("Audio can first")
+    );
     assert!(duet["limitations"].as_str().unwrap().contains("pickup"));
     let x2 = detail("realesrgan-x2-fp32");
     let x4 = detail("realesrgan-x4-fp32");
     assert!(x2["purpose"].as_str().unwrap().contains("2x"));
     assert!(x4["purpose"].as_str().unwrap().contains("4x"));
-    assert!(detail("beat-this")["licenseNotes"]
-        .as_str()
-        .unwrap()
-        .contains("training"));
+    assert!(
+        detail("beat-this")["licenseNotes"]
+            .as_str()
+            .unwrap()
+            .contains("training")
+    );
 }
 
 #[test]
 fn catalog_includes_disabled_and_auxiliary_models() {
     let home = tempfile::tempdir().unwrap();
-    assert!(catalog(home.path(), CatalogArgs::default())
-        .unwrap()
-        .is_empty());
+    assert!(
+        catalog(home.path(), CatalogArgs::default())
+            .unwrap()
+            .is_empty()
+    );
     let entries = catalog(
         home.path(),
         CatalogArgs {
@@ -73,9 +83,11 @@ fn catalog_includes_disabled_and_auxiliary_models() {
         assert_eq!(entry["enabled"], false, "{id}");
         assert_eq!(entry["ready"], false, "{id}");
     }
-    assert!(entries
-        .iter()
-        .any(|entry| entry["id"] == "muscriptor-small-fp32"));
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry["id"] == "muscriptor-small-fp32")
+    );
 }
 
 #[test]
@@ -132,9 +144,11 @@ fn default_catalog_returns_only_ready_enabled_services() {
     assert!(entries[0].get("detail").is_none());
     prefs.ossia_omr_custom_token = None;
     crate::preferences::save(home.path(), &prefs).unwrap();
-    assert!(catalog(home.path(), CatalogArgs::default())
-        .unwrap()
-        .is_empty());
+    assert!(
+        catalog(home.path(), CatalogArgs::default())
+            .unwrap()
+            .is_empty()
+    );
     let detail = catalog(
         home.path(),
         CatalogArgs {
@@ -166,14 +180,16 @@ fn detail_preserves_unknowns_and_reports_noncommercial_license() {
         detail["downloadBytes"],
         json!(crate::duet::FILES.iter().map(|f| f.1).sum::<u64>())
     );
-    assert!(catalog(
-        home.path(),
-        CatalogArgs {
-            id: Some("unknown".into()),
-            ..Default::default()
-        }
-    )
-    .is_err());
+    assert!(
+        catalog(
+            home.path(),
+            CatalogArgs {
+                id: Some("unknown".into()),
+                ..Default::default()
+            }
+        )
+        .is_err()
+    );
 }
 
 #[test]

@@ -92,20 +92,24 @@ fn lan_access_without_a_lan_address_uses_loopback() {
 
 #[test]
 fn invalid_public_urls_fail() {
-    assert!(resolve_web_access(
-        Ipv4Addr::LOCALHOST,
-        Some("http://example.test:3211"),
-        &[],
-        3211,
-    )
-    .is_err());
-    assert!(resolve_web_access(
-        Ipv4Addr::UNSPECIFIED,
-        Some("http://example.test:9"),
-        &[Ipv4Addr::new(192, 168, 1, 20)],
-        3211,
-    )
-    .is_err());
+    assert!(
+        resolve_web_access(
+            Ipv4Addr::LOCALHOST,
+            Some("http://example.test:3211"),
+            &[],
+            3211,
+        )
+        .is_err()
+    );
+    assert!(
+        resolve_web_access(
+            Ipv4Addr::UNSPECIFIED,
+            Some("http://example.test:9"),
+            &[Ipv4Addr::new(192, 168, 1, 20)],
+            3211,
+        )
+        .is_err()
+    );
 }
 
 #[tokio::test]

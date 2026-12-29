@@ -46,24 +46,27 @@ async fn rejects_disabled_changed_or_corrupt_publications_before_compile() {
     ] {
         let mut m = manifest();
         m[key] = val;
-        assert!(f
-            .runtime
-            .import_published(request(), |_, file, _| {
-                assert_eq!(file, "manifest.json");
-                Ok(m.to_string().into_bytes())
-            })
-            .is_err());
+        assert!(
+            f.runtime
+                .import_published(request(), |_, file, _| {
+                    assert_eq!(file, "manifest.json");
+                    Ok(m.to_string().into_bytes())
+                })
+                .is_err()
+        );
     }
-    assert!(f
-        .runtime
-        .import_published(request(), |_, _, _| Ok(manifest().to_string().into_bytes()))
-        .is_err());
-    assert!(f
-        .runtime
-        .library
-        .website_document("air-1")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.runtime
+            .import_published(request(), |_, _, _| Ok(manifest().to_string().into_bytes()))
+            .is_err()
+    );
+    assert!(
+        f.runtime
+            .library
+            .website_document("air-1")
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -94,14 +97,15 @@ async fn imports_once_even_when_browser_and_file_arrive_together() {
     let result =
         crate::ipc::dispatch(&f.runtime, "website.lookup", json!({"slug":"air-1"})).unwrap();
     assert_eq!(result["documentId"], a["documentId"]);
-    assert!(f
-        .runtime
-        .library
-        .website_document("air-1")
-        .unwrap()
-        .unwrap()
-        .pending
-        .is_none());
+    assert!(
+        f.runtime
+            .library
+            .website_document("air-1")
+            .unwrap()
+            .unwrap()
+            .pending
+            .is_none()
+    );
 }
 
 fn offline_package() -> Request {
@@ -125,12 +129,13 @@ async fn offline_import_rejects_changed_source_without_network() {
         })
         .unwrap_err();
     assert_eq!(err.code, ErrorCode::InvalidRequest);
-    assert!(f
-        .runtime
-        .library
-        .website_document("memory-check")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.runtime
+            .library
+            .website_document("memory-check")
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -235,12 +240,14 @@ async fn verify_reopened_import(offline: bool) {
     assert_eq!(state["loop"]["active"], false);
     assert_eq!(state["loop"]["last"], json!([1, 2, 2]));
     assert_eq!(reopened.drawing(id).unwrap().strokes.len(), 1);
-    assert!(reopened
-        .website_document("memory-check")
-        .unwrap()
-        .unwrap()
-        .pending
-        .is_none());
+    assert!(
+        reopened
+            .website_document("memory-check")
+            .unwrap()
+            .unwrap()
+            .pending
+            .is_none()
+    );
 }
 
 #[cfg(all(debug_assertions, any(target_os = "macos", windows)))]

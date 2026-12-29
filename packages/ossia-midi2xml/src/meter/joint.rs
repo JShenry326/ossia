@@ -1,9 +1,9 @@
 //! Resolve pulse level, bar length and phase when the decoder tracks subdivisions.
 
 use super::{
+    MeterGrid,
     path::MeterBar,
     scale::{near, peaks},
-    MeterGrid,
 };
 use crate::{PerformanceNote, PulseCandidates, PulseTrack};
 use ossia_types::AppError;

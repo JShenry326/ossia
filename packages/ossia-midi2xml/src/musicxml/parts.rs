@@ -1,4 +1,4 @@
-use super::{write_part, KeySignature, TimeSignature};
+use super::{KeySignature, TimeSignature, write_part};
 use crate::{NotationInstrument, QuantizedNote};
 use ossia_types::AppError;
 use std::fmt::Write;

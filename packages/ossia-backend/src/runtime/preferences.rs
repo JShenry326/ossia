@@ -1,4 +1,4 @@
-use crate::{storage, Result, UiPreferences};
+use crate::{Result, UiPreferences, storage};
 use std::{
     io::Write,
     net::Ipv4Addr,
@@ -149,7 +149,7 @@ fn normalize(bytes: &[u8]) -> std::result::Result<(serde_json::Value, u64), Stri
             _ => {
                 return Err(format!(
                     "missing preferences migration for version {current}"
-                ))
+                ));
             }
         }
         current += 1;

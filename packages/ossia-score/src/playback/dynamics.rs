@@ -1,5 +1,5 @@
 use super::matching::{Attack, HeadIndex};
-use crate::{index::Syntax, ScoreIndex, StaffVoices, Token, TokenKind};
+use crate::{ScoreIndex, StaffVoices, Token, TokenKind, index::Syntax};
 use ossia_types::SampleInstrument;
 use std::collections::BTreeMap;
 

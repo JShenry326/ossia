@@ -161,7 +161,7 @@ async fn dev_routes_redirect_loopback_to_lan_and_proxy_pages_to_vite() {
             .unwrap();
         assert_eq!(response.status(), 404);
     }
-    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     let upgrade = |origin: &str| {

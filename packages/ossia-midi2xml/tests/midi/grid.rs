@@ -1,7 +1,7 @@
 use super::*;
 use midly::{
-    num::{u15, u24, u28},
     Format, Header, MetaMessage, Smf, Timing, TrackEvent, TrackEventKind,
+    num::{u15, u24, u28},
 };
 
 fn midi(events: &[(u32, MetaMessage<'static>)]) -> Vec<u8> {
@@ -63,8 +63,8 @@ fn accepts_bar_aligned_meter_changes_and_rejects_mid_bar_changes() {
 #[test]
 fn tempo_and_meter_on_a_later_track_apply_to_notes_and_grid() {
     use midly::{
-        num::{u4, u7},
         MidiMessage,
+        num::{u4, u7},
     };
     let event = |delta, kind| TrackEvent {
         delta: u28::new(delta),

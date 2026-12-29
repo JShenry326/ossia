@@ -183,15 +183,19 @@ fn additional_real_pages_match_context_readings() {
         assert_eq!(score.page_count, 2);
         for (part, first) in score.parts.iter().zip(first_page_measures) {
             assert_eq!(part.measures.len(), first * 2);
-            assert!(part.measures[first..]
-                .iter()
-                .flat_map(|m| &m.staves)
-                .flatten()
-                .all(|s| s.page == 1));
+            assert!(
+                part.measures[first..]
+                    .iter()
+                    .flat_map(|m| &m.staves)
+                    .flatten()
+                    .all(|s| s.page == 1)
+            );
         }
-        assert!(score
-            .append_page(&symbols, &staves, &[], &readings, &meta)
-            .is_err());
+        assert!(
+            score
+                .append_page(&symbols, &staves, &[], &readings, &meta)
+                .is_err()
+        );
         assert_eq!(score.page_count, 2);
         let part_layout =
             ossia_models::copisteria::plan_parts(&symbols, &staves, &systems, &readings).unwrap();

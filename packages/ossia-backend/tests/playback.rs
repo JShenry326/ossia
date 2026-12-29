@@ -4,8 +4,8 @@ use ossia_library::{EngineBackend, ImportRequest, Library, Result};
 use std::{
     path::Path,
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
 };
 
@@ -201,11 +201,13 @@ async fn wav_job_uses_settings_captured_at_submission() {
     {
         let captured = engine.rendered_audio.lock().unwrap();
         assert_eq!(captured[0].1, Some(Reverb::RecitalHall));
-        assert!(captured[0]
-            .0
-            .notes
-            .iter()
-            .all(|note| note.instrument == SampleInstrument::Guitar));
+        assert!(
+            captured[0]
+                .0
+                .notes
+                .iter()
+                .all(|note| note.instrument == SampleInstrument::Guitar)
+        );
     }
     let args: OutputArgs = serde_json::from_value(serde_json::json!({
         "source": { "kind": "version", "versionId": document.head_version_id.unwrap() },
@@ -230,11 +232,13 @@ async fn wav_job_uses_settings_captured_at_submission() {
     let captured = engine.rendered_audio.lock().unwrap();
     assert_eq!(captured[1].1, None);
     assert!(!captured[1].0.notes.is_empty());
-    assert!(captured[1]
-        .0
-        .notes
-        .iter()
-        .all(|note| note.instrument == SampleInstrument::Violin));
+    assert!(
+        captured[1]
+            .0
+            .notes
+            .iter()
+            .all(|note| note.instrument == SampleInstrument::Violin)
+    );
     scheduler.abort();
 }
 

@@ -162,11 +162,12 @@ elif a[:2] == ['plugin','uninstall']:
         .find(|host| host.name == "Claude Code")
         .unwrap();
     assert_eq!(code.state, AgentState::Unavailable);
-    assert!(code
-        .error
-        .as_deref()
-        .unwrap()
-        .contains("claude startup failed"));
+    assert!(
+        code.error
+            .as_deref()
+            .unwrap()
+            .contains("claude startup failed")
+    );
     assert_eq!(
         group
             .hosts
@@ -195,8 +196,7 @@ elif a[:2] == ['plugin','uninstall']:
         AgentState::Disabled
     );
     assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&fs::read(&list_path).unwrap()).unwrap()[0]
-            ["enabled"],
+        serde_json::from_slice::<serde_json::Value>(&fs::read(&list_path).unwrap()).unwrap()[0]["enabled"],
         false
     );
     // The user turns the group off, but the CLI still owns an active plugin.

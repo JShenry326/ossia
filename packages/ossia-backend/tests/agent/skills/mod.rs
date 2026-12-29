@@ -17,15 +17,19 @@ fn merged_practice_skill_preserves_existing_installation() {
     )
     .unwrap();
     let snapshot = state(dir.path()).unwrap();
-    assert!(!snapshot
-        .groups
-        .iter()
-        .flat_map(|group| &group.skills)
-        .any(|skill| skill.id == "practice-plan"));
-    assert!(snapshot
-        .builtin
-        .iter()
-        .any(|skill| skill.name == "practice-plan"));
+    assert!(
+        !snapshot
+            .groups
+            .iter()
+            .flat_map(|group| &group.skills)
+            .any(|skill| skill.id == "practice-plan")
+    );
+    assert!(
+        snapshot
+            .builtin
+            .iter()
+            .any(|skill| skill.name == "practice-plan")
+    );
     change(
         dir.path(),
         SkillsChange::Remove {
@@ -136,21 +140,25 @@ fn agent_cannot_manage_unowned_skill_directories() {
     fs::create_dir(home.path().join("skills")).unwrap();
     fs::create_dir(home.path().join("skills/create-score")).unwrap();
     fs::write(home.path().join("skills/create-score/keep"), "external").unwrap();
-    assert!(agent_change(
-        home.path(),
-        AgentSkillChange::Add {
-            id: "create-score".into()
-        }
-    )
-    .is_err());
-    assert!(agent_change(
-        home.path(),
-        AgentSkillChange::SetEnabled {
-            id: "create-score".into(),
-            enabled: false
-        }
-    )
-    .is_err());
+    assert!(
+        agent_change(
+            home.path(),
+            AgentSkillChange::Add {
+                id: "create-score".into()
+            }
+        )
+        .is_err()
+    );
+    assert!(
+        agent_change(
+            home.path(),
+            AgentSkillChange::SetEnabled {
+                id: "create-score".into(),
+                enabled: false
+            }
+        )
+        .is_err()
+    );
     assert!(home.path().join("skills/create-score/keep").exists());
 }
 
@@ -326,47 +334,57 @@ fn conflicts_and_invalid_content_preserve_existing_data() {
     fs::create_dir(home.join("skills")).unwrap();
     fs::create_dir(home.join("skills/my-skill")).unwrap();
     fs::write(home.join("skills/my-skill/other"), "keep").unwrap();
-    assert!(change(
-        home,
-        SkillsChange::Create {
-            content: CUSTOM.into()
-        }
-    )
-    .is_err());
-    assert!(change(
-        home,
-        SkillsChange::Delete {
-            name: "my-skill".into()
-        }
-    )
-    .is_err());
+    assert!(
+        change(
+            home,
+            SkillsChange::Create {
+                content: CUSTOM.into()
+            }
+        )
+        .is_err()
+    );
+    assert!(
+        change(
+            home,
+            SkillsChange::Delete {
+                name: "my-skill".into()
+            }
+        )
+        .is_err()
+    );
     assert_eq!(
         fs::read_to_string(home.join("skills/my-skill/other")).unwrap(),
         "keep"
     );
     for name in ["../outside", "-bad", "bad--name", "con", "UPPER"] {
-        assert!(change(
+        assert!(
+            change(
+                home,
+                SkillsChange::Create {
+                    content: CUSTOM.replace("my-skill", name)
+                }
+            )
+            .is_err()
+        );
+    }
+    assert!(
+        change(
             home,
             SkillsChange::Create {
-                content: CUSTOM.replace("my-skill", name)
+                content: "---\nname: x\ndescription: test\n---\n".into()
             }
         )
-        .is_err());
-    }
-    assert!(change(
-        home,
-        SkillsChange::Create {
-            content: "---\nname: x\ndescription: test\n---\n".into()
-        }
-    )
-    .is_err());
-    assert!(change(
-        home,
-        SkillsChange::Create {
-            content: CUSTOM.replace("my-skill", "create-score")
-        }
-    )
-    .is_err());
+        .is_err()
+    );
+    assert!(
+        change(
+            home,
+            SkillsChange::Create {
+                content: CUSTOM.replace("my-skill", "create-score")
+            }
+        )
+        .is_err()
+    );
 }
 
 #[cfg(unix)]
@@ -403,13 +421,17 @@ fn every_builtin_has_valid_matching_metadata() {
             .contents_utf8()
             .unwrap();
         assert_eq!(parse(content).unwrap().name, name);
-        assert!(BUILTIN_SKILLS
-            .get_file(format!("{name}/SKILL.zh-CN.md"))
-            .and_then(|file| file.contents_utf8())
-            .is_some_and(|body| !body.trim().is_empty()));
-        assert!(Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("resources/skills/{name}/assets/result.webp"))
-            .is_file());
+        assert!(
+            BUILTIN_SKILLS
+                .get_file(format!("{name}/SKILL.zh-CN.md"))
+                .and_then(|file| file.contents_utf8())
+                .is_some_and(|body| !body.trim().is_empty())
+        );
+        assert!(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("resources/skills/{name}/assets/result.webp"))
+                .is_file()
+        );
     }
     assert_eq!(indexed.len() + 1, BUILTIN_SKILLS.dirs().count());
     let examples: Vec<_> = groups.iter().flat_map(|group| &group.skills).collect();
@@ -484,9 +506,11 @@ fn every_builtin_has_valid_matching_metadata() {
         Some("import-image/assets/photo.webp")
     );
     assert_eq!(photos.turns.len(), 2);
-    assert!(photos.turns[1..]
-        .iter()
-        .all(|turn| turn.prompt_image.is_none()));
+    assert!(
+        photos.turns[1..]
+            .iter()
+            .all(|turn| turn.prompt_image.is_none())
+    );
     assert!(photos.turns.iter().all(|turn| turn.image.is_none()));
     let jianpu = examples
         .iter()
@@ -590,14 +614,16 @@ fn editing_custom_skill_preserves_state_and_other_files() {
         fs::read_to_string(home.join("skills-disabled/renamed-skill/reference.txt")).unwrap(),
         "keep"
     );
-    assert!(change(
-        home,
-        SkillsChange::Update {
-            name: "renamed-skill".into(),
-            content: CUSTOM.replace("my-skill", "create-score")
-        }
-    )
-    .is_err());
+    assert!(
+        change(
+            home,
+            SkillsChange::Update {
+                name: "renamed-skill".into(),
+                content: CUSTOM.replace("my-skill", "create-score")
+            }
+        )
+        .is_err()
+    );
     assert_eq!(state(home).unwrap().custom[0].content, updated);
 }
 
@@ -634,14 +660,16 @@ fn builtin_can_be_edited_disabled_reenabled_and_removed() {
     assert_eq!(edited.added, ["create-score"]);
     assert!(!edited.builtin[0].enabled);
     assert_eq!(state(home).unwrap().builtin[0].content, content);
-    assert!(change(
-        home,
-        SkillsChange::Update {
-            name: "create-score".into(),
-            content: content.replace("name: create-score", "name: changed")
-        }
-    )
-    .is_err());
+    assert!(
+        change(
+            home,
+            SkillsChange::Update {
+                name: "create-score".into(),
+                content: content.replace("name: create-score", "name: changed")
+            }
+        )
+        .is_err()
+    );
     change(
         home,
         SkillsChange::SetEnabled {

@@ -5,8 +5,8 @@
 //! homr tells staffs apart by object identity; here every staff carries an id, new
 //! for each staff made by a merge or a split.
 
-use crate::homr::braces::{median, merge_staffs, split_staff, unit_size, MultiStaff};
-use crate::homr::staff::{Staff, StaffPoint, LINES};
+use crate::homr::braces::{MultiStaff, median, merge_staffs, split_staff, unit_size};
+use crate::homr::staff::{LINES, Staff, StaffPoint};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 

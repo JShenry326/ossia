@@ -177,11 +177,13 @@ fn corrupt_old_model_keeps_identity_and_selection() {
         .unwrap();
     assert!(!model.installed);
     assert!(!model.update_available);
-    assert!(model
-        .error
-        .as_deref()
-        .unwrap()
-        .contains("checksum mismatch"));
+    assert!(
+        model
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("checksum mismatch")
+    );
     assert_eq!(model.installed_version.as_deref(), Some(previous.revision));
     assert_eq!(model.installed_source.as_deref(), Some(previous.repository));
     assert_eq!(
@@ -361,12 +363,14 @@ async fn queued_download_can_be_cancelled_without_affecting_the_active_download(
         .await
     });
     sender.send(true).unwrap();
-    assert!(waiting
-        .await
-        .unwrap()
-        .unwrap_err()
-        .message
-        .contains("cancelled"));
+    assert!(
+        waiting
+            .await
+            .unwrap()
+            .unwrap_err()
+            .message
+            .contains("cancelled")
+    );
     assert!(
         !ossia_backend::muscriptor::model_dir(home.path(), MuscriptorVariant::SmallFp32).exists()
     );
@@ -579,18 +583,20 @@ async fn interrupted_download_preserves_existing_model() {
     std::fs::create_dir_all(&installed).unwrap();
     std::fs::write(installed.join("existing"), b"keep").unwrap();
     let (_sender, receiver) = tokio::sync::watch::channel(false);
-    assert!(install_from(
-        home.path(),
-        receiver,
-        Arc::new(Mutex::new(State::default())),
-        0,
-        &format!("http://{address}"),
-        &[("model.onnx", 100, "unused")],
-        variant,
-        |path: &Path| File::create(path)
-    )
-    .await
-    .is_err());
+    assert!(
+        install_from(
+            home.path(),
+            receiver,
+            Arc::new(Mutex::new(State::default())),
+            0,
+            &format!("http://{address}"),
+            &[("model.onnx", 100, "unused")],
+            variant,
+            |path: &Path| File::create(path)
+        )
+        .await
+        .is_err()
+    );
     server.join().unwrap();
     assert_eq!(std::fs::read(installed.join("existing")).unwrap(), b"keep");
     assert_eq!(

@@ -1,4 +1,4 @@
-use super::{engraved, order, seconds_at, MeasureTime, Plan, Visits};
+use super::{MeasureTime, Plan, Visits, engraved, order, seconds_at};
 use crate::{MidiFile, ScoreIndex, ScoreLayout};
 use ossia_types::{GeometryPage, PlaybackSystemSpan};
 use std::collections::HashMap;

@@ -1,6 +1,6 @@
 //! Repair and align measure boxes using nearby note and bar-line detections.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::{assign_staff, BoxStaff, ModelMetadata, Symbol};
+use super::{BoxStaff, ModelMetadata, Symbol, assign_staff};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 

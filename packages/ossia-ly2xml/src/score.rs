@@ -1,10 +1,10 @@
 use super::events::{Clef, Event, Fraction, Id, Key, Metadata, Notation, Pitch, Tick};
-use super::harmony::{build_harmonies, Harmonies};
-use super::measures::{apply_repeats, measure_grid, split_notes, Measure};
-use super::notes::{attach_lyrics, build_voice, Voice};
-use super::{invalid_events, unsupported, Result};
-use crate::directions::{directions, Direction, Layout, Octaves};
+use super::harmony::{Harmonies, build_harmonies};
+use super::measures::{Measure, apply_repeats, measure_grid, split_notes};
+use super::notes::{Voice, attach_lyrics, build_voice};
+use super::{Result, invalid_events, unsupported};
 use crate::Check;
+use crate::directions::{Direction, Layout, Octaves, directions};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Score {

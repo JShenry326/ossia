@@ -32,9 +32,11 @@ fn pdf_renders_with_bundled_ghostscript() {
         render.format_errors
     );
     let pdf = render.pdf.expect("PDF should be produced");
-    assert!(fs::read(artifacts.join(pdf.path))
-        .unwrap()
-        .starts_with(b"%PDF-"));
+    assert!(
+        fs::read(artifacts.join(pdf.path))
+            .unwrap()
+            .starts_with(b"%PDF-")
+    );
 }
 
 #[test]
@@ -88,8 +90,10 @@ fn pdf_chinese_text_has_unicode_mappings() {
     let outlined = engine.outline_pdf(&bytes, &run).unwrap();
     let paths = lopdf::Document::load_mem(&outlined).unwrap();
     assert_eq!(paths.get_pages().len(), 1);
-    assert!(paths
-        .get_page_fonts(paths.get_pages()[&1])
-        .unwrap()
-        .is_empty());
+    assert!(
+        paths
+            .get_page_fonts(paths.get_pages()[&1])
+            .unwrap()
+            .is_empty()
+    );
 }

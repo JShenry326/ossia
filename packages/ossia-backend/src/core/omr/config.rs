@@ -1,4 +1,4 @@
-use crate::{AppError, ErrorCode, OssiaOmrProvider, Result, UiPreferences, OSSIA_OMR_URL};
+use crate::{AppError, ErrorCode, OSSIA_OMR_URL, OssiaOmrProvider, Result, UiPreferences};
 
 #[derive(Clone)]
 pub(crate) struct OssiaOmrConfig {

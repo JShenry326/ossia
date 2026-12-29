@@ -1,4 +1,4 @@
-use crate::{index::Syntax, SourceMap, SourceSpan, TokenKind};
+use crate::{SourceMap, SourceSpan, TokenKind, index::Syntax};
 
 /// A source expression which can carry an interactive rendering origin.
 #[derive(Debug, Clone)]

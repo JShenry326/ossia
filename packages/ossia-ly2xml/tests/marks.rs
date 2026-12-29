@@ -95,7 +95,9 @@ fn ornament_on_a_spacer_follows_the_only_simultaneous_head_on_its_staff() {
     chord.push(note(3, [0, 1], 4, [1, 1], 0));
     let report = convert("", &stream(chord, [1, 1]), ExportOptions::default()).unwrap();
     assert_eq!(report.warnings.len(), 1);
-    assert!(!String::from_utf8(report.musicxml)
-        .unwrap()
-        .contains("trill-mark"));
+    assert!(
+        !String::from_utf8(report.musicxml)
+            .unwrap()
+            .contains("trill-mark")
+    );
 }

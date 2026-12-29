@@ -254,10 +254,12 @@ fn absolute_fixture_has_playback_groups_and_system_measure_spans() {
     assert_eq!(playback.notes.len(), 3);
     assert!(playback.duration_seconds > 0.0);
     assert!(playback.groups.is_empty());
-    assert!(playback
-        .systems
-        .iter()
-        .any(|span| span.measure_start == 1 && span.end_seconds > span.start_seconds));
+    assert!(
+        playback
+            .systems
+            .iter()
+            .any(|span| span.measure_start == 1 && span.end_seconds > span.start_seconds)
+    );
 }
 
 #[test]

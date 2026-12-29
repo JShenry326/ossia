@@ -37,12 +37,14 @@ fn process_log_uses_log_directory_and_is_removed() {
         }
         assert_eq!(fs::read_dir(&logs).unwrap().count(), 1);
         assert!(!scratch.path().join("process.log").exists());
-        assert!(worker
-            .join()
-            .unwrap()
-            .unwrap()
-            .log
-            .contains("process-log-test"));
+        assert!(
+            worker
+                .join()
+                .unwrap()
+                .unwrap()
+                .log
+                .contains("process-log-test")
+        );
         assert_eq!(fs::read_dir(&logs).unwrap().count(), 0);
     });
 }
@@ -136,9 +138,11 @@ fn fixture_fontconfig() {
     );
     let expected = std::env::current_dir().unwrap().join("fonts.conf");
     assert_eq!(configured, expected);
-    assert!(fs::read_to_string(expected)
-        .unwrap()
-        .contains("<cachedir prefix=\"xdg\">fontconfig</cachedir>"));
+    assert!(
+        fs::read_to_string(expected)
+            .unwrap()
+            .contains("<cachedir prefix=\"xdg\">fontconfig</cachedir>")
+    );
     println!("fontconfig-ok");
 }
 

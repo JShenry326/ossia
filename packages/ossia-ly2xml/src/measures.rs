@@ -1,8 +1,8 @@
-use super::events::{ticks, Duration, Event, Fraction, Meter, Repeat, Tick};
+use super::events::{Duration, Event, Fraction, Meter, Repeat, Tick, ticks};
 use super::notes::{Beam, Note, Voice};
-use super::{invalid_events, unsupported, Result};
+use super::{Result, invalid_events, unsupported};
 use crate::Check;
-use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::ops::Bound::Excluded;
 
 const MAX_MEASURES: usize = 100_000;
@@ -530,7 +530,7 @@ pub(super) fn apply_repeats(
             }
             Entry::Occupied(entry)
                 if entry.get().1.kind != event.kind
-                    || (event.kind.starts_with("nested-volta") && entry.get().0 .2 != fields.2) =>
+                    || (event.kind.starts_with("nested-volta") && entry.get().0.2 != fields.2) =>
             {
                 return Err(event.fail(source, "nested volta repeats sharing a barline"));
             }
@@ -621,7 +621,7 @@ pub(super) fn apply_repeats(
                 continue;
             }
             "nested-volta-start" => {
-                return Err(event.fail(source, "nested volta repeats without distinct boundaries"))
+                return Err(event.fail(source, "nested volta repeats without distinct boundaries"));
             }
             _ if !nested.is_empty() => return Err(fail()),
             _ => {}

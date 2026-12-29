@@ -5,15 +5,15 @@ use std::collections::{HashMap, HashSet};
 
 mod locator;
 mod rhythm;
-pub(crate) use rhythm::printed_durations;
 pub use rhythm::StaffMismatch;
+pub(crate) use rhythm::printed_durations;
 mod segmented;
 mod staccato;
 mod syntax;
 pub use locator::resolve_locator;
 pub use staccato::automatic_staccatos;
 pub(crate) use staccato::staccato_suffix;
-pub(crate) use syntax::{region, unsupported_token, Assignment, Syntax};
+pub(crate) use syntax::{Assignment, Syntax, region, unsupported_token};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

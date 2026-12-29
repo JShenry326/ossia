@@ -1,5 +1,5 @@
-use super::{engraved, order, Plan};
-use crate::{index::Syntax, ScoreIndex, ScoreLayout};
+use super::{Plan, engraved, order};
+use crate::{ScoreIndex, ScoreLayout, index::Syntax};
 use std::{collections::BTreeMap, ops::Range};
 
 /// Resolve explicit repeat bodies and endings independently of measure numbers.

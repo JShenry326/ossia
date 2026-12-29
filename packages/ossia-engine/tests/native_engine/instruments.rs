@@ -217,14 +217,18 @@ fn native_notation_and_tab_do_not_double_the_same_performance() {
             .unwrap();
     assert_eq!(playback.notes.len(), 4, "{:?}", playback.notes);
     assert_eq!(playback.parts.len(), 1, "{:?}", playback.parts);
-    assert!(playback
-        .notes
-        .iter()
-        .all(|note| note.instrument == SampleInstrument::Guitar));
-    assert!(playback
-        .groups
-        .iter()
-        .all(|group| group.element_ids.len() == 2));
+    assert!(
+        playback
+            .notes
+            .iter()
+            .all(|note| note.instrument == SampleInstrument::Guitar)
+    );
+    assert!(
+        playback
+            .groups
+            .iter()
+            .all(|group| group.element_ids.len() == 2)
+    );
 }
 
 #[test]
@@ -278,11 +282,17 @@ fn native_fifteen_instrument_channels_remain_playable() {
     let work = tempfile::tempdir().unwrap();
     let context = RunContext::new(Duration::from_secs(180));
     let engine = Engine::verify(&root, &work.path().join("scratch"), &context).unwrap();
-    let voices: String = (0..15).map(|i| {
-        let instrument = if i % 2 == 0 { "flute" } else { "violin" };
-        format!("\\new Staff \\with {{ midiInstrument = \"{instrument}\" }} \\new Voice {{ c'1 }}\n")
-    }).collect();
-    let source = format!("\\version \"2.26.0\"\n\\score {{ <<\n{voices}\n>> \\layout {{ }} \\midi {{ \\context {{ \\Staff \\remove \"Staff_performer\" }} \\context {{ \\Voice \\consists \"Staff_performer\" }} }} }}");
+    let voices: String = (0..15)
+        .map(|i| {
+            let instrument = if i % 2 == 0 { "flute" } else { "violin" };
+            format!(
+                "\\new Staff \\with {{ midiInstrument = \"{instrument}\" }} \\new Voice {{ c'1 }}\n"
+            )
+        })
+        .collect();
+    let source = format!(
+        "\\version \"2.26.0\"\n\\score {{ <<\n{voices}\n>> \\layout {{ }} \\midi {{ \\context {{ \\Staff \\remove \"Staff_performer\" }} \\context {{ \\Voice \\consists \"Staff_performer\" }} }} }}"
+    );
     let snapshot = SourceSnapshot::new(DocumentId::new(), source.into_bytes()).unwrap();
     let result = engine
         .compile(

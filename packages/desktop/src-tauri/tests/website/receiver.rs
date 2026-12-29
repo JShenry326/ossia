@@ -82,10 +82,12 @@ async fn launch_proof_cors_and_one_use_upload() {
     ] {
         let rejected = client.get(&url).header(header, value).send().await.unwrap();
         assert_eq!(rejected.status(), StatusCode::FORBIDDEN);
-        assert!(rejected
-            .headers()
-            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
-            .is_none());
+        assert!(
+            rejected
+                .headers()
+                .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                .is_none()
+        );
     }
     let preflight = client.request(Method::OPTIONS, &url).send().await.unwrap();
     assert_eq!(preflight.status(), StatusCode::NO_CONTENT);

@@ -4,8 +4,8 @@ mod decode;
 mod features;
 mod midi;
 
-use anyhow::{anyhow, bail, ensure, Context, Result};
-use features::{MelFrontend, HOP_SIZE, N_MELS, N_SYMBOLS, N_WINDOWS, SAMPLE_RATE};
+use anyhow::{Context, Result, anyhow, bail, ensure};
+use features::{HOP_SIZE, MelFrontend, N_MELS, N_SYMBOLS, N_WINDOWS, SAMPLE_RATE};
 use ort::{session::Session, value::Tensor};
 use std::path::Path;
 

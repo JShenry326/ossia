@@ -1,7 +1,7 @@
 use super::events::Sound;
 use super::score::Part;
 use super::write::Xml;
-use super::{invalid_events, Result};
+use super::{Result, invalid_events};
 use ossia_types::UnpitchedSound;
 use std::collections::BTreeMap;
 

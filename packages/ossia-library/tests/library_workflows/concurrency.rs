@@ -148,12 +148,14 @@ fn restart_preserves_edits_jobs_and_requires_explicit_capability_resume() {
     let home = f.library.home().to_owned();
     drop(f.library);
     let library = Library::open(&home).unwrap();
-    assert!(library
-        .edit_activity(f.doc.document_id)
-        .unwrap()
-        .unwrap()
-        .focus
-        .is_none());
+    assert!(
+        library
+            .edit_activity(f.doc.document_id)
+            .unwrap()
+            .unwrap()
+            .focus
+            .is_none()
+    );
     assert!(library.focus_edit(edit.edit_id, &hash, None).is_err());
     assert_eq!(
         library.get_document(f.doc.document_id).unwrap().edit_state,
@@ -328,9 +330,11 @@ fn queued_checks_execute_the_persisted_snapshot_after_later_saves() {
         })
         .unwrap();
     assert_eq!(job.state, JobState::Queued);
-    assert!(!serde_json::to_string(&job)
-        .unwrap()
-        .contains(&edit.edit_id.to_string()));
+    assert!(
+        !serde_json::to_string(&job)
+            .unwrap()
+            .contains(&edit.edit_id.to_string())
+    );
     f.write("later C");
     let result = f
         .library

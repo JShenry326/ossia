@@ -91,14 +91,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some(flag) if flag == "--all" => (true, true, false),
         Some(flag) if flag == "--jianpu" => (true, true, true),
         Some(flag) => {
-            return Err(format!("unknown fixture mode: {}", flag.to_string_lossy()).into())
+            return Err(format!("unknown fixture mode: {}", flag.to_string_lossy()).into());
         }
     };
     let compare_original = match args.next() {
         None => false,
         Some(flag) if jianpu && flag == "--compare-original" => true,
         Some(flag) => {
-            return Err(format!("unknown fixture option: {}", flag.to_string_lossy()).into())
+            return Err(format!("unknown fixture option: {}", flag.to_string_lossy()).into());
         }
     };
     let input = fs::read_to_string(path)?;

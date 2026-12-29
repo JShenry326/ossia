@@ -35,16 +35,22 @@ fn switching_renders_cannot_discard_a_concurrent_edit() {
     let id = fixture.doc.document_id;
     let library = &fixture.library;
     let blank = library.drawing(id).unwrap();
-    assert!(library
-        .activate_score_memory(id, None, "a", 0, blank.clone(), &json!({}))
-        .unwrap());
+    assert!(
+        library
+            .activate_score_memory(id, None, "a", 0, blank.clone(), &json!({}))
+            .unwrap()
+    );
     let saved = library.save_drawing(id, blank.clone()).unwrap();
-    assert!(!library
-        .activate_score_memory(id, Some("a"), "b", 0, blank.clone(), &json!({}))
-        .unwrap());
-    assert!(library
-        .activate_score_memory(id, Some("a"), "b", saved.revision, blank, &json!({}))
-        .unwrap());
+    assert!(
+        !library
+            .activate_score_memory(id, Some("a"), "b", 0, blank.clone(), &json!({}))
+            .unwrap()
+    );
+    assert!(
+        library
+            .activate_score_memory(id, Some("a"), "b", saved.revision, blank, &json!({}))
+            .unwrap()
+    );
     assert_eq!(
         library.score_memory(id, "a", &["drawing"]).unwrap()["drawing"],
         json!(saved)
@@ -104,16 +110,18 @@ fn export_uses_the_drawing_of_the_requested_render() {
     };
     let saved = library.save_drawing(id, ink).unwrap();
     let next = ContentHash::of(b"different layout");
-    assert!(library
-        .activate_score_memory(
-            id,
-            Some(previous.as_str()),
-            next.as_str(),
-            saved.revision,
-            blank,
-            &json!({})
-        )
-        .unwrap());
+    assert!(
+        library
+            .activate_score_memory(
+                id,
+                Some(previous.as_str()),
+                next.as_str(),
+                saved.revision,
+                blank,
+                &json!({})
+            )
+            .unwrap()
+    );
     assert!(library.drawing(id).unwrap().strokes.is_empty());
     assert_eq!(
         library.drawing_for_snapshot(&f.engine, &source).unwrap(),

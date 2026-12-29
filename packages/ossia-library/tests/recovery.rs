@@ -146,20 +146,21 @@ fn external_save_after_final_commit_check_remains_a_dirty_workspace() {
 fn cas_and_database_failures_never_publish_unverified_versions() {
     let f = Fixture::new();
     f.hook("after-cas", |_| Err(storage_error("injected")));
-    assert!(f
-        .library
-        .import(
-            &f.engine,
-            ImportRequest {
-                title: "interrupted",
-                input: b"unpublished",
-                format: InputFormat::Ly,
-                confirmation: None,
-                author: "test"
-            },
-            &RunContext::default()
-        )
-        .is_err());
+    assert!(
+        f.library
+            .import(
+                &f.engine,
+                ImportRequest {
+                    title: "interrupted",
+                    input: b"unpublished",
+                    format: InputFormat::Ly,
+                    confirmation: None,
+                    author: "test"
+                },
+                &RunContext::default()
+            )
+            .is_err()
+    );
     assert_eq!(f.library.list_documents().unwrap().len(), 1);
     let edit = f.begin();
     let hash = f.write("B");
@@ -264,15 +265,16 @@ fn discard_recovery_ends_edit_only_when_replacement_occurred() {
         let edit = f.begin();
         let hash = f.write("B");
         f.hook(point, |_| Err(storage_error("crash")));
-        assert!(f
-            .library
-            .discard(
-                f.doc.document_id,
-                Some(edit.edit_id),
-                f.doc.head_version_id,
-                &hash
-            )
-            .is_err());
+        assert!(
+            f.library
+                .discard(
+                    f.doc.document_id,
+                    Some(edit.edit_id),
+                    f.doc.head_version_id,
+                    &hash
+                )
+                .is_err()
+        );
         let home = f.library.home().to_owned();
         drop(f.library);
         let library = Library::open(&home).unwrap();
@@ -332,20 +334,21 @@ fn converted_compile_failure_and_replacement_conflict_preserve_existing_document
         ErrorCode::CompileFailed,
         "conversion compiled unsuccessfully",
     ));
-    assert!(f
-        .library
-        .import(
-            &f.engine,
-            ImportRequest {
-                title: "converted failure",
-                input: b"xml",
-                format: InputFormat::MusicXml,
-                confirmation: None,
-                author: "test"
-            },
-            &RunContext::default()
-        )
-        .is_err());
+    assert!(
+        f.library
+            .import(
+                &f.engine,
+                ImportRequest {
+                    title: "converted failure",
+                    input: b"xml",
+                    format: InputFormat::MusicXml,
+                    confirmation: None,
+                    author: "test"
+                },
+                &RunContext::default()
+            )
+            .is_err()
+    );
     assert_eq!(f.library.list_documents().unwrap().len(), 1);
     f.change("B");
     let path = f.doc.source_path.clone();

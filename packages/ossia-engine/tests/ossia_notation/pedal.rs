@@ -12,7 +12,7 @@ fn simultaneous_pedal_changes_keep_the_final_state() {
 
 #[test]
 fn pedal_state_resets_between_parts_but_losses_accumulate() {
-    use super::{NotationGrid, PedalLosses, PerformancePedal, PEDAL_TICKS_PER_QUARTER};
+    use super::{NotationGrid, PEDAL_TICKS_PER_QUARTER, PedalLosses, PerformancePedal};
 
     let grid = NotationGrid::new(vec![1.0, 2.0], vec![0.0, 1.0]).unwrap();
     let mut losses = PedalLosses::default();

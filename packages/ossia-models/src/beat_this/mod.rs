@@ -1,6 +1,6 @@
 //! Beat This! frame activations used by the automatic notation pipeline.
 
-use anyhow::{anyhow, bail, Result};
+use anyhow::{Result, anyhow, bail};
 use ort::{session::Session, value::Tensor};
 use std::path::Path;
 
@@ -8,8 +8,8 @@ const BINS: usize = 128;
 const CHUNK: usize = 1500;
 const BORDER: usize = 6;
 use ossia_types::{
-    BeatThisActivations as Activations, BeatThisOutput, BEAT_THIS_FPS, BEAT_THIS_NORMAL_VIEW,
-    BEAT_THIS_SCALES,
+    BEAT_THIS_FPS, BEAT_THIS_NORMAL_VIEW, BEAT_THIS_SCALES, BeatThisActivations as Activations,
+    BeatThisOutput,
 };
 
 /// Run local beat detection using a WAV and two installed ONNX model files.

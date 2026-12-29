@@ -1,5 +1,5 @@
 use super::{order, sections};
-use crate::playback::{engraved, seconds_at, timing, MeasureTime, PerformanceTiming};
+use crate::playback::{MeasureTime, PerformanceTiming, engraved, seconds_at, timing};
 use crate::{ScoreIndex, ScoreLayout};
 use ossia_types::ScorePlayback;
 

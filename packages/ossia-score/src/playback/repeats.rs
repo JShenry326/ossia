@@ -1,4 +1,4 @@
-use super::{engraved, groups::NoteGroupBuild, note_groups, seconds_at, system_spans, MeasureTime};
+use super::{MeasureTime, engraved, groups::NoteGroupBuild, note_groups, seconds_at, system_spans};
 use crate::{MidiFile, ScoreIndex, ScoreLayout};
 use ossia_types::{AppError, PlaybackSystemSpan};
 use std::collections::{BTreeMap, HashMap};

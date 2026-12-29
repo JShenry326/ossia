@@ -1,10 +1,10 @@
 //! One prepared asset download.
 
 use super::{
-    download,
+    Error, Result, download,
     feed::{Asset, Release},
     target::Target,
-    verify, Error, Result,
+    verify,
 };
 use ossia_types::UpdateSnapshot;
 use std::{

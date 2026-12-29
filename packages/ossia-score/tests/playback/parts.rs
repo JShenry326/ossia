@@ -1,5 +1,5 @@
 use super::*;
-use crate::{build_index, MidiDivision, MidiNote, MidiProgram, MidiTrack};
+use crate::{MidiDivision, MidiNote, MidiProgram, MidiTrack, build_index};
 use ossia_types::SampleInstrument;
 
 #[test]
@@ -379,9 +379,11 @@ fn unique_staff_identity_survives_reordering_and_ambiguous_identity_does_not() {
         ids(r#"\score { << \new Staff = "same" { c'4 } \new Staff = "same" { d'4 } >> }"#);
     let changed =
         ids(r#"\score { << \new Staff = "same" { d'4 } \new Staff = "same" { c'4 } >> }"#);
-    assert!(ambiguous
-        .iter()
-        .all(|(_, id)| !changed.iter().any(|(_, other)| other == id)));
+    assert!(
+        ambiguous
+            .iter()
+            .all(|(_, id)| !changed.iter().any(|(_, other)| other == id))
+    );
 }
 
 #[test]

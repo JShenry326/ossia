@@ -3,7 +3,7 @@ use ossia_backend::{
     ocr_data, realesrgan, rosvot, scnet, transkun,
 };
 use ossia_types::{AudiverisLanguage, RealEsrganVariant};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn main() {
     let mut entries: Vec<Value> = Vec::new();

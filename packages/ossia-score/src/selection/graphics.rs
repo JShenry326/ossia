@@ -169,7 +169,10 @@ pub(super) fn associate(
             }
             if is_note && element.region.reason.is_none() {
                 if let Some(kinds) = unmapped.get(&own) {
-                    element.region.reason = Some(format!("Some associated objects have no reliable source mapping or complete endpoints: {}", kinds.iter().cloned().collect::<Vec<_>>().join(", ")));
+                    element.region.reason = Some(format!(
+                        "Some associated objects have no reliable source mapping or complete endpoints: {}",
+                        kinds.iter().cloned().collect::<Vec<_>>().join(", ")
+                    ));
                 }
             }
             if is_note && element.graphic_ids.is_empty() && element.region.reason.is_none() {

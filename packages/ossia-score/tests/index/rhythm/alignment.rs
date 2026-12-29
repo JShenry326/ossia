@@ -90,9 +90,11 @@ fn compares_total_durations_when_staff_lengths_differ() {
     assert_eq!(issues.len(), 1);
     assert_eq!(issues[0].difference, "4");
     assert_eq!(issues[0].start, 2);
-    assert!(build_index(&source.replace("c1 | d1", "c2 | d2"))
-        .staff_mismatches()
-        .is_empty());
+    assert!(
+        build_index(&source.replace("c1 | d1", "c2 | d2"))
+            .staff_mismatches()
+            .is_empty()
+    );
     assert!(
         build_index(r"\score { { \new Staff { c1 | d1 | } \new Staff { e1 | } } }")
             .staff_mismatches()
@@ -163,9 +165,11 @@ fn unrelated_staves_do_not_hide_or_create_repeat_drift() {
         assert_eq!(issues[0].repeat_end, Some(1));
         assert_eq!(issues[0].staves.len(), 2);
         assert_eq!(issues[0].staves[1].staff, "3");
-        assert!(build_index(&source.replace("e2. | } f1", "e1 | } f2."))
-            .staff_mismatches()
-            .is_empty());
+        assert!(
+            build_index(&source.replace("e2. | } f1", "e1 | } f2."))
+                .staff_mismatches()
+                .is_empty()
+        );
     }
 }
 

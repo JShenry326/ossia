@@ -1,7 +1,7 @@
 use crate::events::{Context, Event, Id, RawSound, Tick};
 use crate::notes::Voice;
 use crate::write::Xml;
-use crate::{invalid_events, Result};
+use crate::{Result, invalid_events};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

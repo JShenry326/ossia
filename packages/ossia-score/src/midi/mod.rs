@@ -456,7 +456,7 @@ pub fn diff_midi(before: &MidiFile, after: &MidiFile) -> Result<MidiDiff, AppErr
         _ => {
             return Err(AppError::unsupported(
                 "MIDI comparison requires nonzero PPQN timelines",
-            ))
+            ));
         }
     };
     let mut tracks = Vec::new();

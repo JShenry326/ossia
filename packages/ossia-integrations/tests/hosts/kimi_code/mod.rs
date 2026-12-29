@@ -11,13 +11,17 @@ fn shared_skill_redirect_and_shared_home_are_rejected() {
     let shared = host.paths().user_home().join(".agents");
     fs::create_dir_all(&detected.config_root).unwrap();
     std::os::unix::fs::symlink(&shared, detected.config_root.join("skills")).unwrap();
-    assert!(agent
-        .install(&AgentContext::new(&host, &detected), None, true)
-        .is_err());
+    assert!(
+        agent
+            .install(&AgentContext::new(&host, &detected), None, true)
+            .is_err()
+    );
     detected.config_root = shared.clone();
-    assert!(agent
-        .install(&AgentContext::new(&host, &detected), None, true)
-        .is_err());
+    assert!(
+        agent
+            .install(&AgentContext::new(&host, &detected), None, true)
+            .is_err()
+    );
     assert!(!shared.exists());
 }
 

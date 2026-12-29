@@ -4,10 +4,10 @@ mod decode;
 mod features;
 mod midi;
 
-use anyhow::{anyhow, bail, ensure, Context, Result};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use decode::Note;
 use features::{
-    RosvotFrontend, RMVPE_HOP, RMVPE_MELS, RMVPE_RATE, ROSVOT_HOP, ROSVOT_MELS, ROSVOT_RATE,
+    RMVPE_HOP, RMVPE_MELS, RMVPE_RATE, ROSVOT_HOP, ROSVOT_MELS, ROSVOT_RATE, RosvotFrontend,
 };
 use ort::{session::Session, value::Tensor};
 use std::path::Path;

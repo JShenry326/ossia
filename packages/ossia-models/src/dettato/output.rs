@@ -1,6 +1,6 @@
 // Adapted from Dettato © 2026 KobiMusic (Apache-2.0). See LICENSE.upstream and NOTICE.
 use super::*;
-use cluster::{dot, mean, V};
+use cluster::{V, dot, mean};
 use midly::{
     Format, Header, MetaMessage as M, MidiMessage as Msg, Smf, Timing, TrackEvent as E,
     TrackEventKind as K,

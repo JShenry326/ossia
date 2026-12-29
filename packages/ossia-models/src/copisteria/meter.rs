@@ -1,7 +1,7 @@
 //! Select an opening meter from page-level evidence and rhythmic fit.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{BoxStaff, BoxSystem, ModelMetadata, Reading, ScoreAssembly, Symbol};
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use std::collections::BTreeMap;
 
 const METERS: [&str; 22] = [

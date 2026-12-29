@@ -1,11 +1,11 @@
-use super::{feed, github, install, notes, verify, version, UpdateService};
+use super::{UpdateService, feed, github, install, notes, verify, version};
 use ossia_types::{ReleaseNote, UpdateChannel, UpdateChannelPreference, UpdateSource, UpdateState};
 use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
     thread,
     time::Duration,

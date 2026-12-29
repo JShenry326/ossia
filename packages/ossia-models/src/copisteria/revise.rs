@@ -1,9 +1,9 @@
 //! Infer missed measure lines from overfull voices and full-height ink strokes.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    events::note_type, ink_run, voices::duration, BoxStaff, BoxSystem, InkMask, Reading, Symbol,
+    BoxStaff, BoxSystem, InkMask, Reading, Symbol, events::note_type, ink_run, voices::duration,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use num_rational::Ratio;
 use std::collections::BTreeMap;
 

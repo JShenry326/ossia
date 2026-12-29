@@ -1,7 +1,7 @@
 //! Pitch and voice events decoded from a staff's contextual symbol readings.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{ModelMetadata, Reading, Symbol};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Musical event category in a recognized measure.

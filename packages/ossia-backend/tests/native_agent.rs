@@ -1,11 +1,11 @@
 use ossia_backend::*;
 use rmcp::{
+    ServiceExt,
     model::{CallToolRequestParams, ClientConfig},
     service::{RoleClient, RunningService},
     transport::TokioChildProcess,
-    ServiceExt,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -244,13 +244,15 @@ async fn copisteria_reports_render_warnings_before_import() {
     let result = job.result.unwrap();
     assert!(result["document"].is_null());
     assert_eq!(result["report"]["status"], "needs-confirmation");
-    assert!(result["report"]["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["message"]
-            .as_str()
-            .is_some_and(|s| s.contains("discarding event"))));
+    assert!(
+        result["report"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["message"]
+                .as_str()
+                .is_some_and(|s| s.contains("discarding event")))
+    );
     let converted = cli(
         &bin,
         &home,
@@ -310,11 +312,13 @@ async fn skill_management_cli_and_mcp_share_a_custom_home() {
     assert_eq!(reread, updated);
     assert!(reread["content"].as_str().unwrap().contains("新内容"));
     let listed = call(&client, "ossia_skills_list", json!({})).await;
-    assert!(listed
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|item| item["id"] == id));
+    assert!(
+        listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["id"] == id)
+    );
     for filter in ["enabled", "disabled", "all"] {
         let args = json!({"filter":filter});
         let via_mcp = call(&client, "ossia_skills_list", args.clone()).await;
@@ -398,7 +402,7 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     )
     .await;
     assert!(chapter["text"].as_str().unwrap().contains("c'4"));
-    let source="\\version \"2.26.0\"\n\\header { title = \"Scale\" }\nMusic = { \\time 4/4 c4 d e f | g4 a b c' | }\n\\score { \\new Staff \\Music \\layout {} \\midi {} }";
+    let source = "\\version \"2.26.0\"\n\\header { title = \"Scale\" }\nMusic = { \\time 4/4 c4 d e f | g4 a b c' | }\n\\score { \\new Staff \\Music \\layout {} \\midi {} }";
     let input = work.path().join("scale.ly");
     std::fs::write(&input, source).unwrap();
     let converted = wait(
@@ -499,10 +503,12 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
         json!({"documentId":doc.document_id}),
     )
     .await;
-    assert!(context["document"]["url"]
-        .as_str()
-        .unwrap()
-        .contains(&format!("/scores?documentId={}", doc.document_id)));
+    assert!(
+        context["document"]["url"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("/scores?documentId={}", doc.document_id))
+    );
     assert!(context.get("instanceId").is_none());
     let edit:EditSession=serde_json::from_value(call(&client,"ossia_edit",json!({"action":"begin","documentId":doc.document_id,"baseVersionId":doc.head_version_id,"expectedSourceHash":doc.source_hash})).await).unwrap();
     let page:ReadSourceOutcome=serde_json::from_value(cli(&bin,&home,&engine,&docs,"read-source",json!({"documentId":doc.document_id,"expectedSourceHash":doc.source_hash,"start":{"kind":"start"},"maxLines":200,"maxBytes":262144})).await).unwrap();
@@ -678,7 +684,7 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     assert_eq!(cli_evidence.items.len(), 1);
     assert_eq!(cli_evidence.summary.performed_notes, 8);
     wait(&client,cli(&bin,&home,&engine,&docs,"output",json!({"source":{"kind":"version","versionId":version["versionId"]},"format":"pdf","outputPath":work.path().join("scale-final.pdf")})).await).await;
-    let piano="\\version \"2.26.0\"\n\\score { \\new PianoStaff << \\new Staff { c'2 e'2 | } \\new Staff { \\clef bass c2 g2 | } >> \\layout {} \\midi {} }";
+    let piano = "\\version \"2.26.0\"\n\\score { \\new PianoStaff << \\new Staff { c'2 e'2 | } \\new Staff { \\clef bass c2 g2 | } >> \\layout {} \\midi {} }";
     std::fs::write(&input, piano).unwrap();
     let piano = wait(
         &client,
@@ -696,11 +702,13 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     let outcome: ImportOutcome = serde_json::from_value(piano.result.unwrap()).unwrap();
     let music = outcome.music.unwrap();
     assert_eq!(music.performance.notes.len(), 4);
-    assert!(music
-        .performance
-        .notes
-        .iter()
-        .all(|n| n.duration == Some(QuarterTime::new(2, 1).unwrap())));
+    assert!(
+        music
+            .performance
+            .notes
+            .iter()
+            .all(|n| n.duration == Some(QuarterTime::new(2, 1).unwrap()))
+    );
     assert!(
         music
             .performance
@@ -799,9 +807,11 @@ async fn mcp_agent_finds_added_skill_and_creates_score() {
         .parent()
         .unwrap()
         .join("../skills/create-score/SKILL.md");
-    assert!(std::fs::read_to_string(skill_path)
-        .unwrap()
-        .contains("name: create-score"));
+    assert!(
+        std::fs::read_to_string(skill_path)
+            .unwrap()
+            .contains("name: create-score")
+    );
     let source = work.path().join("scale.ly");
     std::fs::write(
         &source,
@@ -893,11 +903,13 @@ async fn model_catalog_matches_in_cli_and_mcp() {
     let catalog = call(&client, "ossia_model_services", json!({})).await;
     assert_eq!(catalog, json!([]));
     let catalog = call(&client, "ossia_model_services", json!({"all":true})).await;
-    assert!(catalog
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|entry| entry["id"] == "beat-this"));
+    assert!(
+        catalog
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["id"] == "beat-this")
+    );
     let mut cmd = command(&bin, &home, &engine, &docs);
     cmd.args(["model-services", "--all"]);
     let output = cmd.output().await.unwrap();

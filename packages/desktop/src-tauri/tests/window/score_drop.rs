@@ -1,6 +1,6 @@
 #[test]
 fn preview_keeps_the_grab_offset_even_if_the_event_lags_the_trackpad() {
-    use super::{preview_origin, NSPoint};
+    use super::{NSPoint, preview_origin};
     let image = NSPoint::new(300., 100.);
     let grab = NSPoint::new(345., 160.);
     for (x, y) in [(345., 160.), (515., 160.), (140., 80.), (2., 8.)] {

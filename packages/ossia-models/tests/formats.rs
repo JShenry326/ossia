@@ -39,46 +39,56 @@ fn tiff(pages: usize) -> Vec<u8> {
 
 #[test]
 fn accepts_supported_headers() {
-    assert!(validate(
-        OmrSourceFormat::Pdf,
-        Some("a.pdf"),
-        Some("application/pdf"),
-        b"%PDF-1.7\n%%EOF"
-    )
-    .is_ok());
-    assert!(validate(
-        OmrSourceFormat::Png,
-        Some("a.png"),
-        Some("image/png"),
-        &png(10, 10)
-    )
-    .is_ok());
+    assert!(
+        validate(
+            OmrSourceFormat::Pdf,
+            Some("a.pdf"),
+            Some("application/pdf"),
+            b"%PDF-1.7\n%%EOF"
+        )
+        .is_ok()
+    );
+    assert!(
+        validate(
+            OmrSourceFormat::Png,
+            Some("a.png"),
+            Some("image/png"),
+            &png(10, 10)
+        )
+        .is_ok()
+    );
 }
 
 #[test]
 fn rejects_mime_extension_and_magic_mismatches() {
-    assert!(validate(
-        OmrSourceFormat::Png,
-        Some("a.pdf"),
-        Some("image/png"),
-        &png(1, 1)
-    )
-    .is_err());
-    assert!(validate(
-        OmrSourceFormat::Png,
-        Some("a.png"),
-        Some("image/jpeg"),
-        &png(1, 1)
-    )
-    .is_err());
+    assert!(
+        validate(
+            OmrSourceFormat::Png,
+            Some("a.pdf"),
+            Some("image/png"),
+            &png(1, 1)
+        )
+        .is_err()
+    );
+    assert!(
+        validate(
+            OmrSourceFormat::Png,
+            Some("a.png"),
+            Some("image/jpeg"),
+            &png(1, 1)
+        )
+        .is_err()
+    );
     assert!(validate(OmrSourceFormat::Pdf, Some("a.pdf"), None, &png(1, 1)).is_err());
-    assert!(validate(
-        OmrSourceFormat::Pdf,
-        Some("a.pdf"),
-        Some("application/pdf"),
-        b"%PDF-1.7"
-    )
-    .is_err());
+    assert!(
+        validate(
+            OmrSourceFormat::Pdf,
+            Some("a.pdf"),
+            Some("application/pdf"),
+            b"%PDF-1.7"
+        )
+        .is_err()
+    );
 }
 
 #[test]

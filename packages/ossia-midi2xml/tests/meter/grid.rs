@@ -1,4 +1,4 @@
-use super::{build_meter_grid, MeterBar};
+use super::{MeterBar, build_meter_grid};
 use crate::{PerformanceNote, TimeSignature};
 
 #[test]

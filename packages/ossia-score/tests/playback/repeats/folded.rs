@@ -1,5 +1,5 @@
 use super::*;
-use crate::{build_index, build_layout, SvgPage};
+use crate::{SvgPage, build_index, build_layout};
 use ossia_types::PlaybackSystemSpan;
 
 fn grid() -> (Vec<MeasureTime>, Vec<PlaybackSystemSpan>) {

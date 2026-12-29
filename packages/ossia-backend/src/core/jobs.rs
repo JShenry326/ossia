@@ -15,7 +15,7 @@ mod worker;
 #[path = "../../tests/core/jobs.rs"]
 mod tests;
 
-use work::{output_destination, ConvertWork, ImportWork, OutputDestination};
+use work::{ConvertWork, ImportWork, OutputDestination, output_destination};
 pub(super) use work::{Pending, Work};
 
 fn validate_midi_notation(options: Option<&MidiNotation>, format: InputFormat) -> Result<()> {

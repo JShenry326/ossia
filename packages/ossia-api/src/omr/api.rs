@@ -1,12 +1,12 @@
-use super::{formats, Service};
+use super::{Service, formats};
 use crate::config::MAX_MULTIPART_BYTES;
 use axum::{
+    Json, Router,
     extract::{DefaultBodyLimit, FromRequest, Multipart, Request, State},
-    http::{header, HeaderMap, HeaderValue, StatusCode},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
-    Json, Router,
 };
 use ossia_types::{AppError, ErrorCode, JobState, OmrCapabilities, OmrJob, OmrSourceFormat};
 use serde::Deserialize;
@@ -96,7 +96,7 @@ async fn submit(
             _ => {
                 return Err(ApiError(AppError::invalid(
                     "expected one metadata and one file field",
-                )))
+                )));
             }
         }
     }

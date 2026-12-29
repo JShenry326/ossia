@@ -1,10 +1,10 @@
 //! homr's page analysis (main.detect_staffs_in_image) from segmentation masks
 //! to MultiStaffs.
 
-use crate::homr::braces::{multi_staffs, MultiStaff};
-use crate::homr::geom::{RBox, NO_FRAGMENT};
-use crate::homr::staff::{detect_staff, Fragments};
-use crate::homr::symbols::{page_symbols, Masks};
+use crate::homr::braces::{MultiStaff, multi_staffs};
+use crate::homr::geom::{NO_FRAGMENT, RBox};
+use crate::homr::staff::{Fragments, detect_staff};
+use crate::homr::symbols::{Masks, page_symbols};
 
 pub struct PageMasks<'a> {
     pub h: usize,

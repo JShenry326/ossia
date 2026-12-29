@@ -1,6 +1,6 @@
 //! Attach detected beam groups to written notes.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::ties::{event, geometry, Location};
+use super::ties::{Location, event, geometry};
 use super::{EventKind, ScoreAssembly};
 use std::collections::{BTreeMap, HashMap, HashSet};
 

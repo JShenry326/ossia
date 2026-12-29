@@ -8,8 +8,10 @@ use std::collections::BTreeMap;
 fn windows_installation_candidates_include_the_packaged_cli_shim() {
     let root = PathBuf::from(r"C:\Users\person\AppData\Local\Programs\DeepSeek Harness");
 
-    assert!(installation_candidates(root.clone())
-        .contains(&root.join("resources/runtime/cli/bin/dsh.cmd")));
+    assert!(
+        installation_candidates(root.clone())
+            .contains(&root.join("resources/runtime/cli/bin/dsh.cmd"))
+    );
 }
 
 #[cfg(windows)]

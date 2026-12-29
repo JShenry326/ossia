@@ -1,11 +1,11 @@
 use crate::{AppError, SourceMap};
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 mod geometry;
-use geometry::{numbers, transform, Matrix};
-pub use geometry::{path_bbox, BBox};
+pub use geometry::{BBox, path_bbox};
+use geometry::{Matrix, numbers, transform};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -207,7 +207,7 @@ fn element_geometry(
         _ => {
             return Err(AppError::unsupported(format!(
                 "unsupported SVG element: {tag}"
-            )))
+            )));
         }
     };
     Ok(ElementGeometry {

@@ -1,5 +1,5 @@
 use super::{config::OssiaOmrConfig, retain_musicxml};
-use crate::{OssiaOmrProvider, UiPreferences, OSSIA_OMR_URL};
+use crate::{OSSIA_OMR_URL, OssiaOmrProvider, UiPreferences};
 
 #[test]
 fn retains_omr_musicxml_by_input_hash() {
@@ -215,9 +215,11 @@ fn local_transcription_executes_installed_tool_and_returns_warning_without_ocr()
     )
     .unwrap();
     assert_eq!(xml, b"<score-partwise/>");
-    assert!(diagnostics
-        .iter()
-        .any(|d| d.message.contains("text recognition is unavailable")));
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d.message.contains("text recognition is unavailable"))
+    );
 }
 
 #[test]
@@ -275,11 +277,13 @@ fn audio_service_does_not_affect_score_service_selection() {
         crate::ErrorCode::RuntimeUnavailable
     );
     assert_eq!(super::select(home.path(), None).unwrap(), "audiveris");
-    assert!(super::services::select_audio(
-        home.path(),
-        Some("audiveris"),
-        ossia_types::InputFormat::Wav
-    )
-    .is_err());
+    assert!(
+        super::services::select_audio(
+            home.path(),
+            Some("audiveris"),
+            ossia_types::InputFormat::Wav
+        )
+        .is_err()
+    );
     assert!(super::select(home.path(), Some("muscriptor")).is_err());
 }

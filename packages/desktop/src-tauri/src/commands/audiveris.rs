@@ -1,5 +1,5 @@
 use crate::model_install::ensure_update_backend;
-use crate::{config, model_install::audiveris_install, storage, Management};
+use crate::{Management, config, model_install::audiveris_install, storage};
 use ossia_backend::{AppError, ErrorCode, Result};
 
 #[tauri::command]

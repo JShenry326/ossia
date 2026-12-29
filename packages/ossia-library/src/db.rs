@@ -1,7 +1,7 @@
-use crate::{conflict, not_found, storage_error, Result};
+use crate::{Result, conflict, not_found, storage_error};
 use ossia_types::*;
-use rusqlite::{params, Connection, OptionalExtension};
-use serde::{de::DeserializeOwned, Serialize};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Serialize, de::DeserializeOwned};
 use std::str::FromStr;
 
 #[cfg(test)]

@@ -1,11 +1,11 @@
 //! Local skill storage shared by the desktop window and agent guide.
 use crate::{
-    invalid, storage, AgentSkillChange, AgentSkillDetail, AgentSkillFilter, AgentSkillSummary,
-    AppError, BuiltinSkillGroup, ContentHash, CustomSkill, ErrorCode, Result, SkillsChange,
-    SkillsSnapshot,
+    AgentSkillChange, AgentSkillDetail, AgentSkillFilter, AgentSkillSummary, AppError,
+    BuiltinSkillGroup, ContentHash, CustomSkill, ErrorCode, Result, SkillsChange, SkillsSnapshot,
+    invalid, storage,
 };
 use fs2::FileExt;
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 use serde::Deserialize;
 use std::{
     fs,

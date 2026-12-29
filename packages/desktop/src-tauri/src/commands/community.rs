@@ -1,4 +1,4 @@
-use crate::{community::Community, config, storage, Management};
+use crate::{Management, community::Community, config, storage};
 use ossia_backend::Result;
 use ossia_types::UpdateSource;
 use serde_json::Value;

@@ -34,11 +34,13 @@ fn corrupt_old_release_keeps_its_identity_and_reports_error() {
         .unwrap();
     let status = Manager::default().status(home.path()).unwrap();
     assert!(!status.installed && !status.update_available);
-    assert!(status
-        .error
-        .as_deref()
-        .unwrap()
-        .contains("checksum mismatch"));
+    assert!(
+        status
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("checksum mismatch")
+    );
     assert_eq!(status.installed_version.as_deref(), Some(old.revision));
     assert_eq!(status.installed_source.as_deref(), Some(old.repository));
     assert_eq!(

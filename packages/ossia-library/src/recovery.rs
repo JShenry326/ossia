@@ -152,7 +152,7 @@ impl Library {
                 return Err(AppError::new(
                     ErrorCode::EditBusy,
                     "discard requires the document's edit capability",
-                ))
+                ));
             }
         }
         let head = doc.head.ok_or_else(|| {

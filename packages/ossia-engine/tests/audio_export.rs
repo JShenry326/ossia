@@ -1,4 +1,4 @@
-use ossia_engine::{render_sound_preview, render_wav, RunContext};
+use ossia_engine::{RunContext, render_sound_preview, render_wav};
 use ossia_types::{ContentHash, ErrorCode, PlaybackNote, SampleInstrument, ScorePlayback};
 use std::{io::Cursor, path::PathBuf, time::Duration};
 
@@ -451,10 +451,12 @@ fn bundled_drums_cover_all_recorded_keys_and_velocity_boundaries() {
     }
     let count = notes.len();
     let samples = render_strokes(&audio_root(), notes);
-    assert!(samples
-        .chunks(2 * 44100 / 8)
-        .take(count)
-        .all(|segment| segment.iter().any(|value| *value != 0)));
+    assert!(
+        samples
+            .chunks(2 * 44100 / 8)
+            .take(count)
+            .all(|segment| segment.iter().any(|value| *value != 0))
+    );
 }
 
 #[test]
@@ -490,12 +492,16 @@ fn bundled_backbeat_keeps_headroom_and_audible_cymbal_tail() {
     }
     notes.push(stroke(49, 110, 2.0));
     let samples = render_strokes(&audio_root(), notes);
-    assert!(samples
-        .iter()
-        .all(|value| !matches!(*value, i16::MIN | i16::MAX)));
-    assert!(samples[3 * 44_100 * 2..]
-        .iter()
-        .any(|v| v.unsigned_abs() > 16));
+    assert!(
+        samples
+            .iter()
+            .all(|value| !matches!(*value, i16::MIN | i16::MAX))
+    );
+    assert!(
+        samples[3 * 44_100 * 2..]
+            .iter()
+            .any(|v| v.unsigned_abs() > 16)
+    );
 }
 
 #[test]
@@ -615,10 +621,12 @@ fn excerpt_skips_prior_one_shots_before_rotation_but_keeps_gated_notes() {
     assert!(excerpt == full[offset..offset + excerpt.len()]);
     assert!(actual != render(vec![next]));
     let silent = render(vec![earlier]);
-    assert!(hound::WavReader::new(Cursor::new(silent))
-        .unwrap()
-        .samples::<i16>()
-        .all(|value| value.unwrap() == 0));
+    assert!(
+        hound::WavReader::new(Cursor::new(silent))
+            .unwrap()
+            .samples::<i16>()
+            .all(|value| value.unwrap() == 0)
+    );
 }
 
 #[test]
@@ -811,10 +819,11 @@ fn piano_balance_scales_both_layers_without_changing_other_instruments() {
     let half = render(piano, Some(0.5));
     assert_eq!(full.len(), half.len());
     assert!(full.iter().any(|x| x.unsigned_abs() > 100));
-    assert!(full
-        .iter()
-        .zip(half)
-        .all(|(&a, b)| (i32::from(a) - 2 * i32::from(b)).abs() <= 1));
+    assert!(
+        full.iter()
+            .zip(half)
+            .all(|(&a, b)| (i32::from(a) - 2 * i32::from(b)).abs() <= 1)
+    );
     for gain in [0., -1., 1.5, f64::NAN] {
         assert!(render(piano, Some(gain)) == full);
     }
@@ -914,11 +923,13 @@ fn late_reverb_preserves_attacks_and_excerpt_bounds_and_skips_previews() {
     let wet = render(&context);
     assert_eq!(&dry[..2000], &wet[..2000]);
     assert_eq!(wet.len(), dry.len() + 2 * 44100 * 19 / 10);
-    assert!(wet[dry.len()..]
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .any(|p| p[0].abs_diff(p[1]) > 5));
+    assert!(
+        wet[dry.len()..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .any(|p| p[0].abs_diff(p[1]) > 5)
+    );
     assert!(wet[wet.len() - 1000..].iter().all(|s| s.unsigned_abs() < 4));
     assert!(render_sound_preview(&score, &root, &context).unwrap() == preview);
     context.audio_excerpt = true;

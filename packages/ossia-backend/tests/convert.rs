@@ -220,12 +220,13 @@ async fn queued_conversion_keeps_the_selected_service_configuration() {
             .state,
         JobState::Done
     );
-    assert!(f
-        .engine
-        .model_contexts
-        .lock()
-        .unwrap()
-        .contains(&(Some("custom".into()), Some(expected))));
+    assert!(
+        f.engine
+            .model_contexts
+            .lock()
+            .unwrap()
+            .contains(&(Some("custom".into()), Some(expected)))
+    );
     f.finish().await;
 }
 
@@ -288,10 +289,12 @@ async fn migration_uses_the_engine_and_keeps_the_original_unpublished() {
     )
     .unwrap();
     assert_eq!(report.input_hash, ContentHash::of(b"old source"));
-    assert!(report
-        .source
-        .unwrap()
-        .contains(ossia_engine::LILYPOND_VERSION));
+    assert!(
+        report
+            .source
+            .unwrap()
+            .contains(ossia_engine::LILYPOND_VERSION)
+    );
     assert_eq!(f.runtime.library.document_count().unwrap(), 1);
     let args = ConvertArgs {
         musicxml_converter: None,
@@ -336,10 +339,12 @@ async fn convert_render_preflight_keeps_the_candidate_source() {
     .unwrap();
     assert_eq!(report.status, ImportStatus::Refused);
     assert_eq!(report.source.as_deref(), Some("BROKEN"));
-    assert!(report
-        .blocking
-        .iter()
-        .any(|reason| reason.starts_with("render: ")));
+    assert!(
+        report
+            .blocking
+            .iter()
+            .any(|reason| reason.starts_with("render: "))
+    );
 
     let report: ImportReport = serde_json::from_value(
         f.runtime

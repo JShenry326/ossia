@@ -1,13 +1,13 @@
-use super::{is_loopback_name, origin_host_port, request_host, Arc, Runtime};
+use super::{Arc, Runtime, is_loopback_name, origin_host_port, request_host};
 use axum::{
     body::Body,
     extract::{Request, State},
-    http::{header, Method, StatusCode},
+    http::{Method, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Redirect, Response},
 };
 use hyper_util::{
-    client::legacy::{connect::HttpConnector, Client},
+    client::legacy::{Client, connect::HttpConnector},
     rt::{TokioExecutor, TokioIo},
 };
 

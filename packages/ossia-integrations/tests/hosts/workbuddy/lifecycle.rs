@@ -90,10 +90,9 @@ fn install_status_sync_and_remove_round_trip() {
         },
     };
     let mut entries = adapter.install(&ctx, None, false).unwrap();
-    assert!(entries
-        .iter()
-        .any(|entry| Path::new(&entry.path)
-            .ends_with("marketplace/.codebuddy-plugin/marketplace.json")));
+    assert!(entries.iter().any(|entry| {
+        Path::new(&entry.path).ends_with("marketplace/.codebuddy-plugin/marketplace.json")
+    }));
     let mut previous_record = managed_record(&ctx, entries.clone());
     let installed = adapter.status(&ctx, Some(&previous_record)).unwrap();
     assert_eq!(installed.state, AgentState::Installed);

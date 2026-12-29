@@ -1,7 +1,7 @@
 use crate::common::Fixture;
 use ossia_backend::*;
 use reqwest::{Client, StatusCode};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 fn allow(f: &Fixture, enabled: bool) {

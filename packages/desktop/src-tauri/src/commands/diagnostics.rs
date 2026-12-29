@@ -1,9 +1,9 @@
 //! Local, management-only diagnostics export.
-use crate::{config, model_install::Installers, runtime::snapshot, storage, Management};
-use ossia_backend::{diagnostics, preferences, server::Config, sounds, ManagementSnapshot, Result};
-use serde_json::{json, Value};
+use crate::{Management, config, model_install::Installers, runtime::snapshot, storage};
+use ossia_backend::{ManagementSnapshot, Result, diagnostics, preferences, server::Config, sounds};
+use serde_json::{Value, json};
 use std::{io::Write, path::Path};
-use zip::{write::SimpleFileOptions, ZipWriter};
+use zip::{ZipWriter, write::SimpleFileOptions};
 
 #[tauri::command]
 pub(crate) async fn management_export_diagnostics(

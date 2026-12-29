@@ -1,4 +1,4 @@
-use crate::{resolve_locator, BBox, PageLayout, ScoreIndex, ScoreLayout, StaffGeometry, SvgObject};
+use crate::{BBox, PageLayout, ScoreIndex, ScoreLayout, StaffGeometry, SvgObject, resolve_locator};
 use ossia_types::{
     AppError, ContentHash, GeometryBounds, GeometryElement, GeometryPage, GeometryRegion,
     GeometryStaff, LocationCapability, Locator, SelectionRegion, SelectionTarget, SourceSpan,

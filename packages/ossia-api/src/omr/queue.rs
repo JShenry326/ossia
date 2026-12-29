@@ -1,6 +1,6 @@
 use crate::Result;
 use ossia_types::*;
-use rusqlite::{params, Connection, OptionalExtension, Row};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use std::{
     collections::HashSet,
     fs,
