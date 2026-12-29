@@ -53,8 +53,8 @@
     "omr-service-comparison": {
       "path": "benchmarks/cases/omr/README.md",
       "kind": "benchmark",
-      "coverage": "Shared scans with Copisteria, homr and Audiveris; selected PDF, resize, enhancement, converter and loopback API probes.",
-      "limits": "Small development set, single-case variant probes and controlled local API; deployed services and broad multipage accuracy are not established."
+      "coverage": "Shared scans with Copisteria, homr and Audiveris; selected PDF, resize, enhancement and converter probes.",
+      "limits": "Small development set and single-case variant probes. Broad multipage accuracy is unverified."
     },
     "omr-openscore": {
       "path": "benchmarks/cases/omr/openscore/README.md",
@@ -93,16 +93,10 @@
       "limits": "Not a real-world end-to-end quality baseline."
     },
     "audiveris-tests": {
-      "path": "packages/ossia-api/tests/omr",
-      "kind": "integration",
-      "coverage": "API authentication, queue, recovery, cancellation and mock worker; model process and XML tests also exist.",
-      "limits": "Mock worker success does not establish real recognition or final-score accuracy."
-    },
-    "remote-omr-tests": {
-      "path": "packages/ossia-backend/tests/core/omr.rs",
-      "kind": "integration",
-      "coverage": "Backend OMR service and request handling tests.",
-      "limits": "Does not measure a deployed remote service's recognition quality."
+      "path": "packages/ossia-models/tests/audiveris",
+      "kind": "unit",
+      "coverage": "Audiveris process limits, cancellation, diagnostics and MusicXML validation.",
+      "limits": "Does not establish real recognition or final-score accuracy."
     },
     "enhancement-tests": {
       "path": "packages/ossia-backend/tests/utils/image_enhance.rs",
@@ -312,36 +306,16 @@
       "baseline_status": "partial"
     },
     {
-      "id": "O4",
-      "inputs": ["pdf", "png", "jpeg", "tiff"],
-      "steps": [
-        "configured Ossia or custom remote OMR",
-        "MusicXML converter S2 or S3",
-        "render and playback"
-      ],
-      "selection": "configured and enabled remote provider",
-      "support": "remote-dependent",
-      "baseline_scope": "excluded",
-      "fallback": "No silent service substitution; provider may change independently.",
-      "sources": [
-        "packages/ossia-backend/src/core/model_services.rs",
-        "packages/ossia-backend/src/core/omr/mod.rs"
-      ],
-      "evidence": ["omr-service-comparison", "remote-omr-tests", "audiveris-tests", "samples"],
-      "baseline_status": "partial"
-    },
-    {
       "id": "O5",
       "inputs": ["png", "jpeg"],
       "steps": [
         "explicit Real-ESRGAN x2 or x4 enhancement",
-        "user-selected OMR O1/O2/O3/O4",
+        "user-selected OMR O1/O2/O3",
         "MusicXML converter S2 or S3",
         "render and playback"
       ],
       "selection": "explicit separate enhancement operation",
       "support": "supported subject to platform and installation",
-      "baseline_scope_constraint": "local OMR services only",
       "fallback": "Enhancement is not automatically applied to OMR.",
       "sources": [
         "packages/ossia-backend/src/core/model_services.rs",

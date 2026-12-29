@@ -35,8 +35,8 @@ It does not operate on the user's library.
 
 ## Services and input variants
 
-`--service` selects `copisteria` (default), `homr`, `audiveris`, or `custom`.
-For local services, pass the installed revision directory with `--models`.
+`--service` selects `copisteria` (default), `homr` or `audiveris`.
+Pass the installed revision directory with `--models`.
 For Audiveris, `--tessdata` can point to a directory with `eng.traineddata`;
 without it the run has no enabled OCR language. These choices and model hashes
 are recorded. Ossia is the default MusicXML converter. Use
@@ -49,13 +49,6 @@ For an image input, `--enhance-dir` selects a Real-ESRGAN revision and runs
 the product enhancement job before recognition. Compare paired runs using the
 same source and derived input hash. `--enhance-model x4-fp32` selects x4;
 the default `fp32` selects x2.
-
-`custom` requires `--remote-url` and the `OSSIA_QUALITY_REMOTE_TOKEN`
-environment variable, and does not take `--models`. The runner accepts only a
-loopback HTTP endpoint for this controlled check. Record the independently
-configured server, backend and model versions alongside its results; the
-client cannot determine a remote model revision. Do not put credentials in
-reports. Remote services are outside the quality baseline scope.
 
 To compare original-input runs from different services, keep the binary,
 evaluator, input mode, converter and environment fixed:

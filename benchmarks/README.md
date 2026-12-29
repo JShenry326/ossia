@@ -201,9 +201,7 @@ paths are relative to the repository root. It is descriptive, not a runner or
 a quality threshold. `baseline_status` describes evidence coverage: `partial`
 does not establish an end-to-end baseline, and `not_established` means no
 route-specific evidence is identified. Downstream checks do not establish an
-upstream model's quality. Remote services are outside the baseline scope;
-registry entries record exceptions with `baseline_scope` and
-`baseline_scope_constraint`.
+upstream model's quality.
 
 Update the registry when routes or evidence change, retaining stable route IDs
 and recording each evidence entry's scope and limitations. Link to manifests,
