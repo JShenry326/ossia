@@ -279,3 +279,28 @@ fn expanded_package_at_the_exact_byte_limit_round_trips() {
         MAX_PACKAGE_BYTES
     );
 }
+
+#[test]
+fn package_version_direction_precedes_manifest_schema_validation() {
+    for (version, reason) in [
+        (1, "packageTooOld"),
+        (3, "packageTooNew"),
+        (u32::MAX, "packageTooNew"),
+    ] {
+        let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+        zip.start_file("manifest.json", SimpleFileOptions::default())
+            .unwrap();
+        write!(
+            zip,
+            "{}",
+            serde_json::json!({"version":version,"otherSchema":true})
+        )
+        .unwrap();
+        let error = ScorePackage::read(zip.finish().unwrap()).err().unwrap();
+        assert_eq!(error.code, ErrorCode::UnsupportedSource);
+        assert_eq!(
+            error.detail,
+            Some(serde_json::json!({"reason":reason,"version":version,"supportedVersion":2}))
+        );
+    }
+}

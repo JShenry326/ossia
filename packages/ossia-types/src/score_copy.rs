@@ -2,6 +2,22 @@
 use crate::*;
 use ts_rs::TS;
 
+/// Compare format versions within one container (legacy gzip or ZIP).
+pub fn check_package_version(version: u32, supported: u32) -> Result<(), AppError> {
+    let reason = match version.cmp(&supported) {
+        std::cmp::Ordering::Equal => return Ok(()),
+        std::cmp::Ordering::Less => "packageTooOld",
+        std::cmp::Ordering::Greater => "packageTooNew",
+    };
+    let mut error = AppError::unsupported(format!(
+        "Ossia package version {version} (supported version: {supported})"
+    ));
+    error.detail = Some(serde_json::json!({
+        "reason": reason, "version": version, "supportedVersion": supported
+    }));
+    Err(error)
+}
+
 /// Maximum bytes for the archive and, separately, all uncompressed entries.
 pub const MAX_PACKAGE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Maximum bytes of any single UTF-8 source in a score package.

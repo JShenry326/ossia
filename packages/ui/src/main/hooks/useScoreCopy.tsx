@@ -15,7 +15,7 @@ import {
   scoreDragPreview,
   scoreDropKind,
 } from '../utils/scoreCopy.ts';
-import { dropScorePackage } from '../utils/scorePackage.ts';
+import { dropScorePackage, packageErrorReason } from '../utils/scorePackage.ts';
 
 export function useScoreCopy(
   native: boolean,
@@ -111,6 +111,10 @@ export function useScoreCopy(
       setDropTarget(null);
     }
     async function importFile(file: File) {
+      if (!file.size) {
+        notify(t('packageInvalid'), 'error');
+        return;
+      }
       if (file.size > packageLimits.archive) {
         notify(t('packageLimit'), 'error');
         return;
@@ -128,6 +132,11 @@ export function useScoreCopy(
         }
       } catch (error) {
         if (!controller.signal.aborted) {
+          const reason = packageErrorReason(error);
+          if (reason) {
+            notify(t(reason), 'error');
+            return;
+          }
           const message = describe(error);
           notify(
             message === 'local-library-only' ? t('packageLocal') : t('packageFailed', { message }),
@@ -159,7 +168,7 @@ export function useScoreCopy(
         const file = event.dataTransfer.files[0];
         if (file && scoreDropKind(event.dataTransfer, event.target) === 'package')
           void importFile(file);
-        else notify(t('packageInvalid'), 'error');
+        else notify(t('packageInvalidDrop'), 'error');
         return;
       }
       if (!offer || !instance) return;

@@ -4,6 +4,7 @@ use super::*;
 use std::io::{Read, Seek, SeekFrom, Write};
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
+const ZIP_VERSION: u32 = 2;
 const MAX_ENTRIES: usize = 32_768;
 const BLOCK_BYTES: usize = 128 * 1024;
 
@@ -293,7 +294,7 @@ impl ScorePackage {
         instruments: BTreeMap<String, SampleInstrument>,
     ) -> Result<Self> {
         let manifest = Manifest {
-            version: 2,
+            version: ZIP_VERSION,
             title: Title { zh, en },
             source_hash: ContentHash::of(&source),
             instruments,
@@ -347,9 +348,7 @@ impl ScorePackage {
         struct Header {
             version: u32,
         }
-        if decode::<Header>(&bytes)?.version != 2 {
-            return Err(AppError::unsupported("unsupported Ossia package version"));
-        }
+        check_package_version(decode::<Header>(&bytes)?.version, ZIP_VERSION)?;
         let manifest: Manifest = decode(&bytes)?;
         let mut package = Self::new(reader.entry("score.ly")?, manifest)?;
         reader.marks(&mut package, None)?;

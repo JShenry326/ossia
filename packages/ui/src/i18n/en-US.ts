@@ -174,11 +174,16 @@ export const enUS = {
   allowLanScoreCopyNote:
     'When enabled on both devices, you can drag and drop to copy complete scores between them, including version history and drafts. Use only on a trusted network.',
   packageDrop: 'Drop to import an .ossia score',
-  packageInvalid: 'Drop one .ossia score file at a time.',
+  packageInvalidDrop: 'Drop one .ossia score file at a time.',
   packageLimit: 'The score file cannot exceed 2 GiB.',
   packageLocal: 'Open the library and drop the file on the computer running Ossia.',
   packageConfirm:
     'Import local score?\n\nThis file contains LilyPond source that may run code during compilation. Continue only if you trust the file’s origin.\n\nScore ID: {slug}',
+  packageTooNew: 'This .ossia file uses a newer format. Update Ossia and reopen the file.',
+  packageTooOld:
+    'This .ossia format is no longer supported. Open the file in a compatible older version of Ossia and export it again.',
+  packageInvalid:
+    'This .ossia file may be damaged or in the wrong format. Export or download it again.',
   packageFailed: 'Could not import score. {message}',
   packageImporting: 'Importing score…',
   scoreCopyDrop: 'Drop to copy score',

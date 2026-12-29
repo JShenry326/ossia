@@ -92,3 +92,34 @@ async fn native_broken_zip_source_survives_as_editable_draft() {
     let library = Library::open(&path).unwrap();
     assert_eq!(library.source_snapshot(id).unwrap().bytes(), source);
 }
+
+#[tokio::test]
+async fn package_errors_distinguish_legacy_versions_corruption_and_confirmation() {
+    use std::io::Write;
+    let f = crate::common::Fixture::new(true).await;
+    let file = archive(b"% draft");
+    let path = file.path();
+    let changed = open(&f.runtime, path, Some(ContentHash::of(b"other"))).unwrap_err();
+    assert!(changed.detail.is_none());
+    for (v, reason) in [(0, "packageTooOld"), (2, "packageTooNew")] {
+        let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        write!(gzip, "{}", json!({"v":v,"differentSchema":true})).unwrap();
+        std::fs::write(path, gzip.finish().unwrap()).unwrap();
+        let error = open(&f.runtime, path, None).unwrap_err();
+        assert_eq!(error.code, ErrorCode::UnsupportedSource);
+        assert_eq!(
+            error.detail,
+            Some(json!({"reason":reason,"version":v,"supportedVersion":1}))
+        );
+    }
+    for bytes in [b"".as_slice(), b"PK\x03\x04", b"\x1f\x8b", b"garbage"] {
+        std::fs::write(path, bytes).unwrap();
+        let error = open(&f.runtime, path, None).unwrap_err();
+        assert!(matches!(
+            error.code,
+            ErrorCode::InvalidInput | ErrorCode::InvalidRequest
+        ));
+        assert_eq!(error.detail, Some(json!({"reason":"packageInvalid"})));
+    }
+    f.finish().await;
+}

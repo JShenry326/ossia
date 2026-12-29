@@ -141,7 +141,17 @@ impl Runtime {
             label,
             memory,
             reverb,
-        } = Offline::read(file, zh)?;
+        } = Offline::read(file, zh).map_err(|mut error| {
+            // Only decode errors describe the file. A failed confirmation or import does not.
+            if matches!(
+                error.code,
+                ErrorCode::InvalidInput | ErrorCode::InvalidRequest
+            ) && error.detail.is_none()
+            {
+                error.detail = Some(json!({"reason": "packageInvalid"}));
+            }
+            error
+        })?;
         let lock = self.website_imports.for_score(score.source_hash())?;
         let _guard = lock.lock().map_err(storage)?;
         if confirm.is_none() {

@@ -71,6 +71,16 @@ impl Package {
     }
 
     fn decode_payload(bytes: &[u8], offline: bool) -> Result<Self> {
+        // Other file versions may not have the v1 fields. Keep the website handshake strict.
+        if offline {
+            #[derive(Deserialize)]
+            struct Header {
+                v: u32,
+            }
+            let header: Header = serde_json::from_slice(bytes)
+                .map_err(|_| AppError::invalid("invalid Ossia import package"))?;
+            ossia_types::check_package_version(header.v, 1)?;
+        }
         let package: Self = serde_json::from_slice(bytes)
             .map_err(|_| AppError::invalid("invalid Ossia import package"))?;
         if package.v != 1 {

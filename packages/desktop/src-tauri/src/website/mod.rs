@@ -217,11 +217,28 @@ async fn handle(app: &tauri::AppHandle, url: Url) -> Result<()> {
     }
 }
 
-fn guidance(code: ErrorCode, language: UiLanguage, file: bool) -> &'static str {
-    let (zh, en) = match code {
+fn guidance(error: &AppError, language: UiLanguage, file: bool) -> &'static str {
+    let reason = error.detail.as_ref().and_then(|d| d["reason"].as_str());
+    let (zh, en) = match error.code {
+        _ if file && reason == Some("packageTooNew") => (
+            "此 .ossia 文件使用了较新的格式。请更新 Ossia 后重新打开文件。",
+            "This .ossia file uses a newer format. Update Ossia and reopen the file.",
+        ),
+        _ if file && reason == Some("packageTooOld") => (
+            "当前版本的 Ossia 已不支持此 .ossia 文件的旧格式。请使用支持该格式的旧版 Ossia 打开并重新导出。",
+            "This .ossia format is no longer supported. Open the file in a compatible older version of Ossia and export it again.",
+        ),
+        _ if file && reason == Some("packageInvalid") => (
+            "无法读取此 .ossia 文件。文件可能已损坏或格式不正确。请重新导出或下载文件。",
+            "This .ossia file may be damaged or in the wrong format. Export or download it again.",
+        ),
         ErrorCode::RuntimeIncompatible | ErrorCode::UnsupportedSource => (
             "请退出 Ossia，安装或更新至最新版后重试。",
             "Quit Ossia, install or update to the latest version, then try again.",
+        ),
+        ErrorCode::Conflict | ErrorCode::InvalidInput | ErrorCode::InvalidRequest if file => (
+            "请检查 .ossia 文件是否完整。必要时，请重新导出或下载文件后再试。",
+            "Check that the .ossia file is complete, or export or download it again.",
         ),
         ErrorCode::Conflict | ErrorCode::InvalidInput | ErrorCode::InvalidRequest => (
             "请刷新官网乐谱页后重试，或重新下载乐谱文件包。",
@@ -264,7 +281,7 @@ pub(super) fn open(app: &tauri::AppHandle, raw: &str) {
                 UiLanguage::ZhCn => "无法导入乐谱",
                 UiLanguage::EnUs => "Could not import score",
             };
-            let message = format!("{}\n\n{}", guidance(error.code, lang, file), error.message);
+            let message = format!("{}\n\n{}", guidance(&error, lang, file), error.message);
             let _ = window::show(&app);
             rfd::AsyncMessageDialog::new()
                 .set_title(title)
