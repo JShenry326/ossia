@@ -5,6 +5,22 @@ import { measureSpan, playback as scorePlayback } from '../playback-fixture.ts';
 import { doneJob } from '../score-runtime-data.ts';
 import { firstId, hash, mockScoreRuntime, secondId } from '../score-runtime.ts';
 
+test('PNG defaults to 90% and sends 100% for lossless export', async ({ context, page }) => {
+  const h = await mockScoreRuntime(context);
+  await page.goto(`/scores?documentId=${firstId}`);
+  await page.getByRole('button', { name: '导出' }).click();
+  const dialog = page.locator('.export-dialog');
+  await dialog.getByRole('button', { name: /PNG/ }).click();
+  await expect(dialog.getByText('图片质量 90%')).toBeVisible();
+  const quality = dialog.getByRole('slider', { name: '图片质量' });
+  await quality.press('End');
+  await expect(dialog.getByText('图片质量 100%')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: '导出', exact: true }).click();
+  await download;
+  expect(h.outputs.at(-1)).toMatchObject({ format: 'png', pngQuality: 100 });
+});
+
 test('export settings persist per score without saving the PDF password', async ({
   context,
   page,

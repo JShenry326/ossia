@@ -18,7 +18,7 @@ impl Engine {
         self.rasterize_svg_with_options(svg, width, None, false, root, context)
     }
 
-    /// Rasterize a score page, optionally quantizing it and preserving a transparent background.
+    /// Rasterize a score page losslessly at quality 100 or when quality is omitted.
     pub fn rasterize_svg_with_options(
         &self,
         svg: &[u8],
@@ -35,6 +35,8 @@ impl Engine {
         if quality.is_some_and(|quality| !(1..=100).contains(&quality)) {
             return Err(AppError::invalid("PNG quality must be 1..100"));
         }
+        // Share the lossless cache entry and bypass older quantized 100% exports.
+        let quality = quality.filter(|&value| value < 100);
         let mut fontdb = usvg::fontdb::Database::new();
         fontdb.load_system_fonts();
         fontdb.load_fonts_dir(

@@ -158,7 +158,7 @@ export const enUS = {
   exportExpandRepeatsHint:
     'Follow written repeats and alternate endings. Uncheck to keep the original MIDI.',
   midiDescription: 'For music software',
-  pngDescription: 'Lossy compressed image',
+  pngDescription: 'Lossless at 100%',
   svgDescription: 'Lossless vector image',
   musicXmlDescription: 'Editable sheet music',
   musicXmlBeta: 'Beta',

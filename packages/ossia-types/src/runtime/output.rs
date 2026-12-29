@@ -78,7 +78,7 @@ pub struct OutputArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pdf_outline: Option<bool>,
-    /// PNG quantization quality. Omit for lossless output.
+    /// PNG quality. Use 100 or omit for lossless output. Values 1–99 quantize colors.
     #[schemars(range(min = 1, max = 100))]
     pub png_quality: Option<u8>,
     /// PNG only. Use a transparent background.

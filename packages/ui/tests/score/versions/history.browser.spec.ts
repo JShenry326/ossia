@@ -379,7 +379,7 @@ test('version selection, restore order and export dialog use the viewed version'
   });
   await dialog.getByRole('button', { name: /PNG/ }).click();
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('有损压缩图')).toBeVisible();
+  await expect(dialog.getByText('质量 100% 时无损')).toBeVisible();
   await expect(dialog.getByText('无损矢量图')).toBeVisible();
   await dialog.getByLabel('文件名').fill('版本导出');
   await dialog.getByLabel('像素宽度').fill('2400');

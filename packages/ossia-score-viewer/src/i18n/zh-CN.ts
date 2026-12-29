@@ -157,7 +157,7 @@ export const zhCN: Record<MessageKey, string> = {
   exportRepeatHelp: '反复记号导出说明',
   exportExpandRepeatsHint: '按演奏顺序导出反复段和不同结尾。取消勾选可保留原始 MIDI。',
   midiDescription: '用于音乐软件',
-  pngDescription: '有损压缩图',
+  pngDescription: '质量 100% 时无损',
   svgDescription: '无损矢量图',
   musicXmlDescription: '可编辑乐谱',
   musicXmlBeta: '测试',

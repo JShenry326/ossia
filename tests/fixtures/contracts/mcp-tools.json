@@ -3513,7 +3513,7 @@
           ]
         },
         "pngQuality": {
-          "description": "PNG quantization quality. Omit for lossless output.",
+          "description": "PNG quality. Use 100 or omit for lossless output. Values 1–99 quantize colors.",
           "format": "uint8",
           "maximum": 100,
           "minimum": 1,
