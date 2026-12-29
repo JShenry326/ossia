@@ -36,6 +36,7 @@ test('publish two pages with compatible sound overrides, portable metadata and s
     { categories: ['piano', 'piano'] },
     { source: { en: 'Collection' } },
     { order: -1 },
+    { listed: 'false' },
     { order: 0.5 },
   ]) {
     writeFileSync(path, JSON.stringify({ ...score, ...invalid }));
@@ -43,6 +44,7 @@ test('publish two pages with compatible sound overrides, portable metadata and s
   }
   score.categories = ['piano', 'ensemble'];
   score.order = 10;
+  score.listed = false;
   score.source = { zh: '曲集', en: 'Collection' };
   score.subtitle = { zh: '二重奏', en: 'Duet' };
   score.author = { zh: '原作者', en: 'Composer' };

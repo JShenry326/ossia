@@ -72,6 +72,9 @@ Edit catalog metadata in `manifest.json` after generation.
   or game and `author` for the composer or traditional attribution.
 - Pick distinct `categories` from `piano`, `guitar`, `jianpu` and `ensemble`.
   Uncategorized scores appear only in All.
+- Set `"listed": false` to omit a score from the catalog, its structured data
+  and the viewer's score switcher. The score remains public through direct
+  links, case articles and the sitemap. Omit the field to list it again.
 - The catalog and viewer sort by descending `order`, then by slug.
   Add assigns the next number. Unnumbered scores appear last.
 

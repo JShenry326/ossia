@@ -135,6 +135,7 @@ function readScore(root, slug) {
     manifest.slug !== slug ||
     !bilingual(manifest.title) ||
     'category' in manifest ||
+    (manifest.listed !== undefined && typeof manifest.listed !== 'boolean') ||
     (manifest.rights !== undefined &&
       (!bilingual(manifest.author) || !validRights(manifest.rights))) ||
     (manifest.categories !== undefined &&

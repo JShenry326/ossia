@@ -63,7 +63,8 @@ export function scorePages() {
         assets.set('scores/' + slug + '/preview.svg', scorePreview(page));
       }
       const routes = new Map(scores.map((score) => [`/scores/${score.slug}/`, score]));
-      snapshot = { scores, assets, routes, modified };
+      const catalog = scores.filter((score) => score.listed !== false);
+      snapshot = { scores, catalog, assets, routes, modified };
     }
     return snapshot;
   }
@@ -84,7 +85,7 @@ export function scorePages() {
     transformIndexHtml: {
       order: 'pre',
       handler(html, { path }) {
-        const { scores } = collection();
+        const { catalog } = collection();
         const zh = path.startsWith('/zh/');
         const file = path.replace(/^\/(zh\/)?/, '').replace(/(^|\/)$/, '$1index.html');
         const filled = html
@@ -93,13 +94,13 @@ export function scorePages() {
             () =>
               '<script type="application/json" id="score-list">' +
               JSON.stringify(
-                scores.map(({ slug, title }) => ({ slug, title, href: '../' + slug + '/' })),
+                catalog.map(({ slug, title }) => ({ slug, title, href: '../' + slug + '/' })),
               ).replaceAll('<', '\\u003c') +
               '</script>',
           )
-          .replace('<!-- categories -->', () => categoryFilters(scores))
-          .replace('<!-- scores -->', () => scores.map(scoreCard).join('\n'));
-        return localize(filled, file, zh ? 'zh' : 'en', scores);
+          .replace('<!-- categories -->', () => categoryFilters(catalog))
+          .replace('<!-- scores -->', () => catalog.map(scoreCard).join('\n'));
+        return localize(filled, file, zh ? 'zh' : 'en', catalog);
       },
     },
     configureServer(server) {

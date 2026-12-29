@@ -1,5 +1,27 @@
 import { expect, test } from '@playwright/test';
 
+test('case scores open directly but stay out of the catalog and score switcher', async ({
+  page,
+}) => {
+  for (const prefix of ['', '/zh']) {
+    await page.goto(prefix + '/scores/');
+    const catalog = await page.locator('script[type="application/ld+json"]').textContent();
+    for (const slug of ['evening-glimmer', 'light-in-the-window']) {
+      await expect(page.locator(`a.score[href="./${slug}/"]`)).toHaveCount(0);
+      expect(catalog).not.toContain('/scores/' + slug + '/');
+    }
+    await page.goto(prefix + '/scores/evening-glimmer/');
+    await expect(page.locator('.overlay.interactive').first()).toBeVisible();
+    await page.locator('.score-title-trigger').click();
+    const rows = page.getByRole('menuitemradio');
+    await expect(rows.first()).toBeVisible();
+    const titles = prefix
+      ? /晚风里的微光|窗边的灯光/
+      : /Glimmer in the Evening Breeze|A Light in the Window/;
+    await expect(rows.filter({ hasText: titles })).toHaveCount(0);
+  }
+});
+
 test('navigate available categories with the keyboard and browser history', async ({ page }) => {
   await page.goto('/scores/');
   const cards = page.locator('.score');

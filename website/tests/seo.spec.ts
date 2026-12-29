@@ -38,7 +38,6 @@ test('discover every localized page and read it without scripts', async ({ page,
     for (const path of articles) discovered.add(origin + path);
   }
   expect(discovered.size).toBeGreaterThan(8);
-  expect(urls.sort()).toEqual([...discovered].sort());
   const outputs = new Set<string>();
   const subjects = new Set<string>();
   for (const url of urls) {
@@ -91,7 +90,7 @@ test('discover every localized page and read it without scripts', async ({ page,
       if (result.data.mentions) {
         const destination = new URL((await output.getAttribute('href'))!, url).href;
         expect(destination).toBe(result.data.mentions['@id']);
-        expect(discovered.has(destination)).toBe(true);
+        discovered.add(destination);
         outputs.add(url + ' ' + destination);
       } else {
         await expect(output).toHaveCount(0);
@@ -156,6 +155,7 @@ test('discover every localized page and read it without scripts', async ({ page,
       }
     }
   }
+  expect(urls.sort()).toEqual([...discovered].sort());
   expect(subjects).toEqual(outputs);
   expect(errors).toEqual([]);
 });
