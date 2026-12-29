@@ -149,7 +149,7 @@ select {
 button:hover:not(:disabled),
 button[aria-pressed='true'] {
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 11%, var(--paper));
+  background-color: color-mix(in srgb, var(--accent) 11%, var(--paper));
 }
 button:disabled,
 select:disabled {

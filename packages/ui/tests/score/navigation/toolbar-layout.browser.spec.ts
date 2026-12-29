@@ -166,6 +166,7 @@ test('export from overflow keeps its settings when the score bar widens', async 
   await page.locator('.score-header-actions-popover .topbar-export').click();
   const dialog = page.locator('.export-dialog');
   await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: /PDF/ }).click();
   await dialog.getByLabel('增强字体兼容性', { exact: true }).check();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(dialog.getByLabel('增强字体兼容性', { exact: true })).toBeChecked();

@@ -34,29 +34,34 @@ type ExportDialogProps = {
   defaultFileName: string;
   scoreReverb?: Reverb | null;
   preview: Omit<ComponentProps<typeof ExportPages>, 'open'>;
+  exporting: boolean;
+  failure: ReactNode;
   measureAvailability?: number | null | 'error';
 } & (
-  | { mode: 'preview'; downloadHref: string }
+  | { mode: 'preview'; downloadHref: string; onDownload?: () => void }
   | {
       mode: 'export';
       enabled: boolean;
-      exporting: boolean;
+      packageVersion: string;
+      renderPackageVersion: (container: HTMLDialogElement | null) => ReactNode;
       onExport: (choices: ExportChoices) => void;
       onRetryMeasures: () => void;
       drawing: { ready: boolean; saving: boolean; error: boolean; retry: () => void };
-      failure: ReactNode;
       musicXmlWarnings: ReactNode;
       footer: ReactNode;
     }
 );
 
-/** Both hosts use the same controls. Only the editor can submit an export. */
+/** The editor creates files on demand. Published scores can offer a package with optional local marks. */
 export function ExportDialog(props: ExportDialogProps) {
   const { open, onClose, settings, scoreReverb, preview, measureAvailability } = props;
   const editor = props.mode === 'export' ? props : undefined;
-  // Keep the website preview out of form submission and browser password saving.
-  const SettingsPanel = editor ? 'form' : 'section';
-  const exporting = editor?.exporting ?? false;
+  const onDownload = props.mode === 'preview' ? props.onDownload : undefined;
+  const downloadPackage = settings.format === 'ossia' ? onDownload : undefined;
+  // Keep preview-only settings, including the PDF password, outside forms.
+  const canSubmit = !!editor || !!downloadPackage;
+  const SettingsPanel = canSubmit ? 'form' : 'section';
+  const { exporting } = props;
   const drawing = editor?.drawing;
   const { previewError, previewLoading, pageNumbers } = preview;
   const { t } = useI18n();
@@ -80,6 +85,12 @@ export function ExportDialog(props: ExportDialogProps) {
   function updateSettings(changes: Partial<ExportSettings>) {
     props.onSettingsChange({ ...settings, ...changes });
   }
+  const { packageOptions } = settings;
+  const packageFields = [
+    ['includeAnnotations', t('packageAnnotations')],
+    ['includeDrawing', t('includeDrawing')],
+    ['includeHistory', t('packageHistory')],
+  ] as const;
   const [reverb, setReverb] = useState<WavReverb>();
   const [pdfOutline, setPdfOutline] = useState(false);
   const [pdfPassword, setPdfPassword] = useState('');
@@ -107,7 +118,10 @@ export function ExportDialog(props: ExportDialogProps) {
       pageEnd >= pageStart &&
       pageEnd <= pageCount);
   const canExport =
-    editor?.enabled &&
+    (editor?.enabled ?? !!downloadPackage) &&
+    (format !== 'ossia' ||
+      !packageOptions.includeDrawing ||
+      (!drawing?.saving && !drawing?.error)) &&
     fileName.trim().length > 0 &&
     (format !== 'png' || (validWidth && validQuality)) &&
     (!['png', 'svg'].includes(format) || pageCount > 0) &&
@@ -230,16 +244,24 @@ export function ExportDialog(props: ExportDialogProps) {
         onClose={() => dialog.current && void closeDialog(dialog.current)}
       />
       <div className="export-dialog-body">
-        <ExportFormats format={format} chooseFormat={(format) => updateSettings({ format })} />
+        <ExportFormats
+          packages={!!editor || !!onDownload}
+          format={format}
+          chooseFormat={(format) => updateSettings({ format })}
+        />
         <SettingsPanel
-          id={editor ? 'export-settings-form' : undefined}
+          id={canSubmit ? 'export-settings-form' : undefined}
           className="export-settings"
           data-format={format}
           aria-label={t('exportSettings')}
           onSubmit={(event) => {
             event.preventDefault();
             if (canExport && !exporting && dialog.current?.matches('[open]:not([data-closing])')) {
-              editor.onExport({ pdfOutline, pdfPassword, reverb });
+              if (downloadPackage) {
+                downloadPackage();
+              } else {
+                editor?.onExport({ pdfOutline, pdfPassword, reverb });
+              }
             }
           }}
         >
@@ -251,6 +273,44 @@ export function ExportDialog(props: ExportDialogProps) {
               onChange={(event) => updateSettings({ fileName: event.target.value })}
             />
           </label>
+          {format === 'ossia' && canSubmit && (
+            <>
+              {editor?.renderPackageVersion(dialog.current)}
+              {packageFields
+                .filter(([key]) => editor || key !== 'includeHistory')
+                .map(([key, label]) => (
+                  <div className="export-repeat-option" key={key}>
+                    <label className="export-check" htmlFor={key}>
+                      <Checkbox
+                        id={key}
+                        checked={packageOptions[key]}
+                        onCheckedChange={(checked) =>
+                          updateSettings({
+                            packageOptions: { ...packageOptions, [key]: checked === true },
+                          })
+                        }
+                      />
+                      <span>{label}</span>
+                    </label>
+                    {key === 'includeHistory' && (
+                      <ExportOptionHelp
+                        container={dialog.current}
+                        label={t('packageHistoryHelp')}
+                        hint={t('packageHistoryHint')}
+                      />
+                    )}
+                  </div>
+                ))}
+              {editor && !previewLoading && !previewError && pageCount === 0 && (
+                <p className="hint">{t('packageHint')}</p>
+              )}
+              {packageOptions.includeDrawing && drawing?.error && (
+                <Button type="button" onClick={drawing.retry}>
+                  {t('retry')}
+                </Button>
+              )}
+            </>
+          )}
           {format === 'midi' && (
             <div className="export-repeat-option">
               <label className="export-check" htmlFor="export-expand-repeats">
@@ -399,7 +459,7 @@ export function ExportDialog(props: ExportDialogProps) {
               <span>{t('pngTransparent')}</span>
             </label>
           )}
-          {editor?.failure}
+          {props.failure}
           <div className="export-musicxml-warning" role="status">
             {format === 'musicxml' && !editor?.failure && (
               <>
@@ -412,8 +472,13 @@ export function ExportDialog(props: ExportDialogProps) {
 
         <ExportPages
           {...preview}
+          key={format === 'ossia' ? editor?.packageVersion : undefined}
           open={open}
-          strokes={includeDrawing && visual ? preview.strokes : undefined}
+          strokes={
+            (format === 'ossia' ? packageOptions.includeDrawing : includeDrawing && visual)
+              ? preview.strokes
+              : undefined
+          }
         />
       </div>
       <div className="export-dialog-footer">
@@ -426,8 +491,8 @@ export function ExportDialog(props: ExportDialogProps) {
           props.footer
         )}
         <button
-          type={editor ? 'submit' : 'button'}
-          form={editor ? 'export-settings-form' : undefined}
+          type={canSubmit ? 'submit' : 'button'}
+          form={canSubmit ? 'export-settings-form' : undefined}
           className="export-submit"
           disabled={exporting || !canExport}
           aria-busy={exporting}

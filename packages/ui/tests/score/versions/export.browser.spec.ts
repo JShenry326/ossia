@@ -29,12 +29,13 @@ test('export settings persist per score without saving the PDF password', async 
   await page.goto(`/scores?documentId=${firstId}`);
   await page.getByRole('button', { name: '导出' }).click();
   const dialog = page.locator('.export-dialog');
+  await dialog.getByRole('button', { name: /PDF/ }).click();
   await dialog.getByLabel('PDF 密码').fill('secret');
   await dialog.getByRole('button', { name: /PNG/ }).click();
   await dialog.getByLabel('文件名').fill('我的导出');
   await dialog.getByLabel('像素宽度').fill('2400');
   await dialog.getByLabel('透明背景').check();
-  await dialog.getByLabel('包含绘画').uncheck();
+  await dialog.getByLabel('包含绘图').uncheck();
   const quality = dialog.getByRole('slider', { name: '图片质量' });
   await quality.focus();
   await page.keyboard.press('Home');
@@ -48,7 +49,7 @@ test('export settings persist per score without saving the PDF password', async 
   await expect(dialog.getByLabel('文件名')).toHaveValue('我的导出');
   await expect(dialog.getByLabel('像素宽度')).toHaveValue('2400');
   await expect(dialog.getByLabel('透明背景')).toBeChecked();
-  await expect(dialog.getByLabel('包含绘画')).not.toBeChecked();
+  await expect(dialog.getByLabel('包含绘图')).not.toBeChecked();
   await expect(quality).toHaveAttribute('aria-valuenow', '30');
   await expect(dialog.getByLabel('导出指定页面')).toBeChecked();
   await expect(dialog.getByLabel('起始页')).toHaveValue('2');
@@ -59,7 +60,10 @@ test('export settings persist per score without saving the PDF password', async 
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('secret');
   await page.goto(`/scores?documentId=${secondId}`);
   await page.getByRole('button', { name: '导出' }).click();
-  await expect(dialog.getByRole('button', { name: /PDF/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: /Ossia/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(dialog.getByLabel('文件名')).not.toHaveValue('我的导出');
 });
 
@@ -88,7 +92,10 @@ test('export settings handle invalid or unavailable browser storage', async ({ c
   await page.reload();
   await page.getByRole('button', { name: '导出' }).click();
   const dialog = page.locator('.export-dialog');
-  await expect(dialog.getByRole('button', { name: /PDF/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: /Ossia/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
       throw new Error('storage unavailable');

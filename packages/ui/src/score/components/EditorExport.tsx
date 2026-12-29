@@ -1,6 +1,8 @@
 import { ExportDialog, type ExportChoices } from '@ossia/viewer/components/ExportDialog.tsx';
 import type { ExportFormat } from '@ossia/viewer/components/ExportParts.tsx';
+import { Button } from '@ossia/viewer/components/ui/button.tsx';
 import { lastExportMeasure, useExportPreview } from '@ossia/viewer/hooks/useExportPreview.ts';
+import { exportBaseName, triggerUrlDownload } from '@ossia/viewer/utils/exportDownload.ts';
 import { loadScorePlayback } from '@ossia/viewer/utils/renderCache.ts';
 import { zipSync } from 'fflate';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,15 +17,17 @@ import type {
   Version,
 } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
-import type { DrawingController } from '../hooks/useDrawing.ts';
+import { useDrawing, type DrawingController } from '../hooks/useDrawing.ts';
 import { useVersionRender } from '../hooks/useVersionRender.ts';
-import type { Api } from '../utils/api.ts';
+import { ApiError, type Api } from '../utils/api.ts';
 import { readExportSettings, rememberExportSettings } from '../utils/exportSettingsMemory.ts';
 import { ExportAgentHint } from './ExportAgentHint.tsx';
 import { ExportFailure } from './ExportFailure.tsx';
 import { MusicXmlWarnings } from './MusicXmlWarnings.tsx';
+import { PackageVersionPicker } from './PackageVersionPicker.tsx';
 
 const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
+  ossia: 'ossia',
   pdf: 'pdf',
   midi: 'mid',
   musicxml: 'musicxml',
@@ -46,16 +50,6 @@ function triggerBlobDownload(blob: Blob, fileName: string) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
-}
-
-function triggerUrlDownload(url: string, fileName: string) {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.rel = 'noopener';
-  document.body.append(link);
-  link.click();
-  link.remove();
 }
 
 function ExportProgress({ progress }: { progress: JobProgress }) {
@@ -102,6 +96,10 @@ export function EditorExport({
   open,
   onClose,
   documentTitle,
+  documentHint,
+  editing,
+  versions,
+  draftAvailable,
   viewingVersion,
   exportVersionId,
   currentRender,
@@ -113,6 +111,10 @@ export function EditorExport({
   open: boolean;
   onClose: () => void;
   documentTitle: string;
+  documentHint: string;
+  editing: boolean;
+  versions: Version[];
+  draftAvailable: boolean;
   viewingVersion: Version | null;
   exportVersionId: string | null;
   currentRender: RenderReference | null;
@@ -122,7 +124,14 @@ export function EditorExport({
   const { t } = useI18n();
   const loadedSettings = useMemo(() => readExportSettings(documentId), [documentId]);
   const [memory, setMemory] = useState(() => ({ documentId, settings: loadedSettings }));
-  const settings = memory.documentId === documentId ? memory.settings : loadedSettings;
+  const saved = memory.documentId === documentId ? memory.settings : loadedSettings;
+  const settings =
+    !exportVersionId && saved === loadedSettings ? { ...saved, format: 'ossia' as const } : saved;
+  const [sourceChoice, chooseSource] = useState<string>();
+  const packageVersion =
+    (sourceChoice === 'draft' && !draftAvailable ? undefined : sourceChoice) ??
+    viewingVersion?.versionId ??
+    (draftAvailable ? 'draft' : (exportVersionId ?? 'draft'));
   const {
     format,
     includeDrawing,
@@ -137,7 +146,9 @@ export function EditorExport({
     measureStart,
     measureEnd,
   } = settings;
-  const suggestedName = defaultFileName(documentTitle, viewingVersion?.seq ?? null);
+  const selected =
+    format === 'ossia' ? versions.find((v) => v.versionId === packageVersion) : viewingVersion;
+  const suggestedName = defaultFileName(documentTitle, selected?.seq ?? null);
   const fileName = settings.fileName ?? suggestedName;
   const [measureResult, setMeasureResult] = useState<{
     key: string;
@@ -145,18 +156,37 @@ export function EditorExport({
   }>();
   const [measureAttempt, setMeasureAttempt] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [packageJob, setPackageJob] = useState<{
+    id: string;
+    cancelling?: boolean;
+    error?: unknown;
+  }>();
   const [exportProgress, setExportProgress] = useState<JobProgress | null>(null);
   const [diagnostics, setDiagnostics] = useState<MusicXmlDiagnostic[]>([]);
   const [exportError, setExportError] = useState<unknown>(null);
-  const version = useVersionRender(api, documentId, open ? exportVersionId : null);
-  const previewRender = exportVersionId ? version.render : currentRender;
+  const sourceId = format === 'ossia' ? packageVersion : exportVersionId;
+  const previewVersion = sourceId === 'draft' ? null : sourceId;
+  const version = useVersionRender(api, documentId, open ? previewVersion : null);
+  const previewRender = previewVersion ? version.render : currentRender;
   const preview = useExportPreview(open, previewRender, api.page);
   const { pageNumbers } = preview;
   const previewKey = previewRender?.renderKey ?? '';
+  // The package selector can point to a different revision than the score behind the dialog.
+  const separateInk = format === 'ossia' && previewVersion !== (viewingVersion?.versionId ?? null);
+  const versionInk = useDrawing(
+    api,
+    documentId,
+    open && separateInk ? previewRender?.renderKey : undefined,
+    previewVersion,
+  );
+  const previewInk = separateInk ? versionInk : drawing;
   const measureAvailability = measureResult?.key === previewKey ? measureResult.last : undefined;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      chooseSource(undefined);
+      return;
+    }
     setMeasureResult(undefined);
     setExportError(null);
     setDiagnostics([]);
@@ -184,18 +214,23 @@ export function EditorExport({
     };
   }, [api, format, open, previewKey, measureAttempt]);
 
+  async function cancelPackage(id: string) {
+    setPackageJob({ id, cancelling: true });
+    try {
+      await api.cancel(id);
+    } catch (error) {
+      setPackageJob((current) => (current?.id === id ? { id, error } : current));
+    }
+  }
+
   async function exportFile({ pdfOutline, pdfPassword, reverb }: ExportChoices) {
-    if (!exportVersionId) return;
+    if (!sourceId) return;
     setExporting(true);
     setExportProgress({ phase: 'preparing', completed: null, total: null });
     setExportError(null);
     setDiagnostics([]);
     try {
-      const base = fileName
-        .trim()
-        .replace(/[\\/:*?"<>|]+/g, '-')
-        .replace(/[. ]+$/g, '');
-      const safeBase = base || 'score';
+      const safeBase = exportBaseName(fileName);
       const visualPages =
         ['png', 'svg'].includes(format) || (format === 'pdf' && pageRangeEnabled)
           ? pageNumbers.filter(
@@ -203,7 +238,10 @@ export function EditorExport({
             )
           : null;
       const job = await api.output({
-        source: { kind: 'version', versionId: exportVersionId },
+        source:
+          sourceId === 'draft'
+            ? { kind: 'draft', documentId }
+            : { kind: 'version', versionId: sourceId },
         format,
         pages: visualPages,
         width: format === 'png' ? width : null,
@@ -212,6 +250,7 @@ export function EditorExport({
         pngQuality: format === 'png' ? pngQuality : null,
         pngTransparent: format === 'png' ? pngTransparent : null,
         includeDrawing: ['pdf', 'png', 'svg'].includes(format) && includeDrawing,
+        ...(format === 'ossia' ? settings.packageOptions : {}),
         outputPath: null,
         outputDirectory: null,
         crop: null,
@@ -225,6 +264,8 @@ export function EditorExport({
             : null,
         waitMs: null,
       });
+      if (format === 'ossia' && (job.state === 'queued' || job.state === 'running'))
+        setPackageJob({ id: job.jobId });
       if (job.state === 'queued')
         setExportProgress({ phase: 'queued', completed: null, total: null });
       const result = await api.waitJob<OutputBatchOutcome | OutputOutcome>(
@@ -238,7 +279,7 @@ export function EditorExport({
         },
       );
       setExportProgress({ phase: 'downloading', completed: null, total: null });
-      if (format === 'pdf' || format === 'wav' || format === 'musicxml') {
+      if (format === 'ossia' || format === 'pdf' || format === 'wav' || format === 'musicxml') {
         if (format === 'musicxml' && 'diagnostics' in result)
           setDiagnostics(result.diagnostics ?? []);
         const downloadName = `${safeBase}.${FORMAT_EXTENSIONS[format]}`;
@@ -270,8 +311,10 @@ export function EditorExport({
         );
       }
     } catch (error) {
+      if (format === 'ossia' && error instanceof ApiError && error.code === 'cancelled') return;
       setExportError(error ?? t('exportFailed'));
     } finally {
+      setPackageJob(undefined);
       setExporting(false);
       setExportProgress(null);
     }
@@ -295,23 +338,49 @@ export function EditorExport({
       scoreReverb={scoreReverb}
       measureAvailability={measureAvailability}
       onRetryMeasures={() => setMeasureAttempt((value) => value + 1)}
-      enabled={!!exportVersionId}
+      packageVersion={packageVersion}
+      renderPackageVersion={(container) => (
+        <PackageVersionPicker
+          container={container}
+          versions={versions}
+          value={packageVersion}
+          onChange={chooseSource}
+          draftAvailable={draftAvailable}
+          draftLabel={t(editing ? 'editingDraft' : 'currentDraft')}
+          documentHint={documentHint}
+        />
+      )}
+      enabled={format === 'ossia' ? packageVersion === 'draft' || !!selected : !!exportVersionId}
       exporting={exporting}
       onExport={exportFile}
-      drawing={drawing}
+      drawing={previewInk}
       preview={{
         ...preview,
         previewError: version.error || preview.previewError,
         previewLoading: version.loading || preview.previewLoading,
-        retry: exportVersionId ? version.retry : preview.retry,
-        strokes: drawing.drawing.strokes,
+        retry: previewVersion ? version.retry : preview.retry,
+        strokes: previewInk.drawing.strokes,
       }}
-      failure={exportError !== null && <ExportFailure error={exportError} />}
+      failure={
+        (packageJob?.error ?? exportError) != null && (
+          <ExportFailure error={packageJob?.error ?? exportError} />
+        )
+      }
       musicXmlWarnings={<MusicXmlWarnings diagnostics={diagnostics} />}
       footer={
         <>
           <ExportAgentHint exporting={exporting} />
           {exporting && exportProgress && <ExportProgress progress={exportProgress} />}
+          {exporting && packageJob && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={packageJob.cancelling}
+              onClick={() => void cancelPackage(packageJob.id)}
+            >
+              {t('cancel')}
+            </Button>
+          )}
         </>
       }
     />

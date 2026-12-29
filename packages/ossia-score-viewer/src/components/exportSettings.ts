@@ -2,6 +2,7 @@ import type { ExportFormat } from './ExportParts.tsx';
 
 /** Per-score settings. Passwords and other per-export choices stay in the dialog. */
 export interface ExportSettings {
+  packageOptions: { includeAnnotations: boolean; includeHistory: boolean; includeDrawing: boolean };
   format: ExportFormat;
   fileName: string | null;
   includeDrawing: boolean;
@@ -18,7 +19,8 @@ export interface ExportSettings {
 }
 
 export const defaultExportSettings: ExportSettings = {
-  format: 'pdf',
+  format: 'ossia',
+  packageOptions: { includeAnnotations: false, includeDrawing: false, includeHistory: false },
   fileName: null,
   includeDrawing: true,
   width: 1600,

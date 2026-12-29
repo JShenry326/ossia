@@ -11,6 +11,7 @@ export function useDrawing(
   api: Api,
   documentId: string | undefined,
   targetRender: string | undefined,
+  targetVersion?: string | null,
 ) {
   const [drawing, setDrawing] = useState<Drawing>({ revision: 0, strokes: [] });
   const [error, setError] = useState(false);
@@ -22,6 +23,7 @@ export function useDrawing(
   const state = useRef({
     documentId,
     renderKey: targetRender,
+    version: targetVersion,
     base: drawing,
     pending: [] as Edit[],
     running: false,
@@ -29,6 +31,7 @@ export function useDrawing(
   });
 
   // Pin unsaved edits to their original engraving, including retries after a recompile.
+  const version = dirty ? state.current.version : targetVersion;
   const renderKey = dirty ? state.current.renderKey : targetRender;
   const publish = useCallback(() => {
     const current = state.current;
@@ -57,6 +60,7 @@ export function useDrawing(
               strokes,
             },
             current.renderKey,
+            current.version,
           );
           if (current.generation !== generation) return;
           current.base = saved;
@@ -66,7 +70,11 @@ export function useDrawing(
           publish();
         } catch (reason) {
           if (reason instanceof ApiError && reason.code === 'conflict') {
-            const latest = await api.drawing(current.documentId, current.renderKey);
+            const latest = await api.drawing(
+              current.documentId,
+              current.renderKey,
+              current.version,
+            );
             if (current.generation !== generation) return;
             current.base = latest;
             publish();
@@ -92,6 +100,7 @@ export function useDrawing(
     const generation = current.generation;
     current.documentId = documentId;
     current.renderKey = renderKey;
+    current.version = version;
     current.base = { revision: 0, strokes: [] };
     current.pending = [];
     current.running = false;
@@ -115,7 +124,7 @@ export function useDrawing(
       forced = false;
       reading = true;
       try {
-        const latest = await api.drawing(documentId, renderKey);
+        const latest = await api.drawing(documentId, renderKey, version);
         if (current.generation !== generation) return;
         if (current.running || current.pending.length) {
           needed = true;
@@ -153,7 +162,7 @@ export function useDrawing(
       drainRefresh.current = () => {};
       current.generation++;
     };
-  }, [api, documentId, publish, renderKey]);
+  }, [api, documentId, publish, renderKey, version]);
 
   const edit = useCallback(
     (change: Edit) => {

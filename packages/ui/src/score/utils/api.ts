@@ -90,8 +90,10 @@ export function makeApi(language: () => UiLanguage, signal?: AbortSignal) {
         body: JSON.stringify({ values, clientId }),
         keepalive: true,
       }),
-    drawing: (documentId: string, renderKey: string) =>
-      json<Drawing>(`/documents/${documentId}/drawing/${renderKey}`),
+    drawing: (documentId: string, renderKey: string, version?: string | null) =>
+      json<Drawing>(
+        `/documents/${documentId}/drawing/${renderKey}${version ? '?version=' + encodeURIComponent(version) : ''}`,
+      ),
     scoreSettings: (documentId: string) => json<ScoreSettings>(`/documents/${documentId}/settings`),
     saveScoreSettings: (documentId: string, settings: ScoreSettings) =>
       json<ScoreSettings>(`/documents/${documentId}/settings`, {
@@ -99,12 +101,20 @@ export function makeApi(language: () => UiLanguage, signal?: AbortSignal) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),
       }),
-    saveDrawing: (documentId: string, drawing: Drawing, renderKey: string) =>
-      json<Drawing>(`/documents/${documentId}/drawing/${renderKey}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(drawing),
-      }),
+    saveDrawing: (
+      documentId: string,
+      drawing: Drawing,
+      renderKey: string,
+      version?: string | null,
+    ) =>
+      json<Drawing>(
+        `/documents/${documentId}/drawing/${renderKey}${version ? '?version=' + encodeURIComponent(version) : ''}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(drawing),
+        },
+      ),
     setLanguage: (language: UiLanguage) =>
       json<UiLanguage>('/ui-language', {
         method: 'PUT',

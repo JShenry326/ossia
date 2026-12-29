@@ -130,7 +130,7 @@ export function ScorePageHeader({
                 parts: playbackParts,
                 onError,
               },
-              exportDisabled: !exportVersionId,
+              exportDisabled: false,
               renderExport: ({ open, onClose }) => (
                 <EditorExport
                   api={api}
@@ -138,10 +138,14 @@ export function ScorePageHeader({
                   onClose={onClose}
                   scoreReverb={scoreSettings.settings ? scoreSettings.settings.reverb : null}
                   documentTitle={doc.title}
+                  documentHint={documentHint}
+                  editing={doc.editState === 'active'}
                   viewingVersion={
                     versions.find((item) => item.versionId === historyVersion) ?? null
                   }
-                  currentRender={render}
+                  versions={versions}
+                  draftAvailable={draftAvailable}
+                  currentRender={render?.manifest.sourceHash === doc.sourceHash ? render : null}
                   exportVersionId={exportVersionId}
                   drawing={drawing}
                   documentId={doc.documentId}

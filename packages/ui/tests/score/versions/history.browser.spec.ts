@@ -286,6 +286,7 @@ test('version selection, restore order and export dialog use the viewed version'
   await expect(dialog.getByRole('heading', { name: '导出预览' })).toHaveCount(0);
   await expect(dialog.locator('.export-dialog-header p')).toHaveCount(0);
   expect(await dialog.locator('.export-format strong').allTextContents()).toEqual([
+    'Ossia',
     'PDF',
     'PNG',
     'SVG',
@@ -293,6 +294,8 @@ test('version selection, restore order and export dialog use the viewed version'
     'MusicXML',
     'WAV',
   ]);
+  await expect(dialog.getByRole('button', { name: '版本 1' })).toBeVisible();
+  await dialog.getByRole('button', { name: /PDF/ }).click();
   await expect(dialog.locator('.export-preview-stage img')).toHaveCount(2);
   expect(h.versionRenders).toEqual([olderVersionId]);
   await expect(dialog.getByText('第 1 页 / 共 2 页')).toBeVisible();
@@ -301,7 +304,7 @@ test('version selection, restore order and export dialog use the viewed version'
     stage.scrollTop = stage.scrollHeight;
   });
   await expect(dialog.getByText('第 2 页 / 共 2 页')).toBeVisible();
-  const includeDrawing = dialog.getByRole('checkbox', { name: '包含绘画' });
+  const includeDrawing = dialog.getByRole('checkbox', { name: '包含绘图' });
   await expect(includeDrawing).toBeChecked();
   await expect
     .poll(() =>

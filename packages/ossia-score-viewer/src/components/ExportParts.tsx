@@ -3,6 +3,7 @@ import {
   AudioLines,
   CircleHelp,
   FileMusic,
+  FileArchive,
   FileText,
   Image,
   Music2,
@@ -27,6 +28,7 @@ export const PNG_QUALITY_MIN = 30;
 export const PNG_QUALITY_MAX = 100;
 
 const FORMATS = [
+  { value: 'ossia', label: 'Ossia', icon: FileArchive, description: 'ossiaDescription' },
   { value: 'pdf', label: 'PDF', icon: FileText, description: 'pdfDescription' },
   { value: 'png', label: 'PNG', icon: Image, description: 'pngDescription' },
   { value: 'svg', label: 'SVG', icon: Shapes, description: 'svgDescription' },
@@ -116,15 +118,18 @@ export function ExportReverb({
 /** Common format selector for the exporter and the read-only preview. */
 export function ExportFormats({
   format,
+  packages,
   chooseFormat,
 }: {
   format: ExportFormat;
+  packages: boolean;
   chooseFormat: (next: ExportFormat) => void;
 }) {
   const { t } = useI18n();
   return (
     <nav className="export-formats" aria-label={t('exportFormatHeading')}>
       {FORMATS.map((option) => {
+        if (!packages && option.value === 'ossia') return null;
         const Icon = option.icon;
         return (
           <button

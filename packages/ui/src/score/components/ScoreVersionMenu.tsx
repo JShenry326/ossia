@@ -11,6 +11,7 @@ import type { Version } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
 import { registerDialogFallback } from '../../polyfills.ts';
 import type { Api } from '../utils/api.ts';
+import { VersionItem } from './VersionItem.tsx';
 
 export function ScoreVersionMenu({
   versions,
@@ -144,8 +145,7 @@ export function ScoreVersionMenu({
               data-comparable={selectedVersion !== 'draft' || undefined}
             >
               <DropdownMenuRadioItem value="draft">
-                <span className="ui-menu-item-title">{draftLabel}</span>
-                <span className="ui-menu-item-description">{documentHint}</span>
+                <VersionItem draft={draftLabel} hint={documentHint} />
               </DropdownMenuRadioItem>
               {compareAction('draft', draftLabel)}
             </div>
@@ -168,12 +168,7 @@ export function ScoreVersionMenu({
                   }
                 }}
               >
-                <span className="ui-menu-item-title">
-                  {t('version')} {version.seq}
-                </span>
-                <span className="ui-menu-item-description">
-                  {version.summary || version.origin}
-                </span>
+                <VersionItem version={version} />
               </DropdownMenuRadioItem>
               {compareAction(version.versionId, `${t('version')} ${version.seq}`)}
               {version.versionId !== latestVersion?.versionId && (

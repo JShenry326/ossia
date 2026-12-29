@@ -1,4 +1,5 @@
 import { describe } from '@ossia/viewer/errors.ts';
+import { packageLimits } from '@ossia/viewer/protocol';
 import { Copy, FileUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -110,7 +111,7 @@ export function useScoreCopy(
       setDropTarget(null);
     }
     async function importFile(file: File) {
-      if (file.size > 57 * 1024 * 1024) {
+      if (file.size > packageLimits.archive) {
         notify(t('packageLimit'), 'error');
         return;
       }
@@ -143,7 +144,13 @@ export function useScoreCopy(
       setDropTarget(null);
       if (!event.dataTransfer) return;
       // Even an unrecognized drop can navigate the WebView to an image or URL.
-      const offer = readScoreOffer(event.dataTransfer);
+      let offer;
+      try {
+        offer = readScoreOffer(event.dataTransfer);
+      } catch (error) {
+        failure(error);
+        return;
+      }
       if (!offer && scoreDropKind(event.dataTransfer, event.target) === 'text') return;
       event.preventDefault();
       if (active.current) return;

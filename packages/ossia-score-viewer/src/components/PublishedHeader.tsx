@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 
 import type {
   DrawingStroke,
+  SelectionAnnotation,
   PlaybackPart,
   ScorePlayback,
   UiLanguage,
@@ -33,6 +34,7 @@ export function PublishedHeader({
   onLanguageChange,
   parts,
   reverb,
+  annotations,
   strokes,
   systems,
   onError,
@@ -41,6 +43,7 @@ export function PublishedHeader({
   children: ReactNode;
   parts: PlaybackPart[] | null;
   reverb: PublishedReverb;
+  annotations: SelectionAnnotation[];
   strokes: DrawingStroke[];
   systems?: ScorePlayback['systems'];
   onError: (error: unknown) => void;
@@ -99,6 +102,7 @@ export function PublishedHeader({
             scoreReverb={reverb.value}
             score={score}
             open={open}
+            annotations={annotations}
             strokes={strokes}
             maxMeasure={open && systems ? lastExportMeasure(systems) : undefined}
             onClose={onClose}

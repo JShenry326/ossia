@@ -307,7 +307,7 @@ function ScoreApp({
   const versionRender = useVersionRender(api, documentId ?? null, comparisonHistory);
   const historyRender = historyVersion ? versionRender.render : null;
   const targetRender = historyVersion ? historyRender : (render ?? null);
-  const drawing = useDrawing(api, documentId, targetRender?.renderKey);
+  const drawing = useDrawing(api, documentId, targetRender?.renderKey, historyVersion);
   drawingDirty.current = drawing.dirty;
   const nextMemory = useLibraryMemory(
     api,

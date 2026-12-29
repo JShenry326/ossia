@@ -10,7 +10,15 @@ export async function dropScorePackage(
   confirmSource: (slug: string) => boolean,
 ) {
   if (native) {
-    await invoke('management_drop_score', new Uint8Array(await file.arrayBuffer()));
+    if (!file.size) throw new Error('Empty Ossia file');
+    const block = 1024 * 1024;
+    for (let offset = 0; offset < file.size; offset += block) {
+      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+      const bytes = new Uint8Array(await file.slice(offset, offset + block).arrayBuffer());
+      await invoke('management_drop_score', bytes, {
+        headers: { 'x-ossia-offset': String(offset), 'x-ossia-total': String(file.size) },
+      });
+    }
     return;
   }
   async function send(query = ''): Promise<Inspection> {

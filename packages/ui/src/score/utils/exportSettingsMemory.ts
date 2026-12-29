@@ -16,6 +16,14 @@ export function readExportSettings(documentId: string): ExportSettings {
     if (isExportFormat(stored.format)) {
       result.format = stored.format;
     }
+    if (stored.packageOptions && typeof stored.packageOptions === 'object') {
+      const options = stored.packageOptions as Record<string, unknown>;
+      result.packageOptions = {
+        includeAnnotations: options.includeAnnotations === true,
+        includeDrawing: options.includeDrawing === true,
+        includeHistory: options.includeHistory === true,
+      };
+    }
     if (typeof stored.fileName === 'string') result.fileName = stored.fileName;
     for (const key of [
       'includeDrawing',

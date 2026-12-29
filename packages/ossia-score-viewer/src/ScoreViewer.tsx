@@ -177,6 +177,7 @@ function Player({
       <PublishedHeader
         {...controls}
         score={score}
+        annotations={local.annotations}
         strokes={controller.drawing.strokes}
         systems={playback.timeline?.systems}
         reverb={reverb}
