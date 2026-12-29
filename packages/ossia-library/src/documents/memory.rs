@@ -84,6 +84,19 @@ fn bind_drawing(tx: &Connection, document: DocumentId, render: &str) -> Result<O
     Ok(owner)
 }
 
+/// An in-flight save can arrive after the document advances to a new head.
+fn drawing_owner(tx: &Connection, document: DocumentId, render: &str) -> Result<Option<String>> {
+    tx.query_row(
+        "SELECT v.version_id FROM score_memory m JOIN versions v
+             ON v.document_id=m.document_id AND v.version_id=json_extract(m.body,'$')
+             WHERE m.document_id=?1 AND m.scope=?2 AND m.kind='drawingVersion'",
+        params![document.to_string(), render],
+        |row| row.get(0),
+    )
+    .optional()
+    .map_err(storage_error)
+}
+
 /// Older versions without their own record read the shared marks. Freeze that
 /// value (including an empty drawing or annotation list) before replacing it.
 fn save_marks(
@@ -130,7 +143,14 @@ pub(super) fn save_live_marks(
     render: &str,
     body: &str,
 ) -> Result<()> {
-    let owner = bind_drawing(tx, document, render)?;
+    // The head may have advanced before the next render becomes active.
+    // Only rebind on a match, including when a draft becomes a saved version.
+    let mut owner = matching_head(tx, document, render)?;
+    if owner.is_some() {
+        insert(tx, document, render, "drawingVersion", &json!(owner), false)?;
+    } else {
+        owner = drawing_owner(tx, document, render)?;
+    }
     // The live row still holds the old drawing until this transaction replaces it.
     save_marks(
         tx,
@@ -278,16 +298,7 @@ impl Library {
             tx.commit().map_err(storage_error)?;
             return Ok(drawing);
         }
-        let owner: Option<String> = tx
-            .query_row(
-                "SELECT v.version_id FROM score_memory m JOIN versions v
-             ON v.document_id=m.document_id AND v.version_id=json_extract(m.body,'$')
-             WHERE m.document_id=?1 AND m.scope=?2 AND m.kind='drawingVersion'",
-                params![document.to_string(), key.as_str()],
-                |row| row.get(0),
-            )
-            .optional()
-            .map_err(storage_error)?;
+        let owner = drawing_owner(&tx, document, key.as_str())?;
         let body: Option<String> = tx
             .query_row(
                 "SELECT body FROM score_memory WHERE document_id=?1 AND kind='drawing'

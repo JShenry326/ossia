@@ -632,7 +632,16 @@ fn restoring_identical_source_preserves_empty_marks() {
 }
 
 #[test]
+fn delayed_clear_before_activation_updates_previous_version() {
+    check_delayed_clear(true);
+}
+
+#[test]
 fn delayed_clear_updates_archived_version_ink() {
+    check_delayed_clear(false);
+}
+
+fn check_delayed_clear(before_activation: bool) {
     let f = Fixture::new();
     let id = f.doc.document_id;
     let first = f.doc.head_version_id.unwrap();
@@ -644,20 +653,28 @@ fn delayed_clear_updates_archived_version_ink() {
         .render_version(&f.engine, id, second.version_id, &RunContext::default())
         .unwrap()
         .render_key;
-    assert!(
-        lib.activate_score_memory(
-            id,
-            Some(key.as_str()),
-            new_key.as_str(),
-            saved.revision,
-            saved.clone(),
-            &serde_json::json!({})
-        )
-        .unwrap()
-    );
+    let activate = |drawing: &Drawing| {
+        assert!(
+            lib.activate_score_memory(
+                id,
+                Some(key.as_str()),
+                new_key.as_str(),
+                drawing.revision,
+                drawing.clone(),
+                &serde_json::json!({})
+            )
+            .unwrap()
+        );
+    };
+    if !before_activation {
+        activate(&saved);
+    }
     let stale = saved.clone();
     saved.strokes.clear();
     let acknowledged = lib.drawing_for_render(id, &key, Some(saved)).unwrap();
+    if before_activation {
+        activate(&acknowledged);
+    }
     assert!(acknowledged.strokes.is_empty());
     assert_eq!(
         lib.drawing_for_render(id, &key, Some(stale))
@@ -669,7 +686,10 @@ fn delayed_clear_updates_archived_version_ink() {
         lib.drawing_for_version(id, &key, first, None).unwrap(),
         acknowledged
     );
-    assert_eq!(lib.drawing(id).unwrap().strokes.len(), 1);
+    assert_eq!(
+        lib.drawing(id).unwrap().strokes.is_empty(),
+        before_activation
+    );
     let package = ScorePackage::read(export(&f)).unwrap();
     assert_eq!(
         package
