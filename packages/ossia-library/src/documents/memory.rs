@@ -76,12 +76,16 @@ fn matching_head(tx: &Connection, document: DocumentId, render: &str) -> Result<
     Ok(None)
 }
 
-/// Keep the original owner when the render is archived. The document may have
-/// advanced to another version by the time an in-flight save arrives.
-fn bind_drawing(tx: &Connection, document: DocumentId, render: &str) -> Result<Option<String>> {
-    let owner = matching_head(tx, document, render)?;
-    insert(tx, document, render, "drawingVersion", &json!(owner), false)?;
-    Ok(owner)
+fn version_drawing(tx: &Connection, document: DocumentId, scope: &str) -> Result<Option<Drawing>> {
+    tx.query_row(
+        "SELECT body FROM score_memory WHERE document_id=?1 AND scope=?2 AND kind='drawing'",
+        params![document.to_string(), scope],
+        |row| row.get(0),
+    )
+    .optional()
+    .map_err(storage_error)?
+    .map(db::decode)
+    .transpose()
 }
 
 /// An in-flight save can arrive after the document advances to a new head.
@@ -251,11 +255,7 @@ impl Library {
         let shared = self.drawing_for_render(document, key, None)?;
         let mut conn = self.db()?;
         let tx = conn.transaction().map_err(storage_error)?;
-        let body: Option<String> = tx.query_row(
-            "SELECT body FROM score_memory WHERE document_id=?1 AND scope=?2 AND kind='drawing'",
-            params![document.to_string(), scope], |r| r.get(0),
-        ).optional().map_err(storage_error)?;
-        let current = body.map(db::decode).transpose()?.unwrap_or(shared);
+        let current = version_drawing(&tx, document, &scope)?.unwrap_or(shared);
         let Some(mut drawing) = change else {
             return Ok(current);
         };
@@ -378,16 +378,38 @@ impl Library {
         if let Some(prior) = previous.filter(|p| *p != render) {
             insert(&tx, document, prior, "drawing", &json!(old), false)?;
         }
-        if drawing.strokes != old.strokes {
+        if drawing.strokes != old.strokes || drawing.revision > expected {
             drawing.revision = expected
                 .checked_add(1)
-                .ok_or_else(|| conflict("drawing revision overflow"))?;
+                .ok_or_else(|| conflict("drawing revision overflow"))?
+                .max(drawing.revision);
             tx.execute(
                 "INSERT INTO drawings VALUES (?1,?2,?3) ON CONFLICT(document_id) DO UPDATE SET revision=excluded.revision,body=excluded.body",
                 params![document.to_string(), i64::try_from(drawing.revision).map_err(storage_error)?, db::encode(&drawing)?],
             ).map_err(storage_error)?;
+        } else {
+            drawing.revision = expected;
         }
-        bind_drawing(&tx, document, render)?;
+        let owner = matching_head(&tx, document, render)?;
+        insert(
+            &tx,
+            document,
+            render,
+            "drawingVersion",
+            &json!(owner),
+            false,
+        )?;
+        // Reactivation can advance the live revision without a stroke edit.
+        // Keep matching version ink in sync, leaving independent edits intact.
+        if let Some(owner) = owner {
+            let scope = format!("{render}:{owner}");
+            if let Some(ink) = version_drawing(&tx, document, &scope)?
+                && ink.revision < drawing.revision
+                && ink.strokes == drawing.strokes
+            {
+                insert(&tx, document, &scope, "drawing", &json!(drawing), false)?;
+            }
+        }
         insert(&tx, document, render, "active", &json!(render), false)?;
         for (kind, body) in fields
             .as_object()

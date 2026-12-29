@@ -161,3 +161,36 @@ fn delayed_render_write_targets_the_archive_after_recompilation() {
     assert_eq!(lib.drawing_for_render(id, &a, None).unwrap(), archived);
     assert_eq!(lib.drawing(id).unwrap(), saved);
 }
+
+#[test]
+fn activation_preserves_newer_archived_revisions_even_with_identical_strokes() {
+    let f = Fixture::new();
+    let lib = &f.library;
+    let id = f.doc.document_id;
+    let key = ContentHash::of(b"archive");
+    let blank = lib.drawing(id).unwrap();
+    let saved = lib
+        .drawing_for_render(id, &key, Some(blank.clone()))
+        .unwrap();
+    let latest = lib
+        .drawing_for_render(id, &key, Some(saved.clone()))
+        .unwrap();
+    assert!(
+        lib.activate_score_memory(
+            id,
+            None,
+            key.as_str(),
+            blank.revision,
+            latest.clone(),
+            &json!({})
+        )
+        .unwrap()
+    );
+    assert_eq!(lib.drawing(id).unwrap(), latest);
+    assert_eq!(
+        lib.drawing_for_render(id, &key, Some(saved))
+            .unwrap_err()
+            .code,
+        ErrorCode::Conflict
+    );
+}

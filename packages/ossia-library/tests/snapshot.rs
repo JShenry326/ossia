@@ -735,3 +735,100 @@ fn clearing_legacy_shared_ink_preserves_the_earlier_revision() {
             .is_empty()
     );
 }
+
+#[test]
+fn reactivated_render_rejects_stale_ink_after_archiving() {
+    let f = Fixture::new();
+    let id = f.doc.document_id;
+    let first = f.doc.head_version_id.unwrap();
+    let lib = &f.library;
+    let second = f.change("second");
+    let head = f.restore(first).unwrap();
+    let (key, ink) = workspace_ink(&f, head.version_id);
+    let saved = lib.drawing_for_render(id, &key, Some(ink)).unwrap();
+
+    let new_key = lib
+        .render_version(&f.engine, id, second.version_id, &RunContext::default())
+        .unwrap()
+        .render_key;
+    let empty = Drawing {
+        revision: 0,
+        strokes: vec![],
+    };
+    let activate = |from: &ContentHash, to: &ContentHash, drawing: Drawing| {
+        assert!(
+            lib.activate_score_memory(
+                id,
+                Some(from.as_str()),
+                to.as_str(),
+                lib.drawing(id).unwrap().revision,
+                drawing,
+                &serde_json::json!({})
+            )
+            .unwrap()
+        );
+    };
+    activate(&key, &new_key, empty.clone());
+
+    activate(&new_key, &key, saved.clone());
+    let latest = lib.drawing(id).unwrap();
+
+    activate(&key, &new_key, empty);
+    assert!(latest.revision > saved.revision);
+    let mut stale = saved;
+    stale.strokes.clear();
+    let result = lib.drawing_for_render(id, &key, Some(stale));
+    assert_eq!(result.unwrap_err().code, ErrorCode::Conflict);
+    assert_eq!(lib.drawing_for_render(id, &key, None).unwrap(), latest);
+    let mut clear = latest;
+    clear.strokes.clear();
+    let updated = lib.drawing_for_render(id, &key, Some(clear)).unwrap();
+    assert_eq!(
+        lib.drawing_for_version(id, &key, head.version_id, None)
+            .unwrap(),
+        updated
+    );
+}
+
+#[test]
+fn reactivation_preserves_independently_edited_version_ink() {
+    let f = Fixture::new();
+    let lib = &f.library;
+    let id = f.doc.document_id;
+    let first = f.doc.head_version_id.unwrap();
+    let (key, ink) = workspace_ink(&f, first);
+    let saved = lib.drawing_for_render(id, &key, Some(ink)).unwrap();
+    let other = ContentHash::of(b"draft");
+    let mut blank = saved.clone();
+    blank.strokes.clear();
+    assert!(
+        lib.activate_score_memory(
+            id,
+            Some(key.as_str()),
+            other.as_str(),
+            saved.revision,
+            blank.clone(),
+            &serde_json::json!({})
+        )
+        .unwrap()
+    );
+    let independent = lib
+        .drawing_for_version(id, &key, first, Some(blank))
+        .unwrap();
+    assert!(
+        lib.activate_score_memory(
+            id,
+            Some(other.as_str()),
+            key.as_str(),
+            lib.drawing(id).unwrap().revision,
+            saved,
+            &serde_json::json!({})
+        )
+        .unwrap()
+    );
+    assert_eq!(lib.drawing(id).unwrap().strokes.len(), 1);
+    assert_eq!(
+        lib.drawing_for_version(id, &key, first, None).unwrap(),
+        independent
+    );
+}
