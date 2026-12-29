@@ -155,7 +155,7 @@ test('external language changes update management settings', async ({ page }) =>
 });
 
 test('management descriptions wrap while controls stay on one row', async ({ page }, testInfo) => {
-  await mockManagement(page, { ossiaOmrEnabled: true });
+  await mockManagement(page);
   await page.goto('/main.html');
   await page.getByRole('button', { name: '常规', exact: true }).click();
   for (const language of ['zh-CN', 'en-US']) {
@@ -191,10 +191,10 @@ test('management descriptions wrap while controls stay on one row', async ({ pag
       if (language === 'en-US' && width === 1080) {
         await page.screenshot({ path: testInfo.outputPath('omr-settings-english.png') });
       }
-      const keyRow = page.locator('.github-token-row').first();
-      const [copyLeft, controlLeft] = await keyRow.evaluate((row) => {
+      const modelRow = page.locator('.settings-row').filter({ hasText: 'Audiveris' }).first();
+      const [copyLeft, controlLeft] = await modelRow.evaluate((row) => {
         const copy = row.querySelector('.setting-copy')?.getBoundingClientRect();
-        const control = row.querySelector('.github-token-control')?.getBoundingClientRect();
+        const control = row.querySelector('.omr-install-control')?.getBoundingClientRect();
         return [copy?.left ?? 0, control?.left ?? 0];
       });
       expect(controlLeft).toBeGreaterThan(copyLeft + 100);

@@ -831,9 +831,7 @@ async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
         .store(false, std::sync::atomic::Ordering::Release);
     let preferences = UiPreferences {
         audiveris_enabled: true,
-        ossia_omr_enabled: Some(true),
-        ossia_omr_provider: OssiaOmrProvider::Ossia,
-        ossia_omr_token: Some("test-token".into()),
+        homr_enabled: true,
         ..UiPreferences::default()
     };
     preferences::save(f.root.path(), &preferences).unwrap();
@@ -857,7 +855,7 @@ async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
         musicxml_converter: None,
         midi_notation: None,
         audio_options: None,
-        model_service: Some("ossia".into()),
+        model_service: Some("homr".into()),
         title: None,
         format: None,
         path: input.into_owned(),

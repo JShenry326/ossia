@@ -42,7 +42,7 @@
   },
   {
     "name": "ossia_model_services",
-    "description": "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. Remote readiness means configured, not verified online. See the import guide.",
+    "description": "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. See the import guide.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

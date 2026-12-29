@@ -76,8 +76,6 @@ fn catalog_includes_disabled_and_auxiliary_models() {
         "basic-pitch",
         "rosvot",
         "duet",
-        "ossia",
-        "custom",
     ] {
         let entry = entries.iter().find(|entry| entry["id"] == id).unwrap();
         assert_eq!(entry["enabled"], false, "{id}");
@@ -126,38 +124,13 @@ fn compact_purposes_match_individual_model_details() {
 #[test]
 fn default_catalog_returns_only_ready_enabled_services() {
     let home = tempfile::tempdir().unwrap();
-    let mut prefs = UiPreferences {
-        ossia_omr_enabled: Some(true),
-        ossia_omr_provider: OssiaOmrProvider::Custom,
-        ossia_omr_url: Some("https://example.com".into()),
-        ossia_omr_custom_token: Some("example-token".into()),
+    let prefs = UiPreferences {
         copisteria_enabled: true,
         ..Default::default()
     };
     crate::preferences::save(home.path(), &prefs).unwrap();
     let entries = catalog(home.path(), CatalogArgs::default()).unwrap();
-    assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0]["id"], "custom");
-    assert_eq!(entries[0]["ready"], true);
-    assert_eq!(entries[0]["status"], "configured");
-    assert!(entries[0]["purpose"].as_str().unwrap().contains("remote"));
-    assert!(entries[0].get("detail").is_none());
-    prefs.ossia_omr_custom_token = None;
-    crate::preferences::save(home.path(), &prefs).unwrap();
-    assert!(
-        catalog(home.path(), CatalogArgs::default())
-            .unwrap()
-            .is_empty()
-    );
-    let detail = catalog(
-        home.path(),
-        CatalogArgs {
-            id: Some("custom".into()),
-            ..Default::default()
-        },
-    )
-    .unwrap();
-    assert_eq!(detail[0]["reason"], "configuration-invalid");
+    assert!(entries.is_empty());
 }
 
 #[test]
@@ -193,25 +166,17 @@ fn detail_preserves_unknowns_and_reports_noncommercial_license() {
 }
 
 #[test]
-fn enabled_remote_configuration_is_not_a_connectivity_test() {
+fn full_catalog_only_lists_local_models() {
     let home = tempfile::tempdir().unwrap();
-    let prefs = UiPreferences {
-        ossia_omr_enabled: Some(true),
-        ossia_omr_provider: OssiaOmrProvider::Custom,
-        ..Default::default()
-    };
-    crate::preferences::save(home.path(), &prefs).unwrap();
     let entries = catalog(
         home.path(),
         CatalogArgs {
-            id: Some("custom".into()),
+            all: true,
             ..Default::default()
         },
     )
     .unwrap();
-    assert_eq!(entries[0]["enabled"], true);
-    assert_eq!(entries[0]["reason"], "configuration-invalid");
-    assert_eq!(entries[0]["installed"], Value::Null);
+    assert!(entries.iter().all(|s| s["location"] == "local"));
 }
 
 #[test]

@@ -2,9 +2,9 @@ use super::*;
 
 #[test]
 fn diagnostics_are_deduplicated_and_redacted() {
-    let root = Path::new("/var/lib/ossia-omr/jobs/abc");
-    let log = "WARN Reading /var/lib/ossia-omr/jobs/abc/out/a.xml\n\
-               WARN Reading /var/lib/ossia-omr/jobs/abc/out/a.xml\n\
+    let root = Path::new("/var/lib/ossia/omr/jobs/abc");
+    let log = "WARN Reading /var/lib/ossia/omr/jobs/abc/out/a.xml\n\
+               WARN Reading /var/lib/ossia/omr/jobs/abc/out/a.xml\n\
                INFO ignored";
     let diagnostics = diagnostics(log, root);
     assert_eq!(diagnostics.len(), 1);

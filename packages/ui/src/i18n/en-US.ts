@@ -129,18 +129,6 @@ export const enUS = {
     'Cleanup complete. Cache within the limit is kept and automatic cleanup continues with the current setting.',
   storageLoadFailed: 'Could not read storage usage',
   storageCleanupFailed: 'Could not clean storage',
-  ossiaOmrEnabled: 'Enable Ossia OMR recognition',
-  omrEnabledDescription:
-    'Ossia OMR provides online recognition without additional downloads or installation.',
-  ossiaOmrProvider: 'Service provider',
-  omrServiceDescription:
-    'Choose the Ossia OMR online service or connect to a self-hosted OMR service. View the self-hosting guide on GitHub',
-  omrServiceOssia: 'Ossia OMR',
-  omrServiceCustom: 'Custom',
-  ossiaOmrUrl: 'Service address',
-  omrUrlDescription: 'Address of a self-hosted OMR service.',
-  ossiaOmrToken: 'Access key',
-  omrTokenDescription: 'Used for authentication.',
   omrLocalAvailableVersion: ' Update available: {version}.',
   modelUpdateAvailable: 'Update available',
   modelUpdateAction: 'Update {model}',
@@ -162,7 +150,6 @@ export const enUS = {
   omrLocalDownloadDescription:
     'Enabling downloads and installs Audiveris{version} (approximately 85 MB).',
   omrLocalInstalledDescription: 'Audiveris{version} is downloaded locally.',
-  omrDocsPunctuation: '.',
   omrLanguageDownloadedUnknown: ', downloaded',
   omrLanguageUpdateAvailable: ', update available',
   omrLanguageEnd: '.',
@@ -178,10 +165,8 @@ export const enUS = {
   omrLanguageChineseInstalledDescription:
     sharedMessages.omrLanguageChineseInstalledDescription['en-US'],
   omrLocalUnsupported: 'This platform is not supported.',
-  omrSelfHostedDocs: 'View the self-hosting guide on GitHub',
   omrAudiverisWebsite: 'View Audiveris on GitHub',
   omrLocalDownloading: 'Downloading…{percent}%',
-  omrSettingsSaveFailed: 'Could not save score transcription settings',
   loading: 'Loading…',
   saveFailed: 'Could not save settings',
   startupFailed: 'Could not update launch at login',

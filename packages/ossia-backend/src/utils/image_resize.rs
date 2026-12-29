@@ -30,7 +30,7 @@ pub(super) fn resize(path: &str, output_path: &str, scale: f64, bytes: &[u8]) ->
         ImageFormat::Jpeg => ossia_types::OmrSourceFormat::Jpeg,
         _ => return Err(invalid("resize-image supports PNG and JPEG images")),
     };
-    ossia_models::formats::validate(format, None, None, bytes)?;
+    ossia_models::formats::validate(format, bytes)?;
     let _guard = RESIZE_WORKER
         .lock()
         .map_err(|_| storage("image resize worker unavailable"))?;

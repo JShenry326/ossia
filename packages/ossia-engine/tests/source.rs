@@ -40,16 +40,16 @@ fn musicxml_source_paths_are_not_carried_into_converted_headers() {
     let input = br#"<?xml version="1.0"?>
 <score-partwise>
   <identification>
-    <source>/var/lib/ossia-omr/jobs/example/input.pdf</source>
+    <source>/var/lib/ossia/omr/jobs/example/input.pdf</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">/var/lib/ossia-omr/jobs/example/input.pdf</miscellaneous-field>
+      <miscellaneous-field name="source-file">/var/lib/ossia/omr/jobs/example/input.pdf</miscellaneous-field>
     </miscellaneous>
   </identification>
 </score-partwise>
 "#;
     let stripped = source::strip_musicxml_source_paths(input);
     let text = String::from_utf8(stripped).unwrap();
-    assert!(!text.contains("/var/lib/ossia-omr"));
+    assert!(!text.contains("/var/lib/ossia/omr"));
     assert!(text.contains("<score-partwise>"));
     assert!(text.contains("<miscellaneous>"));
 }

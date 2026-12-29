@@ -40,7 +40,7 @@ pub(crate) fn validate(
         image::ImageFormat::Jpeg => OmrSourceFormat::Jpeg,
         _ => return Err(invalid("enhance-image supports PNG and JPEG images")),
     };
-    ossia_models::formats::validate(format, None, None, bytes)?;
+    ossia_models::formats::validate(format, bytes)?;
     let preferences = crate::preferences::load(home)?;
     if !crate::audio_models::supported()
         || !preferences.realesrgan_enabled
@@ -169,7 +169,7 @@ pub(crate) fn run(
     if data.len() > 128 * 1024 * 1024 {
         return Err(invalid("enhanced PNG exceeds 128 MiB"));
     }
-    ossia_models::formats::validate(OmrSourceFormat::Png, None, None, &data)?;
+    ossia_models::formats::validate(OmrSourceFormat::Png, &data)?;
     let output = Path::new(output_path);
     let mut staged = tempfile::NamedTempFile::new_in(
         output

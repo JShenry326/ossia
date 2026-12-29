@@ -364,7 +364,6 @@ test('Real-ESRGAN variants are enabled and cancelled independently', async ({ pa
     'homr',
     'Copisteria',
     'Audiveris',
-    'Ossia OMR',
     'Real-ESRGAN',
   ]);
   await expect(page.getByRole('heading', { name: '乐谱转写模型', level: 2 })).toBeVisible();

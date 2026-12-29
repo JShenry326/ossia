@@ -58,15 +58,7 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
     all.transkun_enabled = true;
     all.basic_pitch_enabled = true;
     all.rosvot_enabled = true;
-    all.ossia_omr_enabled = Some(true);
-    all.ossia_omr_provider = OssiaOmrProvider::Ossia;
     let mut services = list_with_preferences(home, None, None, &all)?;
-    all.ossia_omr_provider = OssiaOmrProvider::Custom;
-    services.extend(
-        list_with_preferences(home, Some("score_transcription"), None, &all)?
-            .into_iter()
-            .filter(|s| s.id == "custom"),
-    );
     for (id, name, on, installed) in [
         (
             "beat-this",
@@ -122,7 +114,6 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
             _ => enabled.iter().any(|s| s.id == id),
         };
         let supported = match id {
-            "ossia" | "custom" => true,
             "audiveris" => cfg!(any(
                 target_os = "macos",
                 all(target_os = "windows", target_arch = "x86_64")
@@ -147,8 +138,7 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
         } else {
             "score-recognition"
         };
-        let installed =
-            (service.location == "local" && supported).then_some(service.status == "installed");
+        let installed = supported.then_some(service.status == "installed");
         let corrupt = supported && !service.ready && has_complete_files(home, id);
         let (reason, remedy) = if !supported {
             (
@@ -159,11 +149,6 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
             (
                 Some("disabled"),
                 Some("Enable this model in Model services settings."),
-            )
-        } else if !service.ready && service.location == "remote" {
-            (
-                Some("configuration-invalid"),
-                Some("Complete the service configuration in Model services settings."),
             )
         } else if corrupt {
             (
@@ -376,13 +361,6 @@ fn description(id: &str) -> Description {
                 "Trained primarily on M4Singer (CC BY-NC-SA 4.0) and MIR-ST500; review upstream dataset terms when evaluating commercial use.",
             ),
             Some("https://github.com/RickyL-2000/ROSVOT"),
-        ),
-        "ossia" | "custom" => (
-            "Sends score images or PDFs to a remote service for transcription.",
-            "Configuration does not establish connectivity or recognition quality. The source file is sent to the service; custom service capabilities depend on its provider.",
-            "Determined by service provider",
-            None,
-            None,
         ),
         _ if id.starts_with("muscriptor-") => (
             "Transcribes multi-instrument audio to MIDI, including drum hits. Use midiNotation.partSelection to extract parts from a mix.",

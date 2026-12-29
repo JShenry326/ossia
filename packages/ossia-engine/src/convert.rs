@@ -364,7 +364,7 @@ impl Engine {
             | InputFormat::Jpeg
             | InputFormat::Tiff => {
                 return Err(AppError::unsupported(
-                    "PDF and image imports require the remote OMR engine backend",
+                    "PDF and image imports require a local score recognition model",
                 ));
             }
         };

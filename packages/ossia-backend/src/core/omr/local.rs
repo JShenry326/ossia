@@ -11,7 +11,7 @@ pub(super) fn transcribe(
     input: &[u8],
     context: &RunContext,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>)> {
-    ossia_models::formats::validate(format, None, None, input)?;
+    ossia_models::formats::validate(format, input)?;
     context.timing_stage(Some("waiting-for-model"));
     let _guard = loop {
         context.check()?;

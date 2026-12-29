@@ -34,8 +34,6 @@ import type {
   ManagementSnapshot,
   MobimmlPianoStatus,
   MuscriptorInstallStatus,
-  OssiaOmrProvider,
-  OssiaOmrSettingsChange,
   RealEsrganInstallStatus,
   StartupAction,
   StorageCacheLimit,
@@ -595,54 +593,6 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
     }
   }
 
-  async function saveOssiaOmrSettings(change: OssiaOmrSettingsChange) {
-    if (!native) return false;
-    setPreferencesBusy(true);
-    try {
-      const saved = await invoke<ManagementPreferences>('management_ossia_omr_settings_set', {
-        change,
-      });
-      setPreferences(
-        (current) =>
-          current && {
-            ...saved,
-            language:
-              current.language !== preferences?.language ? current.language : saved.language,
-          },
-      );
-      return true;
-    } catch (caught) {
-      notify(`${t('omrSettingsSaveFailed')}: ${describe(caught)}`, 'error');
-      return false;
-    } finally {
-      setPreferencesBusy(false);
-    }
-  }
-
-  async function clearOssiaOmrToken(service: OssiaOmrProvider) {
-    if (!native) return false;
-    setPreferencesBusy(true);
-    try {
-      const saved = await invoke<ManagementPreferences>('management_ossia_omr_settings_set', {
-        change: { provider: service, url: null, token: null, clearUrl: false, clearToken: true },
-      });
-      setPreferences(
-        (current) =>
-          current && {
-            ...saved,
-            language:
-              current.language !== preferences?.language ? current.language : saved.language,
-          },
-      );
-      return true;
-    } catch (caught) {
-      notify(`${t('omrSettingsSaveFailed')}: ${describe(caught)}`, 'error');
-      return false;
-    } finally {
-      setPreferencesBusy(false);
-    }
-  }
-
   function openExternal(url: string) {
     if (!native) return;
     void invoke('open_external_url', { url }).catch((caught) => notify(describe(caught), 'error'));
@@ -949,8 +899,6 @@ export function MainContent({ native, preferences, setPreferences, notify }: Mai
               audiveris={audiveris}
               languages={languages}
               realEsrgan={realEsrgan}
-              onOssiaOmrSave={saveOssiaOmrSettings}
-              onOssiaOmrClearToken={clearOssiaOmrToken}
               notify={notify}
               onAudiverisChanged={syncAudiverisEnabled}
             />

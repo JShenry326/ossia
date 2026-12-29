@@ -461,8 +461,7 @@ button {
     }
 
     .github-token-form,
-    .github-token-configured,
-    .omr-settings-actions {
+    .github-token-configured {
       justify-content: flex-start;
     }
 

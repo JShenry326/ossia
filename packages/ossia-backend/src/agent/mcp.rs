@@ -92,7 +92,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         read_tool::<crate::core::model_services::catalog::CatalogArgs>(
             "ossia_model_services",
-            "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. Remote readiness means configured, not verified online. See the import guide.",
+            "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. See the import guide.",
         ),
         read_tool::<crate::midi_notes::MidiNotesArgs>(
             "ossia_midi_notes",

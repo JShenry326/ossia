@@ -65,7 +65,6 @@ fn main() {
             "management_agents_forget",
             "management_preferences",
             "management_preferences_change",
-            "management_ossia_omr_settings_set",
             "management_muscriptor_status",
             "management_realesrgan_status",
             "management_realesrgan_set_enabled",

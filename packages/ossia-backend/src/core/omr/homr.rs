@@ -18,7 +18,7 @@ pub(super) fn transcribe(
     input: &[u8],
     context: &RunContext,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>)> {
-    ossia_models::formats::validate(format, None, None, input)?;
+    ossia_models::formats::validate(format, input)?;
     if format == OmrSourceFormat::Tiff {
         return Err(crate::invalid("homr does not support TIFF input"));
     }

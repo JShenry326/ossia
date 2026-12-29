@@ -23,7 +23,7 @@ pub(super) fn transcribe(
     let _lease = crate::model_lease::shared(home, "copisteria").map_err(crate::storage)?;
     let model = crate::copisteria::active(home);
     context.check()?;
-    ossia_models::formats::validate(format, None, None, input)?;
+    ossia_models::formats::validate(format, input)?;
     if matches!(format, OmrSourceFormat::Tiff) {
         return Err(crate::invalid("Copisteria does not yet support TIFF input"));
     }

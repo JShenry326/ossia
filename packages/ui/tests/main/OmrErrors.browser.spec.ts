@@ -468,20 +468,3 @@ test('installed files have installed descriptions even when a language is disabl
   await page.getByRole('switch', { name: '启用 Audiveris 模型' }).click();
   await expect(page.getByText('Audiveris 5.11.0 已下载到本地。')).toBeVisible();
 });
-
-test('remote recognition switch save failure is shown in a toast', async ({ page }, testInfo) => {
-  await openRecognition(page);
-  await page.evaluate(() => {
-    type Bridge = { invoke: (command: string, args?: unknown) => Promise<unknown> };
-    const bridge = (window as unknown as { __TAURI_INTERNALS__: Bridge }).__TAURI_INTERNALS__;
-    const original = bridge.invoke;
-    bridge.invoke = async (command, args) => {
-      if (command === 'management_ossia_omr_settings_set')
-        throw { code: 'storage-error', message: '模拟设置保存失败' };
-      return original(command, args);
-    };
-  });
-  await page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }).click();
-  await expect(page.locator('.toast-region').getByRole('alert')).toContainText('模拟设置保存失败');
-  await page.screenshot({ path: testInfo.outputPath('remote-error.png') });
-});

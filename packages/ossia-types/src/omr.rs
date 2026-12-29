@@ -1,29 +1,6 @@
 use crate::*;
 
-/// Fixed remote OMR endpoint provided by Ossia.
-pub const OSSIA_OMR_URL: &str = "https://ossia.maisow.com/omr";
-
-/// Provider of the remote Ossia OMR endpoint selected by the user.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    Default,
-    PartialEq,
-    Eq,
-    Serialize,
-    Deserialize,
-    schemars::JsonSchema,
-    ts_rs::TS,
-)]
-#[serde(rename_all = "snake_case")]
-pub enum OssiaOmrProvider {
-    #[default]
-    Ossia,
-    Custom,
-}
-
-/// Input formats accepted by the current Ossia OMR protocol.
+/// Input formats supported by local score recognition.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS,
 )]
@@ -60,52 +37,6 @@ impl TryFrom<InputFormat> for OmrSourceFormat {
             )),
         }
     }
-}
-
-/// Durable state of one job in the current Ossia OMR protocol.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
-#[serde(rename_all = "camelCase")]
-pub struct OmrJob {
-    pub job_id: JobId,
-    pub state: JobState,
-    pub phase: String,
-    pub queue_position: Option<u32>,
-    pub source_format: OmrSourceFormat,
-    pub input_hash: ContentHash,
-    pub output_hash: Option<ContentHash>,
-    pub audiveris_version: Option<String>,
-    pub languages: Vec<String>,
-    #[serde(default)]
-    pub diagnostics: Vec<Diagnostic>,
-    pub error: Option<AppError>,
-}
-
-/// Public capabilities of the current Audiveris-based Ossia OMR protocol.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
-#[serde(rename_all = "camelCase")]
-pub struct OmrCapabilities {
-    pub service_version: String,
-    pub audiveris_version: String,
-    pub formats: Vec<OmrSourceFormat>,
-    pub languages: Vec<String>,
-    pub max_upload_bytes: u64,
-    pub max_job_seconds: u64,
-}
-
-/// Remote Ossia OMR configuration submitted by the management window.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema, ts_rs::TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OssiaOmrSettingsChange {
-    #[serde(default)]
-    #[ts(optional)]
-    pub enabled: Option<bool>,
-    pub provider: OssiaOmrProvider,
-    pub url: Option<String>,
-    pub token: Option<String>,
-    #[serde(default)]
-    pub clear_url: bool,
-    #[serde(default)]
-    pub clear_token: bool,
 }
 
 /// Download state for the local Audiveris installation.

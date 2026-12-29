@@ -265,7 +265,6 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
             commands::agents::management_agents_forget,
             commands::preferences::management_preferences,
             commands::preferences::management_preferences_change,
-            commands::preferences::management_ossia_omr_settings_set,
             commands::preferences::management_autostart_set,
             commands::library::management_open_service,
             commands::library::management_storage_status,
