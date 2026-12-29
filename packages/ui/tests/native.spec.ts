@@ -217,10 +217,14 @@ test('@ci-native Jianpu starts at a selected measure and follows the score onto 
 });
 
 test('@ci-native real score drawing persists and exports with the score', async ({ page }) => {
+  // The offline package test uses the same music and deduplicates by source.
+  const drawingSource = path.join(temporary, 'drawing.ly');
+  await fs.copyFile(path.join(fixtures, 'inline-staff.ly'), drawingSource);
+  await fs.appendFile(drawingSource, '\n% Drawing export fixture\n');
   await waitJob(
     await cli<Job>('import', {
       title: '自由绘画回归',
-      path: path.join(fixtures, 'inline-staff.ly'),
+      path: drawingSource,
       format: 'ly',
       confirmation: null,
       author: 'test',
