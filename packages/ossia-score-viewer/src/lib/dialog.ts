@@ -11,7 +11,7 @@ function supportsTopLayerExit() {
   const probe = document.createElement('div');
   probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
   document.body.append(probe);
-  void getComputedStyle(probe).display;
+  getComputedStyle(probe).getPropertyValue('display');
   probe.style.display = 'none';
   topLayerExit = getComputedStyle(probe).display === 'block';
   probe.remove();

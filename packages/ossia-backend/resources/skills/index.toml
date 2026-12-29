@@ -320,12 +320,8 @@ turns = [
     "教师答案.pdf",
     "示范音频.wav",
   ], filePreviews = [
-    { name = "学生题目.pdf", pages = [
-      "make-rhythm-dictation/assets/student-pdf-1.webp",
-    ] },
-    { name = "教师答案.pdf", pages = [
-      "make-rhythm-dictation/assets/teacher-pdf-1.webp",
-    ] },
+    { name = "学生题目.pdf", pages = ["make-rhythm-dictation/assets/student-pdf-1.webp"] },
+    { name = "教师答案.pdf", pages = ["make-rhythm-dictation/assets/teacher-pdf-1.webp"] },
   ], image = "make-rhythm-dictation/assets/student-worksheet-and-teacher-answer.webp" },
   { prompt = { "zh-CN" = "示范前加一小节清楚的预备拍，学生题面和答案都还是四小节，可以吗？", "en-US" = "Add one measure of count-in to the audio, keeping the worksheet and answer at four measures." }, reply = { "zh-CN" = "已在音频开头加四个较高的预备拍，正式听写和答案仍为四小节。", "en-US" = "Added four higher-pitched count-in beats; the exercise and answer remain four measures." }, files = [
     "示范音频（含预备拍）.wav",
