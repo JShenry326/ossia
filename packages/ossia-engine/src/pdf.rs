@@ -107,7 +107,7 @@ fn inherited<'a>(document: &'a Document, mut id: ObjectId, key: &[u8]) -> Option
 fn pdf_number(value: &Object) -> Option<f64> {
     match value {
         Object::Integer(n) => Some(*n as f64),
-        Object::Real(n) => Some(*n as f64),
+        Object::Real(n) => Some(*n),
         _ => None,
     }
 }

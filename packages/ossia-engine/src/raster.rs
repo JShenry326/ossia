@@ -35,18 +35,26 @@ impl Engine {
         if quality.is_some_and(|quality| !(1..=100).contains(&quality)) {
             return Err(AppError::invalid("PNG quality must be 1..100"));
         }
-        let mut options = usvg::Options::default();
-        options.image_href_resolver.resolve_string = Box::new(|_, _| None);
-        options.image_href_resolver.resolve_data = Box::new(|_, _, _| None);
-        options.fontdb_mut().load_system_fonts();
-        options.fontdb_mut().load_fonts_dir(
+        let mut fontdb = usvg::fontdb::Database::new();
+        fontdb.load_system_fonts();
+        fontdb.load_fonts_dir(
             self.root
                 .join(format!("share/lilypond/{}/fonts", self.version)),
         );
+        let fontdb = std::sync::Arc::new(fontdb);
+        let db = fontdb.clone();
+        let font = usvg::FontdbResolver::new(move || db);
+        let resolvers = usvg::Resolvers {
+            font: &font,
+            image_href: usvg::ImageHrefResolver {
+                resolve_string: Box::new(|_, _, _| None),
+                resolve_data: Box::new(|_, _, _, _| None),
+            },
+        };
         let svg = std::str::from_utf8(svg)
             .map_err(|_| AppError::new(ErrorCode::InvalidEncoding, "preview SVG is not UTF-8"))?;
         let normalized = crate::source::normalize_svg_colors(svg)?;
-        let tree = usvg::Tree::from_str(&normalized, &options)
+        let tree = usvg::Tree::from_str(&normalized, &usvg::Options::default(), &resolvers)
             .map_err(|e| AppError::invalid(format!("invalid preview SVG: {e}")))?;
         let scale = width as f32 / tree.size().width();
         let height = (tree.size().height() * scale).ceil() as u32;
@@ -54,7 +62,7 @@ impl Engine {
             return Err(AppError::invalid("PNG exceeds 16 million pixels"));
         }
         let mut fonts = Vec::new();
-        for face in options.fontdb.faces() {
+        for face in fontdb.faces() {
             let source = match &face.source {
                 usvg::fontdb::Source::File(path) => {
                     let meta = fs::metadata(path).map_err(io_error)?;
@@ -78,7 +86,7 @@ impl Engine {
                 width,
                 quality,
                 transparent,
-                "resvg-0.50.0-png-v2",
+                "resvg-0.51.0-png-v2",
                 fonts,
             ))
             .unwrap(),
