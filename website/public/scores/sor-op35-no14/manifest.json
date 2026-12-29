@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "revision": "3b1d713dfc7fab06b46a234e6dc9734e461254f78db85c8dc654936a0b694aed",
+  "instruments": [
+    "guitar"
+  ],
+  "render": {
+    "renderKey": "97c025e21ecef4922216ae5807da8976cc6201acb797be7efe5d04cae16977ff",
+    "manifest": {
+      "sourceHash": "888db35cbe07c9ecfb863e69e3478a7ebd8fd82dbb4e26b20022fdb3ad82abc9",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "88cd9b7f4868afb73ea5402cdba22d3bd2a95bc1b0d014b31d67566678c5354a",
+          "bytes": 278179
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "c6437721cebcd5a481b0b375448e5c20c81721784fe6b83fd180e5530747dd7f",
+          "bytes": 352261
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "888db35cbe07c9ecfb863e69e3478a7ebd8fd82dbb4e26b20022fdb3ad82abc9",
+    "instruments": {}
+  },
+  "slug": "sor-op35-no14",
+  "title": {
+    "zh": "A 小调练习曲（Op. 35 No. 14）",
+    "en": "Étude in A minor (Op. 35 No. 14)"
+  },
+  "order": 27,
+  "subtitle": {
+    "zh": "古典吉他 · 五线谱与六线谱",
+    "en": "Classical guitar · Standard notation & TAB"
+  },
+  "author": {
+    "zh": "费尔南多·索尔",
+    "en": "Fernando Sor"
+  },
+  "categories": [
+    "guitar"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 64, Jakob Bagterp (public domain)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=64",
+    "adaptation": {
+      "zh": "保留原谱指法，加入标准调弦六线谱。播放时按反复记号演奏两个乐段。",
+      "en": "The edition retains the printed fingering and adds standard-tuning TAB. Playback repeats both sections."
+    }
+  }
+}

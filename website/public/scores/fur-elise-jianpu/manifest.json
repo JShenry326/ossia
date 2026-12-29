@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "revision": "a1e4bf276a575035de53ca735c3892bcd7eec64a9680397742f269e2fe65cbb3",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "ddaa0366b288a00dc4ffb227cbc6c8463f1b0a773316470413d0220d66b68649",
+    "manifest": {
+      "sourceHash": "4b426d6353ef4dfd6a87734e9835de855551d76c7b03c1ebf31480b116ca26f8",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "931ec2bb5498547875fada0b6b53c484d51680b58d007a7cd0565ea4e12756db",
+          "bytes": 513167
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "db9f7c6c99049fc0a6482885f0ca0d76f9f03e0505a7d19caf49df4e0adf04f8",
+          "bytes": 498716
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "84c5cac7c4368d93aa75a1d201af7d4a4ef0efc7b332a07b8de489502df25a5a",
+          "bytes": 438749
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "4b426d6353ef4dfd6a87734e9835de855551d76c7b03c1ebf31480b116ca26f8",
+    "instruments": {}
+  },
+  "slug": "fur-elise-jianpu",
+  "title": {
+    "zh": "致爱丽丝（WoO 59）",
+    "en": "Für Elise (WoO 59)"
+  },
+  "order": 29,
+  "author": {
+    "zh": "路德维希·范·贝多芬",
+    "en": "Ludwig van Beethoven"
+  },
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Beethovens Werke, series 25, no. 298, pp. 354–356, plate B.298",
+    "sourceUrl": "https://imslp.org/wiki/F%C3%BCr_Elise,_WoO_59_(Beethoven,_Ludwig_van)",
+    "adaptation": {
+      "zh": "依据布赖特科普夫与黑特尔版制成双行钢琴简谱，保留双手声部、反复记号和踏板标记。",
+      "en": "Set in two-staff Jianpu from the Breitkopf & Härtel edition, retaining both hands, repeats and pedal markings."
+    }
+  },
+  "categories": [
+    "jianpu"
+  ],
+  "subtitle": {
+    "zh": "钢琴独奏 · 双行简谱",
+    "en": "Solo piano · Two-staff Jianpu"
+  }
+}

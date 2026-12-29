@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "revision": "5f0b4664c8941465fec127372456b300da45c055addbb56e4595d4054fc58dc5",
+  "instruments": [
+    "cello",
+    "viola",
+    "violin"
+  ],
+  "render": {
+    "renderKey": "6871ee4a13001fae705fd3626ff678e0075c7f8189148669c5a5024ef1534177",
+    "manifest": {
+      "sourceHash": "5494ca216d415b13f590190e2affcfab36a8068c8d7ae7f76a2e73e8f05fc73d",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "f4bc80721c3065afcfcd04d92dc15f4afb71ed1f1fc7b7870bff4e6e64d1edc8",
+          "bytes": 467368
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "5494ca216d415b13f590190e2affcfab36a8068c8d7ae7f76a2e73e8f05fc73d",
+    "instruments": {}
+  },
+  "slug": "holly-and-ivy",
+  "title": {
+    "zh": "冬青与常春藤",
+    "en": "The Holly and the Ivy"
+  },
+  "order": 26,
+  "subtitle": {
+    "zh": "弦乐三重奏",
+    "en": "String trio"
+  },
+  "author": {
+    "zh": "传统曲调",
+    "en": "Traditional"
+  },
+  "source": {
+    "zh": "《圣诞颂歌》· 1922",
+    "en": "Christmas Carols (1922)"
+  },
+  "categories": [
+    "ensemble"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Christmas Carols (1922), The Holly and the Ivy",
+    "sourceUrl": "https://www.gutenberg.org/files/72492/72492-h/images/hollyivy.jpg",
+    "adaptation": {
+      "zh": "取自露西·布罗德伍德配和声的谱本。小提琴演奏旋律，中提琴和大提琴分奏改编的内声部与低音。",
+      "en": "The violin carries the melody. Viola and cello recast the inner and bass lines of Lucy E. Broadwood’s harmonization."
+    }
+  }
+}

@@ -231,11 +231,14 @@ export function localize(html, filename, lang, scores) {
 
 // Only group verified editions of the same work. Titles alone are ambiguous.
 const editions = [
+  ['fur-elise', 'fur-elise-jianpu'],
   ['bach-bwv-846-jianpu', 'bach-bwv-846-harmony'],
   ['bach-bwv-208', 'bach-bwv-208-duet'],
 ];
 
 const composers = new Map([
+  ['Fernando Sor', ['索尔', 'Sor']],
+  ['Wolfgang Amadeus Mozart', ['莫扎特', 'Mozart']],
   ['Johann Sebastian Bach', ['巴赫', 'Bach']],
   ['Ludwig van Beethoven', ['贝多芬', 'Beethoven']],
   ['Frédéric Chopin', ['肖邦', 'Chopin']],
