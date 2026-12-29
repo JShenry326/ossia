@@ -14,7 +14,6 @@ const config = JSON.parse(readFileSync('community/community.json'));
 const payload = compile(config);
 const files = [...new Set(config.channels.flatMap((ch) => (ch.image ? [ch.image] : [])))];
 const name = 'community.json';
-const official = 'https://ossia.apporz.com';
 
 const publicKey = readFileSync('community/public.pem');
 
@@ -87,48 +86,24 @@ function retainedImages() {
   return paths;
 }
 
-async function fetchCommunity(origin, path) {
-  const url = origin + '/community/' + path;
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'ossia-community/1.0 (+https://github.com/micooz/ossia)',
-      Accept: path === name ? 'application/json' : 'image/png',
-    },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok && response.status !== 404) {
-    const details = ['server', 'cf-ray', 'cf-mitigated', 'x-github-request-id', 'x-cos-request-id']
-      .filter((key) => response.headers.has(key))
-      .map((key) => key + '=' + response.headers.get(key));
-    const message = [url, 'HTTP ' + response.status, ...details].join(' ');
-    if (
-      origin === official &&
-      response.status === 403 &&
-      response.headers.get('cf-mitigated') === 'challenge' &&
-      env.PAGES_SHA
-    ) {
-      // The build checks every revision on this first-parent chain. Only a
-      // successful deployment from that chain can stand in for a CDN read.
-      const deployed = env.PAGES_SHA;
-      if (
-        !/^[a-f0-9]{40}$/.test(deployed) ||
-        !git('rev-list', '--first-parent', 'HEAD').split('\n').includes(deployed) ||
-        (process.argv[2] !== 'build' && deployed !== git('rev-parse', 'HEAD'))
-      )
-        throw new Error('Unexpected Pages deployment: ' + deployed);
-      console.warn(message, 'Using Pages deployment', deployed);
-      return null;
-    }
-    throw new Error(message);
-  }
-  return response;
+function onMainHistory(sha) {
+  return (
+    /^[a-f0-9]{40}$/.test(sha) &&
+    git('rev-list', '--first-parent', 'HEAD').split('\n').includes(sha)
+  );
 }
 
-async function checkPublished(origin) {
-  const response = await fetchCommunity(origin, name);
-  if (!response || response.status === 404) return;
-  const envelope = await response.json();
+function checkPagesArtifact() {
+  if (env.PAGES_SHA !== git('rev-parse', 'HEAD')) throw new Error('Unexpected Pages deployment');
+  for (const path of [...files, name]) {
+    const expected =
+      path === name ? env.COMMUNITY_SHA : digest(readFileSync(join('community', path)));
+    if (digest(readFileSync(join(root, path))) !== expected)
+      throw new Error('Unexpected Pages artifact: ' + path);
+  }
+}
+
+function verifyPublished(envelope, origin) {
   const bytes = Buffer.from(envelope.payload, 'base64');
   if (!verify(null, bytes, publicKey, Buffer.from(envelope.signature, 'base64')))
     throw new Error('Invalid community signature at ' + origin);
@@ -142,33 +117,31 @@ async function checkPublished(origin) {
     throw new Error('Conflicting community revision ' + revision + ' at ' + origin);
 }
 
-async function checkPublication() {
-  checkHead();
-  await Promise.all([official, OSSIA_SOURCE].map(checkPublished));
-}
-
-async function check(origin, path, sha) {
+async function probe(path) {
+  const url = OSSIA_SOURCE + '/community/' + path;
+  const expected = digest(readFileSync(join(root, path)));
   for (let attempt = 0; attempt < 8; attempt++) {
     try {
-      const response = await fetchCommunity(origin, path);
-      if (!response) break;
-      const bytes = Buffer.from(await response.arrayBuffer());
-      if (!response.ok || digest(bytes) !== sha)
-        throw new Error('Unexpected content for ' + path + ' on ' + origin);
-      console.log('Verified', origin, path);
-      return bytes;
+      const response = await fetch(url, {
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error(url + ' HTTP ' + response.status);
+      if (digest(Buffer.from(await response.arrayBuffer())) !== expected)
+        throw new Error('Unexpected content at ' + url);
+      console.log('Verified', url);
+      return;
     } catch (error) {
       if (attempt === 7) throw error;
       await delay(5000);
     }
   }
-  const bytes = readFileSync(join(root, path));
-  if (digest(bytes) !== sha) throw new Error('Unexpected Pages artifact: ' + path);
-  console.log('Verified Pages artifact', path);
-  return bytes;
 }
 
 async function mirror() {
+  checkHead();
+  checkPagesArtifact();
   for (const key of ['BUCKET', 'REGION', 'SECRET_ID', 'SECRET_KEY'])
     if (!env['OSSIA_RELEASES_' + key]) throw new Error('Missing COS configuration: ' + key);
   const client = cosClient({
@@ -176,27 +149,76 @@ async function mirror() {
     secretKey: env.OSSIA_RELEASES_SECRET_KEY,
     securityToken: env.OSSIA_RELEASES_SECURITY_TOKEN,
   });
+  const bucket = env.OSSIA_RELEASES_BUCKET;
+  const region = env.OSSIA_RELEASES_REGION;
+  const key = (path) => objectKey(env.OSSIA_RELEASES_PREFIX, 'community', path);
+  const read = async (path) => {
+    const response = await client.getObject({ Bucket: bucket, Region: region, Key: key(path) });
+    return response.Body;
+  };
   for (const path of [...files, name]) {
-    if (path === name) await checkPublication();
+    if (path === name) {
+      checkHead();
+      // Only a missing object permits first publication. A missing bucket or
+      // denied read must never be interpreted as an empty directory.
+      const previous = await read(name).catch((error) => {
+        if (
+          error.statusCode === 404 &&
+          (error.code === 'NoSuchKey' || error.error?.Code === 'NoSuchKey')
+        )
+          return null;
+        throw error;
+      });
+      if (previous !== null) verifyPublished(JSON.parse(String(previous)), 'COS');
+    }
     const body = readFileSync(join(root, path));
     await putObject({
       client,
-      bucket: env.OSSIA_RELEASES_BUCKET,
-      region: env.OSSIA_RELEASES_REGION,
+      bucket,
+      region,
       acl: env.OSSIA_RELEASES_ACL,
-      key: objectKey(env.OSSIA_RELEASES_PREFIX, 'community', path),
+      key: key(path),
       body,
       contentType: path === name ? 'application/json' : 'image/png',
       cacheControl: path === name ? 'no-cache' : 'public,max-age=31536000,immutable',
     });
-    await check(OSSIA_SOURCE, path, digest(body));
+    if (digest(await read(path)) !== digest(body))
+      throw new Error('Unexpected COS object: ' + path);
+    console.log('Verified COS object', path);
   }
 }
 
 switch (process.argv[2]) {
+  case 'plan': {
+    const sha = env.MIRROR_SHA;
+    // Image paths contain their content hashes. Only the manifest, compiler
+    // and signing key affect the signed directory.
+    const changed =
+      env.FORCE_SYNC === 'true' ||
+      !onMainHistory(sha) ||
+      git(
+        'diff',
+        '--name-only',
+        sha,
+        'HEAD',
+        '--',
+        'community/community.json',
+        'community/public.pem',
+        'scripts/community/manifest.mjs',
+      ) !== '';
+    console.log(changed);
+    break;
+  }
+  case 'probe':
+    for (const path of [...files, name]) await probe(path);
+    break;
   case 'build': {
     const paths = retainedImages();
-    if (env.GITHUB_ACTIONS) await checkPublication();
+    if (env.GITHUB_ACTIONS) {
+      checkHead();
+      if (env.PAGES_SHA !== 'initial' && !onMainHistory(env.PAGES_SHA))
+        throw new Error('Unexpected Pages deployment: ' + env.PAGES_SHA);
+    }
     const envelope = signed(payload, env.OSSIA_COMMUNITY_SIGNING_KEY, publicKey);
     mkdirSync(join(root, 'images'), { recursive: true });
     for (const path of paths) {
@@ -210,17 +232,6 @@ switch (process.argv[2]) {
   case 'mirror':
     await mirror();
     break;
-  case 'stage': {
-    checkHead();
-    mkdirSync(join(root, 'images'), { recursive: true });
-    for (const path of files) {
-      const bytes = await check(official, path, digest(readFileSync(join('community', path))));
-      writeFileSync(join(root, path), bytes);
-    }
-    const envelope = await check(official, name, env.COMMUNITY_SHA);
-    writeFileSync(join(root, name), envelope);
-    break;
-  }
   default:
-    throw new Error('Expected build, stage or mirror');
+    throw new Error('Expected plan, build, mirror or probe');
 }

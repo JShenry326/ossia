@@ -17,6 +17,11 @@ on:
       - 'package.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
+    inputs:
+      sync_community:
+        description: Force a community mirror sync even when the directory is unchanged
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +38,7 @@ jobs:
     if: github.repository == 'micooz/ossia' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
+      sync_community: ${{ steps.sync.outputs.required }}
       directory_sha: ${{ steps.directory.outputs.sha }}
       pages_artifact: ${{ steps.pages-artifact.outputs.name }}
     steps:
@@ -61,6 +67,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" --jq '.[] | [.id,.sha] | @tsv')
+          if [ -z "$deployments" ]; then
+            echo "sha=initial" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           while read -r id sha; do
             [ -n "$id" ] || break
             state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state')
@@ -75,6 +85,22 @@ jobs:
           OSSIA_COMMUNITY_SIGNING_KEY: ${{ secrets.OSSIA_COMMUNITY_SIGNING_KEY }}
       - id: directory
         run: echo "sha=$(sha256sum website/dist/community/community.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Check the latest community mirror deployment
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_SYNC: ${{ inputs.sync_community }}
+        run: |
+          deployment=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=community-cos&per_page=1" --jq '.[0] | select(.) | [.id,.sha] | @tsv')
+          read -r id sha <<< "$deployment"
+          if [ -n "$id" ]; then
+            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state')
+            if [ "$state" = success ]; then
+              export MIRROR_SHA="$sha"
+            fi
+          fi
+          required=$(node scripts/community/publish.mjs plan)
+          echo "required=$required" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
           name: github-pages-${{ github.run_attempt }}
@@ -99,6 +125,8 @@ jobs:
 
   community:
     needs: [build, pages]
+    if: needs.build.outputs.sync_community == 'true'
+    environment: community-cos
     env:
       PAGES_SHA: ${{ github.sha }}
     runs-on: ubuntu-latest
@@ -124,11 +152,9 @@ jobs:
         run: |
           mkdir -p website/dist
           tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C website/dist
-      - run: node scripts/community/publish.mjs stage
-        env:
-          COMMUNITY_SHA: ${{ needs.build.outputs.directory_sha }}
       - run: node scripts/community/publish.mjs mirror
         env:
+          COMMUNITY_SHA: ${{ needs.build.outputs.directory_sha }}
           OSSIA_RELEASES_PREFIX: ${{ secrets.OSSIA_RELEASES_PREFIX }}
           OSSIA_RELEASES_BUCKET: ${{ secrets.OSSIA_RELEASES_BUCKET }}
           OSSIA_RELEASES_REGION: ${{ secrets.OSSIA_RELEASES_REGION }}
@@ -136,3 +162,7 @@ jobs:
           OSSIA_RELEASES_SECRET_KEY: ${{ secrets.OSSIA_RELEASES_SECRET_KEY }}
           OSSIA_RELEASES_SECURITY_TOKEN: ${{ secrets.OSSIA_RELEASES_SECURITY_TOKEN }}
           OSSIA_RELEASES_ACL: ${{ secrets.OSSIA_RELEASES_ACL }}
+      - name: Check public community CDN availability
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/community/publish.mjs probe
