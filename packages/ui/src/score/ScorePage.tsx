@@ -15,7 +15,7 @@ import { ToastRegion, useToasts } from '../components/Toast.tsx';
 import type {
   DocumentState,
   Job,
-  PlaybackPart,
+  ScorePlayback,
   UiLanguage,
   Version,
 } from '../generated/protocol.ts';
@@ -395,25 +395,27 @@ function ScoreApp({
     undefined,
     memory?.store,
   );
-  const [loadedParts, setLoadedParts] = useState<{ key: string; parts: PlaybackPart[] } | null>(
-    null,
-  );
+  const [loadedPlayback, setLoadedPlayback] = useState<{
+    key: string;
+    timeline: Pick<ScorePlayback, 'parts' | 'notes'>;
+  } | null>(null);
   const settingsRenderKey = playback.render?.renderKey;
-  const settingsParts = settingsRenderKey
-    ? loadedParts?.key === settingsRenderKey
-      ? loadedParts.parts
+  const settingsPlayback = settingsRenderKey
+    ? loadedPlayback?.key === settingsRenderKey
+      ? loadedPlayback.timeline
       : null
-    : [];
+    : { parts: [], notes: [] };
   useEffect(() => {
     let live = true;
-    setLoadedParts(null);
+    setLoadedPlayback(null);
     if (settingsRenderKey) {
       void loadScorePlayback(api, settingsRenderKey)
         .then((timeline) => {
-          if (live) setLoadedParts({ key: settingsRenderKey, parts: timeline.parts });
+          if (live) setLoadedPlayback({ key: settingsRenderKey, timeline });
         })
         .catch(() => {
-          if (live) setLoadedParts({ key: settingsRenderKey, parts: [] });
+          if (live)
+            setLoadedPlayback({ key: settingsRenderKey, timeline: { parts: [], notes: [] } });
         });
     }
     return () => {
@@ -486,7 +488,7 @@ function ScoreApp({
           drawing={drawing}
           webBaseUrl={state.status?.runtime.webBaseUrl ?? null}
           scoreSettings={scoreSettings}
-          playbackParts={settingsParts}
+          settingsPlayback={settingsPlayback}
           onError={onError}
           onRefreshVersions={refresh}
         />

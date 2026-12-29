@@ -11,7 +11,7 @@ import type {
   DocumentState,
   EditFocus,
   RenderReference,
-  PlaybackPart,
+  ScorePlayback,
   Version,
 } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
@@ -50,7 +50,7 @@ interface ScorePageHeaderProps {
   webBaseUrl: string | null;
   drawing: DrawingController;
   scoreSettings: ReturnType<typeof useScoreSettings>;
-  playbackParts: PlaybackPart[] | null;
+  settingsPlayback: Pick<ScorePlayback, 'parts' | 'notes'> | null;
   onError: (error: unknown) => void;
   onRefreshVersions: () => Promise<unknown>;
 }
@@ -75,7 +75,7 @@ export function ScorePageHeader({
   webBaseUrl,
   drawing,
   scoreSettings,
-  playbackParts,
+  settingsPlayback,
   onError,
   onRefreshVersions,
 }: ScorePageHeaderProps) {
@@ -126,8 +126,8 @@ export function ScorePageHeader({
               qrUrl: lanScoreUrl(webBaseUrl, doc.documentId),
               settings: {
                 onLanguageChange: api.setLanguage,
-                settings: scoreSettings,
-                parts: playbackParts,
+                settings: { ...scoreSettings, notes: settingsPlayback?.notes },
+                parts: settingsPlayback?.parts ?? null,
                 onError,
               },
               exportDisabled: false,

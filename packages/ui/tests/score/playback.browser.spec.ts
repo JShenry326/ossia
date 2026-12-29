@@ -613,6 +613,65 @@ test('seeking into written sustain resumes its sample at the elapsed offset', as
     )
     .toBe(true);
 });
+test('score settings mark only the affected sound selector', async ({ context }) => {
+  const timeline = playback([system(1, 0, 3)]);
+  await context.route('**/audio/manifest.json', (route) =>
+    route.fulfill({
+      json: {
+        instruments: { guitar: { unavailable: 'missing' }, violin: { unavailable: 'disabled' } },
+      },
+    }),
+  );
+  const { page } = await pageWithPlayback(context, timeline);
+  await page.getByRole('button', { name: '乐谱设置' }).click();
+  const dialog = page.getByRole('dialog', { name: '乐谱设置' });
+  const sound = dialog.getByLabel('音色');
+  const guide = dialog.getByText(/请前往 Ossia 管理界面/);
+  await expect(sound.locator('option[value="guitar"]')).toContainText('未下载');
+  await expect(guide).toBeHidden();
+  await expect(sound).toHaveAttribute('aria-invalid', 'false');
+  const hints = dialog.getByRole('button', { name: '设置说明' });
+  await hints.click();
+  await expect(guide).toBeVisible();
+  await hints.click();
+  await sound.selectOption('guitar');
+  await expect(sound).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(sound).toHaveCSS('border-top-color', 'rgb(199, 71, 62)');
+  await expect(guide).toBeHidden();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await dialog.getByLabel('混响').focus();
+  await page.keyboard.press('Tab');
+  await expect(sound).toBeFocused();
+  await expect(sound).toHaveCSS('border-top-color', 'rgb(255, 147, 137)');
+  await sound.selectOption('auto');
+  await expect(sound).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('automatic sound validity follows instrument changes within a part', async ({ context }) => {
+  const timeline = playback([system(1, 0, 3)]);
+  timeline.notes[1]!.instrument = 'violin';
+  timeline.parts.push({ id: 'bass', name: 'Bass', instrument: 'piano' });
+  timeline.notes.push({ ...timeline.notes[0]!, partId: 'bass' });
+  await context.route('**/audio/manifest.json', (route) =>
+    route.fulfill({
+      json: {
+        instruments: { violin: { unavailable: 'damaged' } },
+      },
+    }),
+  );
+  const { page } = await pageWithPlayback(context, timeline);
+  await page.getByRole('button', { name: '乐谱设置' }).click();
+  const dialog = page.getByRole('dialog', { name: '乐谱设置' });
+  const sound = dialog.getByLabel('钢琴');
+  await expect(sound).toHaveAttribute('aria-invalid', 'true');
+  await expect(sound.locator('option:checked')).toContainText('小提琴 · 文件损坏');
+  await expect(dialog.getByLabel('Bass')).toHaveAttribute('aria-invalid', 'false');
+  await sound.selectOption('guitar');
+  await expect(sound).toHaveAttribute('aria-invalid', 'false');
+});
+
 test('missing sounds are listed together and invalidate the decoded cache on retry', async ({
   context,
 }) => {

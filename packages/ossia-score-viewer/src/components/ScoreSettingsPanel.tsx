@@ -1,9 +1,10 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Info, Settings, X } from 'lucide-react';
-import { createContext, useContext, useId, useState, useEffect } from 'react';
+import { createContext, useContext, useId, useState, useEffect, useMemo } from 'react';
 
 import { reverbPresets, type Reverb } from '../generated/protocol.ts';
 import type {
+  PlaybackNote,
   PlaybackPart,
   SampleInstrument,
   UiLanguage,
@@ -14,7 +15,7 @@ import type { PublishedReverb } from '../hooks/usePublishedReverb.ts';
 import { useI18n } from '../i18n.tsx';
 import { soundCatalog } from '../scoreAudio.ts';
 import { soundNames as names, soundReasons } from '../sounds.ts';
-import { compatibleBanks } from '../utils/playbackSounds.ts';
+import { compatibleBanks, playbackInstrument } from '../utils/playbackSounds.ts';
 import { Button } from './ui/button.tsx';
 import { TooltipHint } from './ui/tooltip.tsx';
 
@@ -43,6 +44,7 @@ export function ScoreSettingsPanel({
   publishedReverb?: PublishedReverb;
   settings?: {
     settings: ScoreSettings | null;
+    notes: PlaybackNote[] | undefined;
     save: (change: ScoreSettingChange) => Promise<void>;
   };
   parts: PlaybackPart[] | null;
@@ -66,6 +68,19 @@ export function ScoreSettingsPanel({
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, [open, editable, onError]);
+  const notes = settings?.notes;
+  const savedSettings = settings?.settings;
+  const unavailableByPart = useMemo(() => {
+    const missing = new Map<string, SampleInstrument>();
+    if (!open || !catalog || !notes || !savedSettings) return missing;
+    // A part can change instruments after its first note.
+    for (const note of notes) {
+      if (missing.has(note.partId)) continue;
+      const id = playbackInstrument(note.instrument, note.partId, savedSettings);
+      if (catalog.instruments[id]?.unavailable) missing.set(note.partId, id);
+    }
+    return missing;
+  }, [open, catalog, notes, savedSettings]);
   function label(id: SampleInstrument) {
     const reason = catalog?.instruments[id]?.unavailable;
     return t(names[id]) + (reason ? ' · ' + t(soundReasons[reason]) : '');
@@ -151,9 +166,6 @@ export function ScoreSettingsPanel({
                   </p>
                 </div>
               )}
-              {parts?.length && instruments.some((id) => catalog?.instruments[id]?.unavailable) ? (
-                <p>{t('soundGuide')}</p>
-              ) : null}
               {parts === null ? (
                 <p>{t('scoreSettingsLoading')}</p>
               ) : parts.length === 0 ? (
@@ -172,6 +184,10 @@ export function ScoreSettingsPanel({
                     {parts.map((part, index) => {
                       const choices = settings ? compatibleBanks(part.instrument) : [];
                       const saved = settings?.settings?.instruments[part.id];
+                      const selected = saved && choices.includes(saved) ? saved : 'auto';
+                      const unavailable = unavailableByPart.get(part.id);
+                      const automatic =
+                        selected === 'auto' && unavailable ? unavailable : part.instrument;
                       return (
                         <tr key={part.id}>
                           <th scope="row">
@@ -187,9 +203,10 @@ export function ScoreSettingsPanel({
                             <select
                               className="settings-select"
                               id={`${controlsId}-${index}`}
-                              aria-describedby={settings ? undefined : `${controlsId}-install`}
+                              aria-invalid={!!unavailable}
+                              aria-describedby={`${controlsId}-sound-hint`}
                               disabled={saving || !settings?.settings || !choices.length}
-                              value={saved && choices.includes(saved) ? saved : 'auto'}
+                              value={selected}
                               onChange={(event) => {
                                 if (!settings) return;
                                 const choice = event.currentTarget.value;
@@ -205,7 +222,7 @@ export function ScoreSettingsPanel({
                             >
                               <option value="auto">
                                 {settings
-                                  ? t('scoreSettingsAuto', { instrument: label(part.instrument) })
+                                  ? t('scoreSettingsAuto', { instrument: label(automatic) })
                                   : label(part.instrument)}
                               </option>
                               {choices.map((instrument) => (
@@ -221,13 +238,13 @@ export function ScoreSettingsPanel({
                   </tbody>
                 </table>
               )}
-              {!settings && !!parts?.length && (
+              {!!parts?.length && (
                 <p
                   hidden={!showHints}
-                  id={`${controlsId}-install`}
+                  id={`${controlsId}-sound-hint`}
                   className="score-settings-install"
                 >
-                  {t('scoreSettingsInstall')}
+                  {t(settings ? 'soundGuide' : 'scoreSettingsInstall')}
                 </p>
               )}
             </section>

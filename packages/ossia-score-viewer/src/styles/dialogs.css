@@ -199,6 +199,9 @@
   width: 100%;
   min-width: 0;
 }
+.score-settings-panel .score-settings-parts .settings-select[aria-invalid='true'] {
+  border-color: var(--bad);
+}
 .shared-dialog:modal {
   overscroll-behavior: contain;
 }
