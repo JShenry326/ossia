@@ -140,10 +140,9 @@ name = "\\score { escaped \" quote"
             .text
             .char_indices()
             .find_map(|(d, _)| (derived.original_byte(d) == Some(byte)).then_some(d))
+            && byte >= "\\pointAndClickOff".len()
         {
-            if byte >= "\\pointAndClickOff".len() {
-                assert_eq!(derived.text[mapped..].chars().next(), Some(ch));
-            }
+            assert_eq!(derived.text[mapped..].chars().next(), Some(ch));
         }
     }
     assert_eq!(text.matches("\\midi").count(), 0);

@@ -297,10 +297,9 @@ fn native_piano_midi_keeps_sustain_events() {
                     message: MidiMessage::Controller { controller, value },
                     ..
                 } = event.kind
+                    && controller.as_int() == 64
                 {
-                    if controller.as_int() == 64 {
-                        changes.push((tick as f64 / ppqn, value.as_int() >= 64));
-                    }
+                    changes.push((tick as f64 / ppqn, value.as_int() >= 64));
                 }
             }
         }

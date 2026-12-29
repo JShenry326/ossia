@@ -149,16 +149,15 @@ impl Installation {
                 .entries
                 .iter()
                 .find(|e| e.ownership_id == "skill.ossia")
-        }) {
-            if old.path != path_text(&self.skill.path) {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    format!(
-                        "OpenCode configuration directory changed. Original Skill: {}",
-                        old.path
-                    ),
-                ));
-            }
+        }) && old.path != path_text(&self.skill.path)
+        {
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                format!(
+                    "OpenCode configuration directory changed. Original Skill: {}",
+                    old.path
+                ),
+            ));
         }
         let entries = self.entries()?;
         let mut conflicts = Vec::new();

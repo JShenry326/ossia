@@ -11,13 +11,13 @@ pub fn validate(
     content_type: Option<&str>,
     bytes: &[u8],
 ) -> Result<()> {
-    if let Some(filename) = filename.filter(|name| !name.is_empty()) {
-        if let Some(extension) = filename.rsplit_once('.').map(|(_, extension)| extension) {
-            let actual = source_from_extension(extension)
-                .ok_or_else(|| invalid("unsupported OMR file extension"))?;
-            if actual != format {
-                return Err(invalid("OMR file extension does not match sourceFormat"));
-            }
+    if let Some(filename) = filename.filter(|name| !name.is_empty())
+        && let Some(extension) = filename.rsplit_once('.').map(|(_, extension)| extension)
+    {
+        let actual = source_from_extension(extension)
+            .ok_or_else(|| invalid("unsupported OMR file extension"))?;
+        if actual != format {
+            return Err(invalid("OMR file extension does not match sourceFormat"));
         }
     }
     if let Some(content_type) = content_type {

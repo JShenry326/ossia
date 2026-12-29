@@ -78,10 +78,10 @@ pub fn install(
             let action = preferences::action_from_value(
                 app.state::<TrayState>().action.load(Ordering::Acquire),
             );
-            if action == TrayClickAction::Window {
-                if let Err(error) = window::show(app) {
-                    eprintln!("ossia: cannot open the management window: {error}");
-                }
+            if action == TrayClickAction::Window
+                && let Err(error) = window::show(app)
+            {
+                eprintln!("ossia: cannot open the management window: {error}");
             }
         })
         .on_menu_event(|app, event| match event.id().as_ref() {

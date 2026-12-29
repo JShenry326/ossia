@@ -185,12 +185,11 @@ fn element_system(
     }
     // A ledger note can be closer to the next staff. The stem is
     // attached to its head and can reach back into the printed row.
-    if matches!(object.kind.as_str(), "NoteHead" | "TabNoteHead") {
-        if let Some(stem) = object.graphic_id.as_deref().and_then(|id| stems.get(id)) {
-            if let Some(i) = unique_row(stem.y0, stem.y1) {
-                return Some(i);
-            }
-        }
+    if matches!(object.kind.as_str(), "NoteHead" | "TabNoteHead")
+        && let Some(stem) = object.graphic_id.as_deref().and_then(|id| stems.get(id))
+        && let Some(i) = unique_row(stem.y0, stem.y1)
+    {
+        return Some(i);
     }
     // A head may have an engraved staff even without an indexed source voice.
     // Do not use region.staff_index here: it can itself be a geometric estimate.

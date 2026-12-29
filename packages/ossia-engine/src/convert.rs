@@ -344,12 +344,12 @@ impl Engine {
                         } else {
                             text
                         };
-                        let text = if let Some(tempos) = notation_tempos.as_deref() {
+
+                        if let Some(tempos) = notation_tempos.as_deref() {
                             ossia_notation::set_playback_tempos(text, tempos, lead_in_ms)?
                         } else {
                             text
-                        };
-                        text
+                        }
                     }
                     Err(_) if !output.success => String::new(),
                     Err(_) => {

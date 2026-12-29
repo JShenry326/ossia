@@ -170,11 +170,11 @@ pub fn segment_ink_system_with_cuts(
     });
     let mut clusters: Vec<Vec<Candidate>> = Vec::new();
     for candidate in candidates {
-        if let Some(last) = clusters.last_mut() {
-            if candidate.x - last.last().unwrap().x <= spacing {
-                last.push(candidate);
-                continue;
-            }
+        if let Some(last) = clusters.last_mut()
+            && candidate.x - last.last().unwrap().x <= spacing
+        {
+            last.push(candidate);
+            continue;
         }
         clusters.push(vec![candidate]);
     }

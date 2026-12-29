@@ -31,10 +31,11 @@ pub(super) fn subdivisions(
         // Preserve short runs and ornaments without treating the spread of
         // an overlapping chord as evidence for a faster subdivision.
         let staff = usize::from(staff);
-        if let Some((prev, start)) = by_staff[staff].replace((note, onset)) {
-            if note.pitch != prev.pitch && prev.end_seconds <= note.start_seconds {
-                record_pair(&mut quarters, start, onset, false);
-            }
+        if let Some((prev, start)) = by_staff[staff].replace((note, onset))
+            && note.pitch != prev.pitch
+            && prev.end_seconds <= note.start_seconds
+        {
+            record_pair(&mut quarters, start, onset, false);
         }
     }
 

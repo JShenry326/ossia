@@ -57,11 +57,11 @@ impl fmt::Display for StaffMismatch {
             _ => "quarter",
         };
         let duration = |value: &str| {
-            if let Some((n, d)) = value.split_once('/') {
-                if matches!((n.parse::<u128>(), d.parse::<u128>()), (Ok(n),Ok(d)) if n<d) {
-                    let article = if self.unit == 8 { "an" } else { "a" };
-                    return format!("{value} of {article} {unit} note");
-                }
+            if let Some((n, d)) = value.split_once('/')
+                && matches!((n.parse::<u128>(), d.parse::<u128>()), (Ok(n),Ok(d)) if n<d)
+            {
+                let article = if self.unit == 8 { "an" } else { "a" };
+                return format!("{value} of {article} {unit} note");
             }
             format!("{value} {unit} note{}", if value == "1" { "" } else { "s" })
         };
@@ -261,10 +261,10 @@ impl ScoreIndex {
         ends.sort_unstable();
         let mut parallel = BTreeMap::<usize, Vec<Timeline>>::new();
         for (staff, &declaration) in self.staves.iter().zip(&self.staff_declarations) {
-            if let Some(group) = groups[declaration] {
-                if let Some(line) = timeline(self, staff, tokens, &ends, &starts) {
-                    parallel.entry(group).or_default().push(line);
-                }
+            if let Some(group) = groups[declaration]
+                && let Some(line) = timeline(self, staff, tokens, &ends, &starts)
+            {
+                parallel.entry(group).or_default().push(line);
             }
         }
         let mut issues = vec![];

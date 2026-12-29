@@ -197,13 +197,13 @@ pub fn section_weights(
         if novelty[i] <= 0.50 {
             continue;
         }
-        if let Some(last) = landmarks.last_mut() {
-            if i - *last <= 6 {
-                if novelty[i] > novelty[*last] {
-                    *last = i;
-                }
-                continue;
+        if let Some(last) = landmarks.last_mut()
+            && i - *last <= 6
+        {
+            if novelty[i] > novelty[*last] {
+                *last = i;
             }
+            continue;
         }
         landmarks.push(i);
     }

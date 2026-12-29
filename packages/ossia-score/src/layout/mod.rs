@@ -524,27 +524,26 @@ pub fn locate(
             .columns
             .iter()
             .find(|c| c.page == page && c.system_index == system_index && x >= c.x0 && x < c.x1)
+            && let (Some(start), Some(end)) = (col.measure_start, col.measure_end)
         {
-            if let (Some(start), Some(end)) = (col.measure_start, col.measure_end) {
-                let region = resolve_locator(
-                    index,
-                    &Locator {
-                        staff_index: staff.source_index,
-                        measure_start: start,
-                        measure_end: end,
-                        voice: None,
-                    },
-                )?;
-                if region.capability == LocationCapability::Measure {
-                    return Ok(LocationResult {
-                        capability: region.capability,
-                        reason: region.reason.clone(),
-                        region: Some(region),
-                        page: Some(page),
-                        system_index: Some(system_index),
-                        anchors,
-                    });
-                }
+            let region = resolve_locator(
+                index,
+                &Locator {
+                    staff_index: staff.source_index,
+                    measure_start: start,
+                    measure_end: end,
+                    voice: None,
+                },
+            )?;
+            if region.capability == LocationCapability::Measure {
+                return Ok(LocationResult {
+                    capability: region.capability,
+                    reason: region.reason.clone(),
+                    region: Some(region),
+                    page: Some(page),
+                    system_index: Some(system_index),
+                    anchors,
+                });
             }
         }
         if !anchors.is_empty() {

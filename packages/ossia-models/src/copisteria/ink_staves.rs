@@ -170,13 +170,13 @@ pub fn ink_staves(
     let mut selected = ink_staves_from(gray, width, height, symbols, meta)?;
     let clean = clean_page(gray, width, height)?;
     let alternative = ink_staves_from(&clean, width, height, symbols, meta)?;
-    if let Some(other) = alternative {
-        if selected.as_ref().is_none_or(|current| {
+    if let Some(other) = alternative
+        && selected.as_ref().is_none_or(|current| {
             staff_score(&other, symbols, meta) as f64
                 > 1.02 * staff_score(current, symbols, meta) as f64
-        }) {
-            selected = Some(other);
-        }
+        })
+    {
+        selected = Some(other);
     }
     if let Some(staves) = &mut selected {
         let lines = find_staves_with_paper_tol(gray, width, height, 0.04)?;

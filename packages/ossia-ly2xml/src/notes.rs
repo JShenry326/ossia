@@ -168,12 +168,11 @@ pub(super) fn build_voice(
                     written_times.push(event.time);
                 }
                 "tuplet" => {
-                    if let Ok(RawTuplet(_, _, length, _)) = event.fields::<RawTuplet>() {
-                        if let Ok(len) = ticks(length, scale) {
-                            if let Some(end) = event.time.checked_add(len).filter(|_| len > 0) {
-                                tuplet_ranges.push((event.time, end));
-                            }
-                        }
+                    if let Ok(RawTuplet(_, _, length, _)) = event.fields::<RawTuplet>()
+                        && let Ok(len) = ticks(length, scale)
+                        && let Some(end) = event.time.checked_add(len).filter(|_| len > 0)
+                    {
+                        tuplet_ranges.push((event.time, end));
                     }
                 }
                 _ => {}
@@ -482,16 +481,15 @@ pub(super) fn build_voice(
                 voice.graces.entry(time).or_default().push((grace, note));
                 continue;
             }
-            if let Some((start, previous)) = voice.notes.last_key_value() {
-                if start
+            if let Some((start, previous)) = voice.notes.last_key_value()
+                && start
                     .checked_add(previous.duration)
                     .ok_or_else(invalid_events)?
                     > time
-                {
-                    return Err(representative
-                        .ok_or_else(invalid_events)?
-                        .fail(source, "overlapping durations in a single voice"));
-                }
+            {
+                return Err(representative
+                    .ok_or_else(invalid_events)?
+                    .fail(source, "overlapping durations in a single voice"));
             }
             voice.notes.insert(time, note);
         }

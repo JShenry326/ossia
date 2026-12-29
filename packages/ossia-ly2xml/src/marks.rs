@@ -274,10 +274,10 @@ pub(super) fn glissandi<'a>(
                 });
         }
     }
-    if let Some(raw) = frame.iter().find(|e| e.kind == "glissando") {
-        if !frame.iter().any(|e| e.kind == "gliss-start") {
-            warnings.omit(raw, "a glissando without resolved endpoints");
-        }
+    if let Some(raw) = frame.iter().find(|e| e.kind == "glissando")
+        && !frame.iter().any(|e| e.kind == "gliss-start")
+    {
+        warnings.omit(raw, "a glissando without resolved endpoints");
     }
     Ok(glisses)
 }

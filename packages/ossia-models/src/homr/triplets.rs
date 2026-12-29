@@ -139,11 +139,11 @@ fn count_breaks(measure: &Measure, triplets: &Indices) -> (usize, Frac) {
             }
         }
         for voice in ends.keys() {
-            if let Some(&before) = end_of_voice.get(voice) {
-                if before != start {
-                    breaks += 1;
-                    size = size + abs_diff(start, before);
-                }
+            if let Some(&before) = end_of_voice.get(voice)
+                && before != start
+            {
+                breaks += 1;
+                size = size + abs_diff(start, before);
             }
         }
         for (voice, end) in ends {

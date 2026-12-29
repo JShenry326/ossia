@@ -139,10 +139,10 @@ fn additional_real_pages_match_context_readings() {
                 .map(|p| p.as_f64().unwrap())
                 .collect();
             for &staff in &systems[0].staves {
-                if let Some(symbol) = staves[staff].bars.first() {
-                    if let Some(reading) = altered_readings.get_mut(symbol) {
-                        reading.time_probabilities.clone_from(&probabilities);
-                    }
+                if let Some(symbol) = staves[staff].bars.first()
+                    && let Some(reading) = altered_readings.get_mut(symbol)
+                {
+                    reading.time_probabilities.clone_from(&probabilities);
                 }
             }
             let mut altered_score = ossia_models::copisteria::ScoreAssembly::default();

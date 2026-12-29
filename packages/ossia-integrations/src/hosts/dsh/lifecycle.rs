@@ -19,16 +19,15 @@ pub(super) fn install(
             .any(|value| value == PLUGIN);
         let linked =
             dependency(profile).is_some_and(|value| dependency_matches(value, &expected, &base));
-        if !overwrite {
-            if let Some(value) = dependency(profile) {
-                if !dependency_matches(value, &expected, &base) {
-                    plan.conflicts.push(conflict(
-                        PLUGIN,
-                        "user-config",
-                        "the managed DSH bundle link points to another location",
-                    ));
-                }
-            }
+        if !overwrite
+            && let Some(value) = dependency(profile)
+            && !dependency_matches(value, &expected, &base)
+        {
+            plan.conflicts.push(conflict(
+                PLUGIN,
+                "user-config",
+                "the managed DSH bundle link points to another location",
+            ));
         }
         if listed && previous.is_none() && expected.exists() && !overwrite {
             plan.conflicts.push(conflict(
@@ -102,35 +101,32 @@ pub(super) fn sync(
 }
 
 pub(super) fn remove(ctx: &AgentContext, record: &ManagedRecord) -> Result<(), AppError> {
-    if let Some(profile) = read_profile(ctx)? {
-        if installed_bundles(&profile)
+    if let Some(profile) = read_profile(ctx)?
+        && installed_bundles(&profile)
             .iter()
             .any(|value| value == PLUGIN)
-        {
-            let expected = bundle_dir(ctx);
-            let base = profile_path(ctx)
-                .parent()
-                .unwrap_or(&expected)
-                .to_path_buf();
-            if dependency(&profile)
-                .is_some_and(|value| !dependency_matches(value, &expected, &base))
-            {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "the managed DSH bundle link points to another location",
-                ));
-            }
-            run(
-                ctx,
-                &[
-                    "plugin",
-                    "--profile",
-                    ctx.detected.profile,
-                    "remove",
-                    PLUGIN,
-                ],
-            )?;
+    {
+        let expected = bundle_dir(ctx);
+        let base = profile_path(ctx)
+            .parent()
+            .unwrap_or(&expected)
+            .to_path_buf();
+        if dependency(&profile).is_some_and(|value| !dependency_matches(value, &expected, &base)) {
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                "the managed DSH bundle link points to another location",
+            ));
         }
+        run(
+            ctx,
+            &[
+                "plugin",
+                "--profile",
+                ctx.detected.profile,
+                "remove",
+                PLUGIN,
+            ],
+        )?;
     }
     delete_entries(&record.entries)?;
     cleanup_shared_dir(ctx.shared_root());
@@ -147,22 +143,21 @@ pub(super) fn remove_legacy(ctx: &AgentContext, record: &LegacyRecord) -> Result
         if package.is_empty() {
             continue;
         }
-        if let Some(profile) = read_profile(ctx)? {
-            if installed_bundles(&profile)
+        if let Some(profile) = read_profile(ctx)?
+            && installed_bundles(&profile)
                 .iter()
                 .any(|value| value == package)
-            {
-                run(
-                    ctx,
-                    &[
-                        "plugin",
-                        "--profile",
-                        ctx.detected.profile,
-                        "remove",
-                        package,
-                    ],
-                )?;
-            }
+        {
+            run(
+                ctx,
+                &[
+                    "plugin",
+                    "--profile",
+                    ctx.detected.profile,
+                    "remove",
+                    package,
+                ],
+            )?;
         }
     }
     delete_entries(&record.entries)?;

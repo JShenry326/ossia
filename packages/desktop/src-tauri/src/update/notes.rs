@@ -144,15 +144,14 @@ pub fn select(
         .take(MAX_VISIBLE)
         .map(|release| (*release).clone())
         .collect::<Vec<_>>();
-    if selected.is_empty() && current.is_some_and(|current| version::normalised(current) == target)
-    {
-        if let Some(release) = cache
+    if selected.is_empty()
+        && current.is_some_and(|current| version::normalised(current) == target)
+        && let Some(release) = cache
             .releases
             .iter()
             .find(|release| release.version == target && !internal_only(&release.body))
-        {
-            selected.push(release.clone());
-        }
+    {
+        selected.push(release.clone());
     }
     let maintenance_only =
         selected.is_empty() && newer.iter().any(|release| internal_only(&release.body));

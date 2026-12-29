@@ -10,15 +10,14 @@ impl Library {
         checked: Option<&RenderManifest>,
         context: &RunContext,
     ) -> Result<RenderManifest> {
-        if let Some(render) = checked {
-            if !render.pages.is_empty()
-                && render.midi.is_some()
-                && render.engine_build_id == engine.build_id()
-                && render.source_hash == *snapshot.source_hash()
-                && render.options_hash == ossia_engine::render_options_hash(true)
-            {
-                return Ok(render.clone());
-            }
+        if let Some(render) = checked
+            && !render.pages.is_empty()
+            && render.midi.is_some()
+            && render.engine_build_id == engine.build_id()
+            && render.source_hash == *snapshot.source_hash()
+            && render.options_hash == ossia_engine::render_options_hash(true)
+        {
+            return Ok(render.clone());
         }
         let render = engine.compile(
             snapshot,
@@ -184,10 +183,10 @@ fn clip_playback(
 fn apply_settings(notes: &mut [PlaybackNote], settings: Option<&ScoreSettings>) {
     // Part IDs can be reused after edits. Preserve the meaning of each key.
     for note in notes {
-        if let Some(&instrument) = settings.and_then(|s| s.instruments.get(&note.part_id)) {
-            if note.instrument.compatible_with(instrument) {
-                note.instrument = instrument;
-            }
+        if let Some(&instrument) = settings.and_then(|s| s.instruments.get(&note.part_id))
+            && note.instrument.compatible_with(instrument)
+        {
+            note.instrument = instrument;
         }
     }
 }

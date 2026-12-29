@@ -232,20 +232,21 @@ pub fn assemble_voices(
             } else {
                 duration(&event.note_type, event.dots, &event.tuplet)?
             };
-            if event.grace == "none" && event.onset_probability >= MIN_ONSET_PROBABILITY {
-                if let Some(onset) = event.onset {
-                    if !onset.is_finite() || !(-1000.0..=1000.0).contains(&onset) {
-                        bail!("invalid Copisteria onset");
-                    }
-                    let at = Ratio::new((onset * 48.0).round_ties_even() as i64, 48);
-                    if at != cursor {
-                        output.push(VoiceItem {
-                            event: None,
-                            duration: at - cursor,
-                            tuplet_mark: None,
-                        });
-                        cursor = at;
-                    }
+            if event.grace == "none"
+                && event.onset_probability >= MIN_ONSET_PROBABILITY
+                && let Some(onset) = event.onset
+            {
+                if !onset.is_finite() || !(-1000.0..=1000.0).contains(&onset) {
+                    bail!("invalid Copisteria onset");
+                }
+                let at = Ratio::new((onset * 48.0).round_ties_even() as i64, 48);
+                if at != cursor {
+                    output.push(VoiceItem {
+                        event: None,
+                        duration: at - cursor,
+                        tuplet_mark: None,
+                    });
+                    cursor = at;
                 }
             }
             output.push(VoiceItem {

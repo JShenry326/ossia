@@ -185,10 +185,10 @@ fn real_directory(path: &Path) -> Result<()> {
 fn roots(home: &Path) -> Result<(PathBuf, PathBuf, fs::File)> {
     fs::create_dir_all(home).map_err(storage)?;
     let lock_path = home.join("skills.lock");
-    if let Ok(meta) = fs::symlink_metadata(&lock_path) {
-        if !meta.is_file() || meta.file_type().is_symlink() {
-            return Err(invalid("Skill lock must be a regular file"));
-        }
+    if let Ok(meta) = fs::symlink_metadata(&lock_path)
+        && (!meta.is_file() || meta.file_type().is_symlink())
+    {
+        return Err(invalid("Skill lock must be a regular file"));
     }
     let mut options = fs::OpenOptions::new();
     options.create(true).truncate(false).write(true);

@@ -149,10 +149,10 @@ pub(super) fn render(
                         release,
                     )
                 });
-                if let Some((choke, fade)) = plan.choke {
-                    if frame >= choke {
-                        gain *= 1.0 - (frame - choke) as f32 / fade as f32;
-                    }
+                if let Some((choke, fade)) = plan.choke
+                    && frame >= choke
+                {
+                    gain *= 1.0 - (frame - choke) as f32 / fade as f32;
                 }
                 if plan.end_gain != 1. {
                     let total = (plan.elapsed_frames + plan.hold_frames).max(1);

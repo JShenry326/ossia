@@ -214,22 +214,21 @@ pub fn write_musicxml(score: &DuetScore) -> Result<String> {
                         tie_stop: note.start_tick < bar.start_tick,
                         tie_start: finish > end,
                     };
-                    if !note.grace {
-                        if let Some((first, _)) =
+                    if !note.grace
+                        && let Some((first, _)) =
                             split_unusual_duration(segment.end - segment.start)
-                        {
-                            segments.push(Segment {
-                                end: segment.start + first,
-                                tie_start: true,
-                                ..segment
-                            });
-                            segments.push(Segment {
-                                start: segment.start + first,
-                                tie_stop: true,
-                                ..segment
-                            });
-                            continue;
-                        }
+                    {
+                        segments.push(Segment {
+                            end: segment.start + first,
+                            tie_start: true,
+                            ..segment
+                        });
+                        segments.push(Segment {
+                            start: segment.start + first,
+                            tie_stop: true,
+                            ..segment
+                        });
+                        continue;
                     }
                     segments.push(segment);
                 }

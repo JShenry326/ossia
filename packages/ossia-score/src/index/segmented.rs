@@ -183,10 +183,10 @@ pub(super) fn voices(
                 return None;
             }
             let parent = *stack.last()?;
-            if let Some(previous) = context_parent {
-                if parent != previous || t[parent].raw != "<<" {
-                    return None;
-                }
+            if let Some(previous) = context_parent
+                && (parent != previous || t[parent].raw != "<<")
+            {
+                return None;
             }
             context_parent = Some(parent);
             if !used.insert(label.to_owned()) {

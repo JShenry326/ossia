@@ -103,22 +103,23 @@ impl Runtime {
     }
 
     pub(crate) fn reap_copies(&self) {
-        if let Ok(mut sessions) = self.copies.sessions() {
-            if !sessions.is_empty() && self.permits_copy().is_err() {
-                for (_, state) in sessions.values_mut() {
-                    if let Session::Sending(out) = state {
-                        out.allow_lan = false;
-                    }
-                    if matches!(
-                        state,
-                        Session::Receiving { lan: true, .. }
-                            | Session::Sending(Outgoing {
-                                owner: Some((_, _, true)),
-                                ..
-                            })
-                    ) {
-                        *state = Session::Closed;
-                    }
+        if let Ok(mut sessions) = self.copies.sessions()
+            && !sessions.is_empty()
+            && self.permits_copy().is_err()
+        {
+            for (_, state) in sessions.values_mut() {
+                if let Session::Sending(out) = state {
+                    out.allow_lan = false;
+                }
+                if matches!(
+                    state,
+                    Session::Receiving { lan: true, .. }
+                        | Session::Sending(Outgoing {
+                            owner: Some((_, _, true)),
+                            ..
+                        })
+                ) {
+                    *state = Session::Closed;
                 }
             }
         }
@@ -227,10 +228,10 @@ impl Runtime {
             }
             ScoreCopyRequest::Cancel { ticket } => {
                 let mut sessions = self.copies.sessions()?;
-                if let Some((_, slot)) = sessions.get_mut(&ticket) {
-                    if !matches!(slot, Session::Finished(..)) {
-                        *slot = Session::Closed;
-                    }
+                if let Some((_, slot)) = sessions.get_mut(&ticket)
+                    && !matches!(slot, Session::Finished(..))
+                {
+                    *slot = Session::Closed;
                 }
                 Ok(ScoreCopyResult::Ready)
             }

@@ -67,10 +67,10 @@ fn find_windows_executable(directory: &Path) -> Option<PathBuf> {
         if kind.is_file() && entry.file_name().eq_ignore_ascii_case("Audiveris.exe") {
             return Some(path);
         }
-        if kind.is_dir() {
-            if let Some(executable) = find_windows_executable(&path) {
-                return Some(executable);
-            }
+        if kind.is_dir()
+            && let Some(executable) = find_windows_executable(&path)
+        {
+            return Some(executable);
         }
     }
     None

@@ -49,28 +49,26 @@ pub(crate) fn parse(
             };
             let mut raw_position = None;
             let mut normalized = None;
-            if let Some(c) = position.captures(line) {
-                if let (Ok(number), Ok(column)) = (c[2].parse::<usize>(), c[3].parse::<usize>()) {
-                    let file = c[1].replace('\\', "/");
-                    let input = file == "score.ly" || Path::new(&file) == scratch.join("score.ly");
-                    raw_position = Some(EnginePosition {
-                        file: if input {
-                            "score.ly".into()
-                        } else {
-                            redact(&c[1], scratch, engine)
-                        },
-                        line: number,
-                        column,
-                        char_offset: None,
-                    });
-                    if input {
-                        if let (Some(derived), Some(original)) = (derived, original) {
-                            normalized = SourceMap::new(&derived.text)
-                                .display_byte(number, column)
-                                .and_then(|b| derived.original_byte(b))
-                                .and_then(|b| SourceMap::new(original).position(b).ok());
-                        }
-                    }
+            if let Some(c) = position.captures(line)
+                && let (Ok(number), Ok(column)) = (c[2].parse::<usize>(), c[3].parse::<usize>())
+            {
+                let file = c[1].replace('\\', "/");
+                let input = file == "score.ly" || Path::new(&file) == scratch.join("score.ly");
+                raw_position = Some(EnginePosition {
+                    file: if input {
+                        "score.ly".into()
+                    } else {
+                        redact(&c[1], scratch, engine)
+                    },
+                    line: number,
+                    column,
+                    char_offset: None,
+                });
+                if input && let (Some(derived), Some(original)) = (derived, original) {
+                    normalized = SourceMap::new(&derived.text)
+                        .display_byte(number, column)
+                        .and_then(|b| derived.original_byte(b))
+                        .and_then(|b| SourceMap::new(original).position(b).ok());
                 }
             }
             Diagnostic {

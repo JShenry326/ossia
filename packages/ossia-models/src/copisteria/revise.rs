@@ -54,15 +54,14 @@ pub fn missed_bar_lines(
                     bail!("invalid Copisteria revision bars");
                 }
                 for (j, i) in staff.bars.iter().enumerate() {
-                    if system.columns[pos][j] == col {
-                        if let Some(time) = readings
+                    if system.columns[pos][j] == col
+                        && let Some(time) = readings
                             .get(i)
                             .and_then(|r| r.heads.get("time"))
                             .and_then(|h| h.value.as_str())
                             .filter(|v| *v != "other")
-                        {
-                            current = Some(time.to_owned());
-                        }
+                    {
+                        current = Some(time.to_owned());
                     }
                 }
             }

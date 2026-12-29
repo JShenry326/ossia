@@ -634,10 +634,10 @@ fn resample_segment(
             }
         }
         for (i, &py) in prev.y.iter().enumerate() {
-            if let Some(v) = c[i] {
-                if (v - py).abs() > half {
-                    c[i] = None;
-                }
+            if let Some(v) = c[i]
+                && (v - py).abs() > half
+            {
+                c[i] = None;
             }
         }
         let n = c.len();
@@ -645,10 +645,10 @@ fn resample_segment(
         for i in (0..n).chain((0..n).rev()) {
             if c[i].is_some() {
                 prev_center = i as i64;
-            } else if prev_center >= 0 {
-                if let Some(v) = c[prev_center as usize] {
-                    c[i] = Some(v + anchor.avg_unit * (i as i64 - prev_center) as f64);
-                }
+            } else if prev_center >= 0
+                && let Some(v) = c[prev_center as usize]
+            {
+                c[i] = Some(v + anchor.avg_unit * (i as i64 - prev_center) as f64);
             }
         }
         if c.iter().any(|v| v.is_none()) {

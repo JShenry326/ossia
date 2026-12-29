@@ -446,13 +446,12 @@ fn active_voice_at(voices: &[Voice], measures: &[Measure], time: Tick) -> Option
     let bar = measures
         .get(measures.partition_point(|m| m.to <= time))
         .or_else(|| measures.last());
-    if let Some(bar) = bar {
-        if let Some(index) = voices
+    if let Some(bar) = bar
+        && let Some(index) = voices
             .iter()
             .position(|voice| voice.notes.range(bar.from..bar.to).next().is_some())
-        {
-            return Some(index + 1);
-        }
+    {
+        return Some(index + 1);
     }
     Some(1)
 }

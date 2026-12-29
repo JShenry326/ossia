@@ -341,61 +341,62 @@ impl Runtime {
         } else {
             self.engine.convert(&bytes, format, None, context)?
         };
-        if args.verify_render && report.status != ImportStatus::Refused {
-            if let Some(source) = report.source.as_deref() {
-                let snapshot = SourceSnapshot::new(DocumentId::new(), source.as_bytes().to_vec())?;
-                let render = self.engine.compile(
-                    &snapshot,
-                    &CompileOptions {
-                        formats: vec![RenderFormat::Svg, RenderFormat::Midi],
-                        point_and_click: true,
-                    },
-                    &self.library.artifact_root()?,
-                    context,
-                )?;
-                if let Some(error) = render
+        if args.verify_render
+            && report.status != ImportStatus::Refused
+            && let Some(source) = report.source.as_deref()
+        {
+            let snapshot = SourceSnapshot::new(DocumentId::new(), source.as_bytes().to_vec())?;
+            let render = self.engine.compile(
+                &snapshot,
+                &CompileOptions {
+                    formats: vec![RenderFormat::Svg, RenderFormat::Midi],
+                    point_and_click: true,
+                },
+                &self.library.artifact_root()?,
+                context,
+            )?;
+            if let Some(error) = render
+                .format_errors
+                .iter()
+                .find(|error| error.format == RenderFormat::Svg)
+                .map(|error| &error.error)
+            {
+                report.blocking.push(format!("render: {}", error.message));
+                report.blocking.sort();
+                report.blocking.dedup();
+                report.status = ImportStatus::Refused;
+                report.confirmation = None;
+                report.confirmed = false;
+                report.diagnostics.extend(render.diagnostics);
+            } else {
+                ossia_library::add_recognition_render_diagnostics(&mut report, &render)?;
+                report.playback_error = render
                     .format_errors
                     .iter()
-                    .find(|error| error.format == RenderFormat::Svg)
-                    .map(|error| &error.error)
-                {
-                    report.blocking.push(format!("render: {}", error.message));
-                    report.blocking.sort();
-                    report.blocking.dedup();
-                    report.status = ImportStatus::Refused;
-                    report.confirmation = None;
+                    .find(|error| error.format == RenderFormat::Midi)
+                    .map(|error| error.error.clone())
+                    .or_else(|| {
+                        render
+                            .midi
+                            .is_none()
+                            .then(|| AppError::unsupported("MIDI output is unavailable"))
+                    });
+                if let Some(error) = &report.playback_error {
+                    report.status = ImportStatus::NeedsConfirmation;
+                    report.confirmation = Some(ContentHash::of(
+                        &serde_json::to_vec(&(
+                            &report.input_hash,
+                            &report.engine_build_id,
+                            &context.model_service,
+                            &context.midi_notation,
+                            &report.musicxml_converter,
+                            &report.source_hash,
+                            &report.losses,
+                            error,
+                        ))
+                        .map_err(storage)?,
+                    ));
                     report.confirmed = false;
-                    report.diagnostics.extend(render.diagnostics);
-                } else {
-                    ossia_library::add_recognition_render_diagnostics(&mut report, &render)?;
-                    report.playback_error = render
-                        .format_errors
-                        .iter()
-                        .find(|error| error.format == RenderFormat::Midi)
-                        .map(|error| error.error.clone())
-                        .or_else(|| {
-                            render
-                                .midi
-                                .is_none()
-                                .then(|| AppError::unsupported("MIDI output is unavailable"))
-                        });
-                    if let Some(error) = &report.playback_error {
-                        report.status = ImportStatus::NeedsConfirmation;
-                        report.confirmation = Some(ContentHash::of(
-                            &serde_json::to_vec(&(
-                                &report.input_hash,
-                                &report.engine_build_id,
-                                &context.model_service,
-                                &context.midi_notation,
-                                &report.musicxml_converter,
-                                &report.source_hash,
-                                &report.losses,
-                                error,
-                            ))
-                            .map_err(storage)?,
-                        ));
-                        report.confirmed = false;
-                    }
                 }
             }
         }

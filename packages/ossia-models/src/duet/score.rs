@@ -240,10 +240,12 @@ impl DuetScore {
         notes.sort_by_key(|note| (note.staff, note.pitch, note.start_tick));
         let mut last: Option<(u8, u8, u64)> = None;
         for note in notes {
-            if let Some((staff, pitch, end)) = last {
-                if staff == note.staff && pitch == note.pitch && end > note.start_tick {
-                    return true;
-                }
+            if let Some((staff, pitch, end)) = last
+                && staff == note.staff
+                && pitch == note.pitch
+                && end > note.start_tick
+            {
+                return true;
             }
             last = Some((
                 note.staff,

@@ -11,16 +11,15 @@ impl Runtime {
             if let Err(error) =
                 self.library
                     .run_check(self.engine.as_ref(), task.job.job_id, &task.context)
-            {
-                if self.library.get_job(task.job.job_id).map_or(true, |job| {
+                && self.library.get_job(task.job.job_id).map_or(true, |job| {
                     matches!(job.state, JobState::Queued | JobState::Running)
-                }) {
-                    crate::diagnostics::event(
-                        "warn",
-                        "job.check_failed",
-                        json!({"jobId":task.job.job_id,"documentId":task.job.document_id,"errorCode":error.code}),
-                    );
-                }
+                })
+            {
+                crate::diagnostics::event(
+                    "warn",
+                    "job.check_failed",
+                    json!({"jobId":task.job.job_id,"documentId":task.job.document_id,"errorCode":error.code}),
+                );
             }
             return Ok(());
         }
@@ -270,14 +269,14 @@ impl Runtime {
                 )?;
             }
             Err(error) => {
-                if error.code != ErrorCode::Cancelled {
-                    if let Some(phase) = task.context.current_stage() {
-                        crate::diagnostics::event(
-                            "warn",
-                            "job.stage_failed",
-                            json!({"phase":phase,"errorCode":error.code}),
-                        );
-                    }
+                if error.code != ErrorCode::Cancelled
+                    && let Some(phase) = task.context.current_stage()
+                {
+                    crate::diagnostics::event(
+                        "warn",
+                        "job.stage_failed",
+                        json!({"phase":phase,"errorCode":error.code}),
+                    );
                 }
                 let state = if error.code == ErrorCode::Cancelled {
                     JobState::Cancelled

@@ -177,18 +177,17 @@ impl Manager {
             let result = install(kind, &home, receiver, shared.clone(), generation).await;
             super::install_finished(model.id, None, started, &result, *cancelled.borrow());
             let installed = result.is_ok();
-            if result.is_err() && model.installed_release(&home).is_none() {
-                if let Ok(_file_guard) = ossia_backend::preferences::lock(&home) {
-                    let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
-                    if state.generation == generation {
-                        if let Ok(mut preferences) = ossia_backend::preferences::load(&home) {
-                            *kind.enabled(&mut preferences) = false;
-                            if let Err(error) =
-                                ossia_backend::preferences::save(&home, &preferences)
-                            {
-                                state.error = Some(error.message);
-                            }
-                        }
+            if result.is_err()
+                && model.installed_release(&home).is_none()
+                && let Ok(_file_guard) = ossia_backend::preferences::lock(&home)
+            {
+                let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
+                if state.generation == generation
+                    && let Ok(mut preferences) = ossia_backend::preferences::load(&home)
+                {
+                    *kind.enabled(&mut preferences) = false;
+                    if let Err(error) = ossia_backend::preferences::save(&home, &preferences) {
+                        state.error = Some(error.message);
                     }
                 }
             }

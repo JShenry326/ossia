@@ -62,12 +62,12 @@ pub fn peaks(activations: &Activations) -> Result<Peaks> {
             {
                 continue;
             }
-            if let Some((mean, count)) = groups.last_mut() {
-                if index as f64 - *mean <= 1.0 {
-                    *count += 1;
-                    *mean += (index as f64 - *mean) / *count as f64;
-                    continue;
-                }
+            if let Some((mean, count)) = groups.last_mut()
+                && index as f64 - *mean <= 1.0
+            {
+                *count += 1;
+                *mean += (index as f64 - *mean) / *count as f64;
+                continue;
             }
             groups.push((index as f64, 1));
         }

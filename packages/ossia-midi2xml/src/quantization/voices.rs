@@ -267,10 +267,10 @@ fn connect(events: &[Attack]) -> (Vec<Option<Link<'_>>>, Vec<Option<u8>>) {
                     continue;
                 }
             }
-            if let Some((prev, skipped)) = predecessor(n, current, &history, &side) {
-                if links[prev.index].is_none() {
-                    links[prev.index] = Some(Link { next: n, skipped });
-                }
+            if let Some((prev, skipped)) = predecessor(n, current, &history, &side)
+                && links[prev.index].is_none()
+            {
+                links[prev.index] = Some(Link { next: n, skipped });
             }
         }
         history.push_back(current);

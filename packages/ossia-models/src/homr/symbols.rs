@@ -192,15 +192,15 @@ pub fn rotated_boxes(
             continue;
         }
         let b = Shape::rect(raw, c);
-        if let Some((a, bb)) = min_size {
-            if b.w < a || b.h < bb {
-                continue;
-            }
+        if let Some((a, bb)) = min_size
+            && (b.w < a || b.h < bb)
+        {
+            continue;
         }
-        if let Some((a, bb)) = max_size {
-            if (a > 0.0 && b.w > a) || (bb > 0.0 && b.h > bb) {
-                continue;
-            }
+        if let Some((a, bb)) = max_size
+            && ((a > 0.0 && b.w > a) || (bb > 0.0 && b.h > bb))
+        {
+            continue;
         }
         boxes.push(b);
     }

@@ -368,10 +368,10 @@ fn is_shown_by_mixed_systems(rows: &[System], layout: &Layout) -> bool {
 /// them.
 fn common_layout(rows: &[System], ids: &mut Ids) -> Result<Option<Layout>, String> {
     let mixed = mixed_layouts(rows);
-    if let Some(layout) = most_common(&mixed) {
-        if count_of(&mixed, &layout) > 1 {
-            return Ok(Some(layout));
-        }
+    if let Some(layout) = most_common(&mixed)
+        && count_of(&mixed, &layout) > 1
+    {
+        return Ok(Some(layout));
     }
     let counts = count(rows.iter().map(|r| r.layout()));
     let mut candidates: Vec<Layout> = counts.iter().chain(&mixed).map(|c| c.0.clone()).collect();

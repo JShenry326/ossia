@@ -305,15 +305,15 @@ fn score(
     let y_thr = 0.5 * sym.h;
     let smin = sym.cy - sym.h / 2.0;
     let smax = sym.cy + sym.h / 2.0;
-    if let Some(a) = above {
-        if smin < (a.max_y + upper.min_y) / 2.0 {
-            return 0.0;
-        }
+    if let Some(a) = above
+        && smin < (a.max_y + upper.min_y) / 2.0
+    {
+        return 0.0;
     }
-    if let Some(b) = below {
-        if smax > (lower.max_y + b.min_y) / 2.0 {
-            return 0.0;
-        }
+    if let Some(b) = below
+        && smax > (lower.max_y + b.min_y) / 2.0
+    {
+        return 0.0;
     }
     let x_distance = (upper.min_x - sym.cx)
         .abs()

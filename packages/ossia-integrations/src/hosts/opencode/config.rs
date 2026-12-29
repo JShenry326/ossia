@@ -118,13 +118,12 @@ impl Document {
 
     pub fn remove_empty_servers(&mut self) {
         let Some(prop) = self.servers() else { return };
-        if let Some(servers) = prop.object_value() {
-            if servers.properties().is_empty()
-                && !servers.children().iter().any(|node| node.is_comment())
-            {
-                prop.remove();
-                self.dirty = true;
-            }
+        if let Some(servers) = prop.object_value()
+            && servers.properties().is_empty()
+            && !servers.children().iter().any(|node| node.is_comment())
+        {
+            prop.remove();
+            self.dirty = true;
         }
     }
 

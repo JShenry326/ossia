@@ -67,10 +67,10 @@ impl Runtime {
             }
             let worker = runtime.clone();
             let result = tokio::task::spawn_blocking(move || worker.storage_cleanup()).await;
-            if let Ok(Err(error)) = result {
-                if error.code != ErrorCode::Conflict {
-                    runtime.emit("storage-error", None, None, json!({"error":error}));
-                }
+            if let Ok(Err(error)) = result
+                && error.code != ErrorCode::Conflict
+            {
+                runtime.emit("storage-error", None, None, json!({"error":error}));
             }
         });
     }

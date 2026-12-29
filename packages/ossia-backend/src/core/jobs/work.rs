@@ -94,14 +94,13 @@ pub(super) fn output_destination(
         if pages.as_ref().is_some_and(|pages| pages.len() > 1) {
             return Err(invalid("crop output accepts at most one page filter"));
         }
-        if let Some(OutputCrop::System { page, .. }) = &args.crop {
-            if pages
+        if let Some(OutputCrop::System { page, .. }) = &args.crop
+            && pages
                 .as_ref()
                 .and_then(|pages| pages.first())
                 .is_some_and(|requested| requested != page)
-            {
-                return Err(invalid("page must match the crop system page"));
-            }
+        {
+            return Err(invalid("page must match the crop system page"));
         }
         if args.output_directory.is_some() && args.output_path.is_some() {
             return Err(invalid(

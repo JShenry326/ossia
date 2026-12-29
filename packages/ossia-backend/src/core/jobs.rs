@@ -200,21 +200,21 @@ impl Runtime {
             error.detail = Some(json!({"jobId": job.job_id}));
             return Err(error);
         }
-        if let Some(document) = job.document_id {
-            if state.lifecycle_documents.contains(&document) {
-                self.library.transition_job(
-                    job.job_id,
-                    JobState::Queued,
-                    JobState::Cancelled,
-                    "document-lifecycle",
-                    None,
-                    None,
-                )?;
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "document is being removed or restored",
-                ));
-            }
+        if let Some(document) = job.document_id
+            && state.lifecycle_documents.contains(&document)
+        {
+            self.library.transition_job(
+                job.job_id,
+                JobState::Queued,
+                JobState::Cancelled,
+                "document-lifecycle",
+                None,
+                None,
+            )?;
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                "document is being removed or restored",
+            ));
         }
         if preview {
             let mut retained = VecDeque::new();

@@ -80,13 +80,13 @@ impl RuntimeEngine {
         } else {
             None
         };
-        if let Some(supplied) = confirmation {
-            if token.as_ref() != Some(supplied) {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "import confirmation does not match this input and loss report",
-                ));
-            }
+        if let Some(supplied) = confirmation
+            && token.as_ref() != Some(supplied)
+        {
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                "import confirmation does not match this input and loss report",
+            ));
         }
         report.confirmed = token.is_some() && confirmation == token.as_ref();
         report.confirmation = token;

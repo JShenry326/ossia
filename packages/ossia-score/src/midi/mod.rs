@@ -305,18 +305,18 @@ pub fn parse_midi(bytes: &[u8]) -> Result<MidiFile, AppError> {
                                 .into(),
                             ),
                         });
-                    } else if status & 0xf0 == 0x80 || status & 0xf0 == 0x90 {
-                        if let Some(pending) = active.get_mut(&key) {
-                            if pending.len() == 1 {
-                                let n = &mut notes[pending[0]];
-                                if n.duration_reason.as_deref() == Some("missing note-off") {
-                                    n.duration = Some(time - n.time);
-                                    n.duration_reason = None;
-                                }
+                    } else if (status & 0xf0 == 0x80 || status & 0xf0 == 0x90)
+                        && let Some(pending) = active.get_mut(&key)
+                    {
+                        if pending.len() == 1 {
+                            let n = &mut notes[pending[0]];
+                            if n.duration_reason.as_deref() == Some("missing note-off") {
+                                n.duration = Some(time - n.time);
+                                n.duration_reason = None;
                             }
-                            if !pending.is_empty() {
-                                pending.remove(0);
-                            }
+                        }
+                        if !pending.is_empty() {
+                            pending.remove(0);
                         }
                     }
                 }

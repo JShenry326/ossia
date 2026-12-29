@@ -111,26 +111,26 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
         Ok(config) => match single_instance::acquire(&config.home) {
             Ok(Some(owner)) => Some(owner),
             Ok(None) => {
-                if show_main_window {
-                    if let Err(error) = tauri::async_runtime::block_on(single_instance::activate(
+                if show_main_window
+                    && let Err(error) = tauri::async_runtime::block_on(single_instance::activate(
                         &config.home,
                         Duration::from_secs(30),
                         activation.as_deref(),
-                    )) {
-                        startup_failed("activate", error.code);
-                        if activation.is_some() {
-                            let hint = match preferences::system_language() {
-                                UiLanguage::ZhCn => {
-                                    "无法连接已运行的 Ossia。请退出 Ossia，安装或更新至最新版后重试。"
-                                }
-                                UiLanguage::EnUs => {
-                                    "Could not reach the running copy of Ossia. Quit Ossia, install or update to the latest version, then try again."
-                                }
-                            };
-                            show_startup_error(hint, None);
-                        } else {
-                            show_startup_error(&error.to_string(), None);
-                        }
+                    ))
+                {
+                    startup_failed("activate", error.code);
+                    if activation.is_some() {
+                        let hint = match preferences::system_language() {
+                            UiLanguage::ZhCn => {
+                                "无法连接已运行的 Ossia。请退出 Ossia，安装或更新至最新版后重试。"
+                            }
+                            UiLanguage::EnUs => {
+                                "Could not reach the running copy of Ossia. Quit Ossia, install or update to the latest version, then try again."
+                            }
+                        };
+                        show_startup_error(hint, None);
+                    } else {
+                        show_startup_error(&error.to_string(), None);
                     }
                 }
                 return;
@@ -157,13 +157,12 @@ pub fn run(config: Result<server::Config>, show_main_window: bool) {
             serde_json::json!({"errorCode":error.code}),
         );
     }
-    if let Ok(config) = &config {
-        if let Err(error) = tauri::async_runtime::block_on(runtime::prepare_model_migration(config))
-        {
-            startup_failed("migration", error.code);
-            show_startup_error(&error.to_string(), None);
-            return;
-        }
+    if let Ok(config) = &config
+        && let Err(error) = tauri::async_runtime::block_on(runtime::prepare_model_migration(config))
+    {
+        startup_failed("migration", error.code);
+        show_startup_error(&error.to_string(), None);
+        return;
     }
     let startup = config.as_ref().map_err(Clone::clone).and_then(|config| {
         let preferences = preferences::initialize(config)?;

@@ -123,13 +123,13 @@ fn has_legacy(home: &Path) -> Result<bool> {
 }
 
 fn validate_directory(path: &Path) -> Result<()> {
-    if let Some(meta) = metadata(path).map_err(crate::storage)? {
-        if !meta.file_type().is_dir() {
-            return Err(crate::storage(format!(
-                "Model migration directory {} is not a directory or is a symbolic link",
-                path.display()
-            )));
-        }
+    if let Some(meta) = metadata(path).map_err(crate::storage)?
+        && !meta.file_type().is_dir()
+    {
+        return Err(crate::storage(format!(
+            "Model migration directory {} is not a directory or is a symbolic link",
+            path.display()
+        )));
     }
     Ok(())
 }

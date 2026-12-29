@@ -120,14 +120,13 @@ impl RunContext {
                     .and_then(|(previous, _)| previous.audio_transcription_reused)
             },
         };
-        if let Some((previous, at)) = progress.as_ref() {
-            if previous == &next
+        if let Some((previous, at)) = progress.as_ref()
+            && (previous == &next
                 || (previous.phase == phase
                     && now.duration_since(*at) < Duration::from_millis(200)
-                    && completed != total)
-            {
-                return;
-            }
+                    && completed != total))
+        {
+            return;
         }
         *progress = Some((next, now));
     }

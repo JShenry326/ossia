@@ -9,18 +9,17 @@ pub(super) fn status(
     let expected_plugin = plugin_dir(ctx.shared_root());
     let expected_marketplace = marketplace_root(ctx.shared_root());
     let mut conflicts = Vec::new();
-    if let Some(marketplace) = marketplace.as_ref() {
-        if !marketplace
+    if let Some(marketplace) = marketplace.as_ref()
+        && !marketplace
             .get("root")
             .and_then(Value::as_str)
             .is_some_and(|path| same_path(path, &expected_marketplace))
-        {
-            conflicts.push(conflict(
-                "codex:marketplace:ossia-local",
-                "user-config",
-                "the local marketplace name belongs to another source",
-            ));
-        }
+    {
+        conflicts.push(conflict(
+            "codex:marketplace:ossia-local",
+            "user-config",
+            "the local marketplace name belongs to another source",
+        ));
     }
     if let Some(plugin) = plugin.as_ref() {
         if !plugin

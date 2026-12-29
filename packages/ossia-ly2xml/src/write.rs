@@ -389,10 +389,10 @@ fn compact_voice_slots<'a>(
                 for &(num, kind, _) in &note.slurs {
                     if kind == "start" {
                         open_slurs.insert(num, bar);
-                    } else if kind == "stop" {
-                        if let Some(start_bar) = open_slurs.remove(&num) {
-                            bars.extend(start_bar..=bar);
-                        }
+                    } else if kind == "stop"
+                        && let Some(start_bar) = open_slurs.remove(&num)
+                    {
+                        bars.extend(start_bar..=bar);
                     }
                 }
                 for mark in note
@@ -630,10 +630,10 @@ fn multi_measure_rests(part: &Part, score: &Score) -> Vec<usize> {
             from = Some(i);
         }
     }
-    if let Some(start) = from {
-        if measures.len() - start > 1 {
-            counts[start] = measures.len() - start;
-        }
+    if let Some(start) = from
+        && measures.len() - start > 1
+    {
+        counts[start] = measures.len() - start;
     }
     counts
 }

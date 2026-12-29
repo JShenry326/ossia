@@ -212,10 +212,10 @@ impl Community {
         let _guard = INSTALL
             .lock()
             .map_err(|_| io::Error::other("Cache lock failed"))?;
-        if let Ok(current) = self.cached() {
-            if current.revision >= next.revision {
-                return Ok(current.channels);
-            }
+        if let Ok(current) = self.cached()
+            && current.revision >= next.revision
+        {
+            return Ok(current.channels);
         }
         save(&self.cache.join(MANIFEST), &bytes)?;
         Ok(next.channels)

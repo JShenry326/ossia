@@ -210,21 +210,21 @@ fn wait_worker(
             child.terminate();
             return Err(invalid("image enhancement worker log exceeds its limit"));
         }
-        if let Ok(text) = fs::read_to_string(log) {
-            if let Some(line) = text.lines().last() {
-                let fields: Vec<_> = line.split_whitespace().collect();
-                if fields.len() == 2 {
-                    if let (Some(done), Some(total)) = (
-                        fields[0]
-                            .strip_prefix("tile=")
-                            .and_then(|v| v.parse::<u32>().ok()),
-                        fields[1]
-                            .strip_prefix("total=")
-                            .and_then(|v| v.parse::<u32>().ok()),
-                    ) {
-                        context.report_progress("image-enhancement", Some((done, total)));
-                    }
-                }
+        if let Ok(text) = fs::read_to_string(log)
+            && let Some(line) = text.lines().last()
+        {
+            let fields: Vec<_> = line.split_whitespace().collect();
+            if fields.len() == 2
+                && let (Some(done), Some(total)) = (
+                    fields[0]
+                        .strip_prefix("tile=")
+                        .and_then(|v| v.parse::<u32>().ok()),
+                    fields[1]
+                        .strip_prefix("total=")
+                        .and_then(|v| v.parse::<u32>().ok()),
+                )
+            {
+                context.report_progress("image-enhancement", Some((done, total)));
             }
         }
         match child.try_wait() {

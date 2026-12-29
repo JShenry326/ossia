@@ -64,16 +64,17 @@ fn page_recognizer_produces_parseable_draft_musicxml() {
     repeat_reading.heads.get_mut("cls").unwrap().value = serde_json::json!("mRpt");
     repeat_reading.real = 1.0;
     for (i, symbol) in symbols.iter().enumerate() {
-        if symbol.staff == Some(staff_index) && symbol.bar == Some(bar) {
-            if let Some(reading) = readings.get_mut(&i) {
-                let class = reading.heads["cls"].value.as_str().unwrap();
-                if class.starts_with("note_")
-                    || class.starts_with("rest_")
-                    || class == "mRest"
-                    || class == "multiRest"
-                {
-                    reading.real = 0.0;
-                }
+        if symbol.staff == Some(staff_index)
+            && symbol.bar == Some(bar)
+            && let Some(reading) = readings.get_mut(&i)
+        {
+            let class = reading.heads["cls"].value.as_str().unwrap();
+            if class.starts_with("note_")
+                || class.starts_with("rest_")
+                || class == "mRest"
+                || class == "multiRest"
+            {
+                reading.real = 0.0;
             }
         }
     }

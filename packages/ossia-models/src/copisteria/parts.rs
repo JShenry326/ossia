@@ -82,14 +82,15 @@ pub fn plan_parts(
     let mut plans = Vec::new();
     for brace in &braces {
         let pairs = brace_pairs(template, staves, &[*brace]);
-        if let Some(p) = pairs.into_iter().next() {
-            if !taken[p] && !taken[p + 1] {
-                taken[p] = true;
-                taken[p + 1] = true;
-                plans.push(PartPlan {
-                    staves: vec![p, p + 1],
-                });
-            }
+        if let Some(p) = pairs.into_iter().next()
+            && !taken[p]
+            && !taken[p + 1]
+        {
+            taken[p] = true;
+            taken[p + 1] = true;
+            plans.push(PartPlan {
+                staves: vec![p, p + 1],
+            });
         }
     }
     for (p, used) in taken.iter().enumerate() {

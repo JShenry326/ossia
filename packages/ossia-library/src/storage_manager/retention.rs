@@ -200,14 +200,13 @@ impl Library {
             let mut audio = super::audio_cache::entries(self.home())?;
             audio.retain(|entry| !entry.protected);
             audio.sort_by_key(|entry| entry.last_used_at);
-            if let Some(entry) = audio.first() {
-                if candidates
+            if let Some(entry) = audio.first()
+                && candidates
                     .first()
                     .is_none_or(|row| entry.last_used_at <= row.last_used_at)
-                {
-                    super::audio_cache::evict(entry, report)?;
-                    continue;
-                }
+            {
+                super::audio_cache::evict(entry, report)?;
+                continue;
             }
             let mut size = current;
             let mut selected = Vec::new();
@@ -295,12 +294,11 @@ impl Library {
             }
         }
         for entry in read_dir_optional(&artifacts.join("png"))? {
-            if entry.file_type().map_err(storage_error)?.is_file() {
-                if let Ok(bytes) = fs::read(entry.path()) {
-                    if let Ok(asset) = serde_json::from_slice::<ArtifactRef>(&bytes) {
-                        referenced.insert(asset.path);
-                    }
-                }
+            if entry.file_type().map_err(storage_error)?.is_file()
+                && let Ok(bytes) = fs::read(entry.path())
+                && let Ok(asset) = serde_json::from_slice::<ArtifactRef>(&bytes)
+            {
+                referenced.insert(asset.path);
             }
         }
         for entry in read_dir_optional(&artifacts.join("assets"))? {
@@ -442,12 +440,12 @@ impl Library {
             let mut statement = conn
                 .prepare("SELECT document_id FROM documents WHERE deleted_at IS NULL")
                 .map_err(storage_error)?;
-            let values = statement
+
+            statement
                 .query_map([], |row| row.get::<_, String>(0))
                 .map_err(storage_error)?
                 .collect::<std::result::Result<Vec<_>, _>>()
-                .map_err(storage_error)?;
-            values
+                .map_err(storage_error)?
         };
         let mut result = HashMap::new();
         for id in ids {

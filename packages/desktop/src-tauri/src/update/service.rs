@@ -246,28 +246,28 @@ impl UpdateService {
     }
 
     fn clear_agent_status(&self) {
-        if let Some(home) = &self.status_home {
-            if let Err(error) = ossia_backend::update_status::clear(home) {
-                eprintln!("ossia: cannot clear update status: {error}");
-                ossia_backend::diagnostics::event(
-                    "warn",
-                    "update.storage_failed",
-                    serde_json::json!({"phase":"clear-status"}),
-                );
-            }
+        if let Some(home) = &self.status_home
+            && let Err(error) = ossia_backend::update_status::clear(home)
+        {
+            eprintln!("ossia: cannot clear update status: {error}");
+            ossia_backend::diagnostics::event(
+                "warn",
+                "update.storage_failed",
+                serde_json::json!({"phase":"clear-status"}),
+            );
         }
     }
 
     fn publish_agent_status(&self, snapshot: &UpdateSnapshot) {
-        if let Some(home) = &self.status_home {
-            if let Err(error) = ossia_backend::update_status::write(home, snapshot) {
-                eprintln!("ossia: cannot save update status: {error}");
-                ossia_backend::diagnostics::event(
-                    "warn",
-                    "update.storage_failed",
-                    serde_json::json!({"phase":"save-status"}),
-                );
-            }
+        if let Some(home) = &self.status_home
+            && let Err(error) = ossia_backend::update_status::write(home, snapshot)
+        {
+            eprintln!("ossia: cannot save update status: {error}");
+            ossia_backend::diagnostics::event(
+                "warn",
+                "update.storage_failed",
+                serde_json::json!({"phase":"save-status"}),
+            );
         }
     }
 
@@ -336,10 +336,10 @@ impl UpdateService {
     }
 
     fn discard_staged(&self) {
-        if let Some(staged) = self.staged.lock().unwrap().take() {
-            if let Some(dir) = staged.path.parent() {
-                let _ = std::fs::remove_dir_all(dir);
-            }
+        if let Some(staged) = self.staged.lock().unwrap().take()
+            && let Some(dir) = staged.path.parent()
+        {
+            let _ = std::fs::remove_dir_all(dir);
         }
     }
 

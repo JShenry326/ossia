@@ -269,12 +269,12 @@ pub(crate) fn region(
         if token.mode == Mode::Text || !unsupported_token(token) {
             continue;
         }
-        if token.command() == Some("repeat") {
-            if let Some((start, close)) = volta_body(syntax, i, end) {
-                repeat_boundaries.starts.insert(tokens[start].byte_end);
-                repeat_boundaries.ends.insert(tokens[close].byte_start);
-                continue;
-            }
+        if token.command() == Some("repeat")
+            && let Some((start, close)) = volta_body(syntax, i, end)
+        {
+            repeat_boundaries.starts.insert(tokens[start].byte_end);
+            repeat_boundaries.ends.insert(tokens[close].byte_start);
+            continue;
         }
         reason.get_or_insert_with(|| format!("unsupported music structure: {}", token.raw));
     }
@@ -521,25 +521,24 @@ fn parse_measure_body(
                 .raw
                 .strip_prefix('%')
                 .and_then(|s| s.trim().parse::<u32>().ok())
+                && let Some(last) = measures.last_mut()
             {
-                if let Some(last) = measures.last_mut() {
-                    let offset = *marker_offset.get_or_insert_with(|| {
-                        u32::from(has_pickup && n.checked_add(1) == Some(last.measure_start))
-                    });
-                    let Some(n) = n.checked_add(offset) else {
-                        reason.get_or_insert("measure marker exceeds supported range".into());
-                        continue;
-                    };
-                    if n < last.measure_start {
-                        reason.get_or_insert("non-monotonic measure marker".into());
-                    } else {
-                        last.measure_end = n;
-                        next = n.saturating_add(1);
-                        marked.insert(last.span.byte_start);
-                        let end = body_start + t.byte_end - 2;
-                        last.span = map.span(last.span.byte_start, end).unwrap();
-                        from = end;
-                    }
+                let offset = *marker_offset.get_or_insert_with(|| {
+                    u32::from(has_pickup && n.checked_add(1) == Some(last.measure_start))
+                });
+                let Some(n) = n.checked_add(offset) else {
+                    reason.get_or_insert("measure marker exceeds supported range".into());
+                    continue;
+                };
+                if n < last.measure_start {
+                    reason.get_or_insert("non-monotonic measure marker".into());
+                } else {
+                    last.measure_end = n;
+                    next = n.saturating_add(1);
+                    marked.insert(last.span.byte_start);
+                    let end = body_start + t.byte_end - 2;
+                    last.span = map.span(last.span.byte_start, end).unwrap();
+                    from = end;
                 }
             }
         }
@@ -573,19 +572,20 @@ fn parse_measure_body(
             from = token_end;
         }
     }
-    if trailing_music && has_music {
-        if let Some(boundaries) = rhythm::implicit_measure_boundaries(&events, body_start, from) {
-            for boundary in boundaries {
-                measures.push(super::Measure {
-                    measure_start: next,
-                    measure_end: next,
-                    span: map.span(from, boundary).unwrap(),
-                });
-                next = next.saturating_add(1);
-                from = boundary;
-            }
-            trailing_music = false;
+    if trailing_music
+        && has_music
+        && let Some(boundaries) = rhythm::implicit_measure_boundaries(&events, body_start, from)
+    {
+        for boundary in boundaries {
+            measures.push(super::Measure {
+                measure_start: next,
+                measure_end: next,
+                span: map.span(from, boundary).unwrap(),
+            });
+            next = next.saturating_add(1);
+            from = boundary;
         }
+        trailing_music = false;
     }
     if measures.is_empty() || trailing_music {
         reason.get_or_insert("music without explicit complete measure boundaries".into());

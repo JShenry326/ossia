@@ -147,19 +147,18 @@ impl PerformanceTiming {
         let mut times = timing::measure_times(midi, ppqn, last_tick, pickup).unwrap_or_default();
         // A MIDI track can end before a written rest. Clip a short final
         // span only when the engraved clock confirms the same ending.
-        if let Some(last) = times.last_mut() {
-            if midi.end_tick >= last_tick
-                && midi.end_tick < last.end_tick
-                && engraved::follows_printed_time(layout, midi, ppqn, origin)
-            {
-                last.end_seconds = seconds_at(midi.end_tick, ppqn, midi);
-            }
+        if let Some(last) = times.last_mut()
+            && midi.end_tick >= last_tick
+            && midi.end_tick < last.end_tick
+            && engraved::follows_printed_time(layout, midi, ppqn, origin)
+        {
+            last.end_seconds = seconds_at(midi.end_tick, ppqn, midi);
         }
         let visits = repeats::Visits::new(index, layout, midi, &times, ppqn);
-        if let Some(visits) = &visits {
-            if fermatas.last_release_tick > 0 {
-                fermatas = Fermatas::from_layout(index, layout, midi, ppqn, &visits.offsets);
-            }
+        if let Some(visits) = &visits
+            && fermatas.last_release_tick > 0
+        {
+            fermatas = Fermatas::from_layout(index, layout, midi, ppqn, &visits.offsets);
         }
         Self {
             ppqn,

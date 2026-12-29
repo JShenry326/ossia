@@ -317,17 +317,18 @@ pub(crate) fn tokenize_music(source: &str, mut drums: bool) -> Vec<Token> {
             // An attached downward articulation starts at the underscore.
             // Preserve underscores inside identifiers and text.
             let mut raw = m.as_str();
-            if mode == Mode::Music && !arg_pending {
-                if let Some((prefix, suffix)) = raw.split_once('_') {
-                    // An opaque pitch spelling (e.g. a quarter tone) can still
-                    // have a selectable attachment without a known MIDI pitch.
-                    let attachment = s[prefix.len() + 1..].starts_with(['\\', '.', '"']);
-                    if attachment
-                        || (suffix.is_empty()
-                            && (pitchish(prefix, chord > 0) || (drums && is_drum(prefix))))
-                    {
-                        raw = prefix;
-                    }
+            if mode == Mode::Music
+                && !arg_pending
+                && let Some((prefix, suffix)) = raw.split_once('_')
+            {
+                // An opaque pitch spelling (e.g. a quarter tone) can still
+                // have a selectable attachment without a known MIDI pitch.
+                let attachment = s[prefix.len() + 1..].starts_with(['\\', '.', '"']);
+                if attachment
+                    || (suffix.is_empty()
+                        && (pitchish(prefix, chord > 0) || (drums && is_drum(prefix))))
+                {
+                    raw = prefix;
                 }
             }
             let kind = if drums && mode == Mode::Music && !arg_pending && is_drum(raw) {

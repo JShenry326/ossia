@@ -605,15 +605,13 @@ fn jianpu_renders_single_and_compressed_multi_measure_rests() {
     let translate_x = |node: roxmltree::Node<'_, '_>| -> Option<f64> {
         let mut current = Some(node);
         while let Some(el) = current {
-            if let Some(tf) = el.attribute("transform") {
-                if let Some(args) = tf
+            if let Some(tf) = el.attribute("transform")
+                && let Some(args) = tf
                     .strip_prefix("translate(")
                     .and_then(|s| s.strip_suffix(')'))
-                {
-                    if let Some((x, _)) = args.split_once(',') {
-                        return x.trim().parse().ok();
-                    }
-                }
+                && let Some((x, _)) = args.split_once(',')
+            {
+                return x.trim().parse().ok();
             }
             current = el.parent();
         }
@@ -670,15 +668,13 @@ fn jianpu_centers_continuation_dashes_and_rest_zeros_vertically() {
     let translate_y = |node: roxmltree::Node<'_, '_>| -> Option<f64> {
         let mut current = Some(node);
         while let Some(el) = current {
-            if let Some(tf) = el.attribute("transform") {
-                if let Some(args) = tf
+            if let Some(tf) = el.attribute("transform")
+                && let Some(args) = tf
                     .strip_prefix("translate(")
                     .and_then(|s| s.strip_suffix(')'))
-                {
-                    if let Some((_, y)) = args.split_once(',') {
-                        return y.trim().parse().ok();
-                    }
-                }
+                && let Some((_, y)) = args.split_once(',')
+            {
+                return y.trim().parse().ok();
             }
             current = el.parent();
         }

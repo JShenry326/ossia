@@ -344,22 +344,21 @@ fn slice_track(
                     velocity: *second,
                     serial: event.serial,
                 });
-        } else if kind == 0x80 || (kind == 0x90 && *second == 0) {
-            if let Some(pending) = active.get_mut(&(channel, *first)) {
-                if let Some(on) = pending.pop_front() {
-                    if event.tick < on.on_tick {
-                        return Err(AppError::invalid("MIDI note-off precedes note-on"));
-                    }
-                    notes.push(NoteInterval {
-                        on_tick: on.on_tick,
-                        off_tick: event.tick,
-                        channel,
-                        pitch: *first,
-                        velocity: on.velocity,
-                        serial: on.serial,
-                    });
-                }
+        } else if (kind == 0x80 || (kind == 0x90 && *second == 0))
+            && let Some(pending) = active.get_mut(&(channel, *first))
+            && let Some(on) = pending.pop_front()
+        {
+            if event.tick < on.on_tick {
+                return Err(AppError::invalid("MIDI note-off precedes note-on"));
             }
+            notes.push(NoteInterval {
+                on_tick: on.on_tick,
+                off_tick: event.tick,
+                channel,
+                pitch: *first,
+                velocity: on.velocity,
+                serial: on.serial,
+            });
         }
     }
     if active.values().any(|pending| !pending.is_empty()) {
@@ -391,13 +390,12 @@ fn slice_track(
         {
             continue;
         }
-        if let RawEventKind::Meta(kind @ (0x51 | 0x58), _) = &event.kind {
-            if event.tick < bounds.start_tick
-                && (state_meta_at_start.get(kind).copied().unwrap_or(false)
-                    || latest_state_meta.get(kind) != Some(&index))
-            {
-                continue;
-            }
+        if let RawEventKind::Meta(kind @ (0x51 | 0x58), _) = &event.kind
+            && event.tick < bounds.start_tick
+            && (state_meta_at_start.get(kind).copied().unwrap_or(false)
+                || latest_state_meta.get(kind) != Some(&index))
+        {
+            continue;
         }
         let tick = if event.tick < bounds.start_tick {
             Some(0)

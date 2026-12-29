@@ -227,19 +227,20 @@ impl ScoreAssembly {
                             }
                         }
                         let annotations = annotations.context("missing measure annotations")?;
-                        if annotations.repeat_bar && events.is_empty() {
-                            if let Some(previous) = &previous_events[part_index][position_index] {
-                                events = previous
-                                    .iter()
-                                    .cloned()
-                                    .map(|mut event| {
-                                        event.tie = false;
-                                        event.marks.clear();
-                                        event.copied = true;
-                                        event
-                                    })
-                                    .collect();
-                            }
+                        if annotations.repeat_bar
+                            && events.is_empty()
+                            && let Some(previous) = &previous_events[part_index][position_index]
+                        {
+                            events = previous
+                                .iter()
+                                .cloned()
+                                .map(|mut event| {
+                                    event.tie = false;
+                                    event.marks.clear();
+                                    event.copied = true;
+                                    event
+                                })
+                                .collect();
                         }
                         let voices = assemble_voices(
                             &mut events,

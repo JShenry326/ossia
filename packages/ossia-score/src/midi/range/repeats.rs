@@ -116,13 +116,12 @@ fn splice(events: &[RawEvent], runs: &[Range<u64>], last_tick: u64) -> Vec<Slice
                 }
             }
             for event in &events[..first] {
-                if let Some(key) = Key::of(&event.kind) {
-                    if target.get(&key) == Some(&event.serial)
-                        && state.get(&key) != Some(&event.serial)
-                        && !initialized(key)
-                    {
-                        emit(cursor, clone_kind(&event.kind));
-                    }
+                if let Some(key) = Key::of(&event.kind)
+                    && target.get(&key) == Some(&event.serial)
+                    && state.get(&key) != Some(&event.serial)
+                    && !initialized(key)
+                {
+                    emit(cursor, clone_kind(&event.kind));
                 }
             }
             state = target;

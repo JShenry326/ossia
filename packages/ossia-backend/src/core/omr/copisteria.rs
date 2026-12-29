@@ -150,48 +150,45 @@ pub(super) fn wait_worker(
             ));
         }
         // Reads can overlap a worker write; retry incomplete snapshots.
-        if fs::metadata(progress_path).is_ok_and(|m| m.len() <= 256) {
-            if let Ok(bytes) = fs::read(progress_path) {
-                if let Ok(progress) = serde_json::from_slice::<ScoreProgress>(&bytes) {
-                    let counts = match (progress.phase, progress.completed, progress.total) {
-                        (ScorePhase::RecognizingScore, Some(done), Some(total))
-                            if total > 0 && total <= 256 && done <= total =>
-                        {
-                            Some(Some((done, total)))
-                        }
-                        (
-                            ScorePhase::PreparingScorePages
-                            | ScorePhase::LoadingScoreModel
-                            | ScorePhase::WritingScore,
-                            None,
-                            None,
-                        ) => Some(None),
-                        _ => None,
-                    };
-                    let monotonic = last.as_ref().is_none_or(|p| {
-                        progress.phase > p.phase
-                            || (progress.phase == p.phase
-                                && progress.total == p.total
-                                && progress.completed >= p.completed)
-                    });
-                    if let Some(counts) =
-                        counts.filter(|_| monotonic && last.as_ref() != Some(&progress))
-                    {
-                        let phase = match progress.phase {
-                            ScorePhase::PreparingScorePages => "preparing-score-pages",
-                            ScorePhase::LoadingScoreModel => "loading-score-model",
-                            ScorePhase::RecognizingScore => "recognizing-score",
-                            ScorePhase::WritingScore => "writing-score",
-                        };
-                        context.report_progress(phase, counts);
-                        if context.progress().is_some_and(|p| {
-                            p.phase == phase
-                                && p.completed == progress.completed
-                                && p.total == progress.total
-                        }) {
-                            last = Some(progress);
-                        }
-                    }
+        if fs::metadata(progress_path).is_ok_and(|m| m.len() <= 256)
+            && let Ok(bytes) = fs::read(progress_path)
+            && let Ok(progress) = serde_json::from_slice::<ScoreProgress>(&bytes)
+        {
+            let counts = match (progress.phase, progress.completed, progress.total) {
+                (ScorePhase::RecognizingScore, Some(done), Some(total))
+                    if total > 0 && total <= 256 && done <= total =>
+                {
+                    Some(Some((done, total)))
+                }
+                (
+                    ScorePhase::PreparingScorePages
+                    | ScorePhase::LoadingScoreModel
+                    | ScorePhase::WritingScore,
+                    None,
+                    None,
+                ) => Some(None),
+                _ => None,
+            };
+            let monotonic = last.as_ref().is_none_or(|p| {
+                progress.phase > p.phase
+                    || (progress.phase == p.phase
+                        && progress.total == p.total
+                        && progress.completed >= p.completed)
+            });
+            if let Some(counts) = counts.filter(|_| monotonic && last.as_ref() != Some(&progress)) {
+                let phase = match progress.phase {
+                    ScorePhase::PreparingScorePages => "preparing-score-pages",
+                    ScorePhase::LoadingScoreModel => "loading-score-model",
+                    ScorePhase::RecognizingScore => "recognizing-score",
+                    ScorePhase::WritingScore => "writing-score",
+                };
+                context.report_progress(phase, counts);
+                if context.progress().is_some_and(|p| {
+                    p.phase == phase
+                        && p.completed == progress.completed
+                        && p.total == progress.total
+                }) {
+                    last = Some(progress);
                 }
             }
         }

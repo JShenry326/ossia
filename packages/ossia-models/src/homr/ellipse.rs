@@ -110,10 +110,10 @@ fn ofs(i: usize, eps: f32) -> [f32; 2] {
 
 /// (cx, cy, w, h, angle) as OpenCV returns them (float32), for a contour of >= 5 points.
 pub fn fit_ellipse(points: &[[i32; 2]]) -> (f32, f32, f32, f32, f32) {
-    if points.len() == 5 {
-        if let Some(r) = fit_direct(points) {
-            return r;
-        }
+    if points.len() == 5
+        && let Some(r) = fit_direct(points)
+    {
+        return r;
     }
     fit_no_direct(points)
 }

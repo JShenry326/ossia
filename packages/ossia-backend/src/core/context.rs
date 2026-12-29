@@ -61,48 +61,46 @@ impl Runtime {
                 state.seq,
             )
         };
-        if selection.is_none() {
-            if let Some(manifest) = document
+        if selection.is_none()
+            && let Some(manifest) = document
                 .last_successful_render
                 .as_ref()
                 .filter(|r| r.source_hash == document.source_hash)
+        {
+            let key = ossia_library::render_key(document_id, manifest);
+            let memory = self
+                .library
+                .score_memory(document_id, key.as_str(), &["annotations"])?;
+            if let Some(items) = memory["annotations"]
+                .as_array()
+                .filter(|items| !items.is_empty())
             {
-                let key = ossia_library::render_key(document_id, manifest);
-                let memory =
-                    self.library
-                        .score_memory(document_id, key.as_str(), &["annotations"])?;
-                if let Some(items) = memory["annotations"]
-                    .as_array()
-                    .filter(|items| !items.is_empty())
-                {
-                    let snapshot = self.library.source_snapshot(document_id)?;
-                    let index = self.score_index(&snapshot);
-                    let identity =
-                        ossia_score::music_identity_with_index(&index, snapshot.source());
-                    let geometry = self.score_geometry(&snapshot, manifest)?;
-                    let mut annotations = Vec::new();
-                    // Old element identifiers and marquee anchors are only valid on matching geometry.
-                    for item in items {
-                        let annotation: SelectionAnnotation =
-                            serde_json::from_value(item.clone()).map_err(storage)?;
-                        if let Ok(resolved) = annotation_regions_for_targets(
-                            &index,
-                            &identity,
-                            Some(&geometry),
-                            &annotation.targets,
-                        ) {
-                            annotations.push(annotation);
-                            annotation_regions.extend(resolved);
-                        }
+                let snapshot = self.library.source_snapshot(document_id)?;
+                let index = self.score_index(&snapshot);
+                let identity = ossia_score::music_identity_with_index(&index, snapshot.source());
+                let geometry = self.score_geometry(&snapshot, manifest)?;
+                let mut annotations = Vec::new();
+                // Old element identifiers and marquee anchors are only valid on matching geometry.
+                for item in items {
+                    let annotation: SelectionAnnotation =
+                        serde_json::from_value(item.clone()).map_err(storage)?;
+                    if let Ok(resolved) = annotation_regions_for_targets(
+                        &index,
+                        &identity,
+                        Some(&geometry),
+                        &annotation.targets,
+                    ) {
+                        annotations.push(annotation);
+                        annotation_regions.extend(resolved);
                     }
-                    if !annotations.is_empty() {
-                        selection = Some(Selection {
-                            document_id,
-                            source_hash: document.source_hash.clone(),
-                            targets: vec![],
-                            annotations,
-                        });
-                    }
+                }
+                if !annotations.is_empty() {
+                    selection = Some(Selection {
+                        document_id,
+                        source_hash: document.source_hash.clone(),
+                        targets: vec![],
+                        annotations,
+                    });
                 }
             }
         }
@@ -110,59 +108,56 @@ impl Runtime {
             .iter()
             .chain(&annotation_regions)
             .any(|r| matches!(r.target, SelectionTarget::Element { .. }))
-        {
-            if let Some(manifest) = document
+            && let Some(manifest) = document
                 .last_successful_render
                 .as_ref()
                 .filter(|r| r.source_hash == document.source_hash)
+        {
+            let snapshot = self.library.source_snapshot(document_id)?;
+            let geometry = self.score_geometry(&snapshot, manifest)?;
+            let prior_selection = selection.clone();
+            let (targets, next_regions) = refresh_regions(&geometry, &regions);
+            regions = next_regions;
+            let (_, next_annotation_regions) = refresh_regions(&geometry, &annotation_regions);
+            annotation_regions = next_annotation_regions;
+            if let Some(current) = &mut selection {
+                current.targets = targets;
+            }
+            if selection
+                .as_ref()
+                .is_some_and(|s| s.targets.is_empty() && s.annotations.is_empty())
             {
-                let snapshot = self.library.source_snapshot(document_id)?;
-                let geometry = self.score_geometry(&snapshot, manifest)?;
-                let prior_selection = selection.clone();
-                let (targets, next_regions) = refresh_regions(&geometry, &regions);
-                regions = next_regions;
-                let (_, next_annotation_regions) = refresh_regions(&geometry, &annotation_regions);
-                annotation_regions = next_annotation_regions;
-                if let Some(current) = &mut selection {
-                    current.targets = targets;
-                }
-                if selection
-                    .as_ref()
-                    .is_some_and(|s| s.targets.is_empty() && s.annotations.is_empty())
-                {
-                    selection = None;
-                }
-                let mut state = self.state();
-                if state.selections.get(&document_id).map(|s| &s.selection)
-                    == prior_selection.as_ref()
-                {
-                    if let Some(current) = &selection {
-                        if let Some(stored) = state.selections.get_mut(&document_id) {
-                            stored.selection = current.clone();
-                            stored.regions = regions.clone();
-                            stored.annotation_regions = annotation_regions.clone();
-                        }
-                    } else {
-                        state.selections.remove(&document_id);
+                selection = None;
+            }
+            let mut state = self.state();
+            if state.selections.get(&document_id).map(|s| &s.selection) == prior_selection.as_ref()
+            {
+                if let Some(current) = &selection {
+                    if let Some(stored) = state.selections.get_mut(&document_id) {
+                        stored.selection = current.clone();
+                        stored.regions = regions.clone();
+                        stored.annotation_regions = annotation_regions.clone();
                     }
-                    if selection != prior_selection {
-                        self.emit_locked(
-                            &mut state,
-                            "selection-changed",
-                            Some(document_id),
-                            Some(document.source_hash.clone()),
-                            selection_payload(
-                                &document.title,
-                                regions.len(),
-                                selection
-                                    .as_ref()
-                                    .map_or(0, |selected| selected.annotations.len()),
-                                None,
-                                None,
-                            ),
-                        );
-                        seq = state.seq;
-                    }
+                } else {
+                    state.selections.remove(&document_id);
+                }
+                if selection != prior_selection {
+                    self.emit_locked(
+                        &mut state,
+                        "selection-changed",
+                        Some(document_id),
+                        Some(document.source_hash.clone()),
+                        selection_payload(
+                            &document.title,
+                            regions.len(),
+                            selection
+                                .as_ref()
+                                .map_or(0, |selected| selected.annotations.len()),
+                            None,
+                            None,
+                        ),
+                    );
+                    seq = state.seq;
                 }
             }
         }

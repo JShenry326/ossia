@@ -180,11 +180,11 @@ fn joint_bars(
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     let mut groups: Vec<Vec<(f64, usize)>> = Vec::new();
     for c in candidates {
-        if let Some(last) = groups.last_mut() {
-            if c.0 - last.last().unwrap().0 <= spacing {
-                last.push(c);
-                continue;
-            }
+        if let Some(last) = groups.last_mut()
+            && c.0 - last.last().unwrap().0 <= spacing
+        {
+            last.push(c);
+            continue;
         }
         groups.push(vec![c]);
     }

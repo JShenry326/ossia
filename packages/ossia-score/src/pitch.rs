@@ -369,14 +369,13 @@ pub(crate) fn resolve_pitches_with_tokens(
             } else {
                 if let Some((_, rel, old_ref, old_transpose, scoped_pitch)) =
                     states.pop_if(|s| s.0 == depth)
+                    && depth > 1
                 {
-                    if depth > 1 {
-                        if scoped_pitch {
-                            relative = rel;
-                            ref_di = old_ref;
-                        }
-                        transpose = old_transpose;
+                    if scoped_pitch {
+                        relative = rel;
+                        ref_di = old_ref;
                     }
+                    transpose = old_transpose;
                 }
                 depth = depth.saturating_sub(1);
             }

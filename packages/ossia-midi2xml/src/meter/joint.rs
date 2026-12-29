@@ -132,10 +132,10 @@ pub(super) fn recurring_grid(
         }
         for count in 2..=4 {
             for phase in 0..stride * count {
-                if let Some(h) = support(&evidence, stride, count, phase) {
-                    if best.as_ref().is_none_or(|prev| h.score > prev.score) {
-                        best = Some(h);
-                    }
+                if let Some(h) = support(&evidence, stride, count, phase)
+                    && best.as_ref().is_none_or(|prev| h.score > prev.score)
+                {
+                    best = Some(h);
                 }
             }
         }

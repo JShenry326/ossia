@@ -257,25 +257,23 @@ fn complete_tuplet_stops(notes: &mut BTreeMap<Tick, Note>, measures: &[Measure],
             if starts_zero {
                 open = tuplet.map(|ratio| (time, ratio));
             }
-            if stops_zero {
-                if let Some((start_time, ratio)) = open.take() {
-                    let mut cursor = time + dur;
-                    if !is_dyadic(cursor - start_time, scale) {
-                        for &(next_time, next_dur, next_tuplet, hidden, _, _, any_bracket) in
-                            &items[i + 1..]
+            if stops_zero && let Some((start_time, ratio)) = open.take() {
+                let mut cursor = time + dur;
+                if !is_dyadic(cursor - start_time, scale) {
+                    for &(next_time, next_dur, next_tuplet, hidden, _, _, any_bracket) in
+                        &items[i + 1..]
+                    {
+                        if !hidden
+                            || next_time != cursor
+                            || next_tuplet != Some(ratio)
+                            || any_bracket
                         {
-                            if !hidden
-                                || next_time != cursor
-                                || next_tuplet != Some(ratio)
-                                || any_bracket
-                            {
-                                break;
-                            }
-                            cursor = next_time + next_dur;
-                            if is_dyadic(cursor - start_time, scale) {
-                                moves.push((time, next_time));
-                                break;
-                            }
+                            break;
+                        }
+                        cursor = next_time + next_dur;
+                        if is_dyadic(cursor - start_time, scale) {
+                            moves.push((time, next_time));
+                            break;
                         }
                     }
                 }
@@ -283,16 +281,15 @@ fn complete_tuplet_stops(notes: &mut BTreeMap<Tick, Note>, measures: &[Measure],
         }
     }
     for (from, to) in moves {
-        if let Some(note) = notes.get_mut(&from) {
-            if let Some(pos) = note
+        if let Some(note) = notes.get_mut(&from)
+            && let Some(pos) = note
                 .tuplet_stop
                 .iter()
                 .position(|b| matches!(b, Bracket::Stop(0)))
-            {
-                let bracket = note.tuplet_stop.remove(pos);
-                if let Some(target) = notes.get_mut(&to) {
-                    target.tuplet_stop.push(bracket);
-                }
+        {
+            let bracket = note.tuplet_stop.remove(pos);
+            if let Some(target) = notes.get_mut(&to) {
+                target.tuplet_stop.push(bracket);
             }
         }
     }
@@ -327,27 +324,23 @@ fn wrap_implicit_scaled_groups(
         while i < items.len() {
             let (time, dur, tuplet, starts, stops) = items[i];
             explicit_depth += starts;
-            if explicit_depth == 0 {
-                if let Some((actual, normal)) = tuplet.filter(|(a, n)| a != n) {
-                    let mut end = time + dur;
-                    let mut j = i + 1;
-                    while j < items.len() {
-                        let (nt, nd, ntuplet, nstarts, nstops) = items[j];
-                        if nt != end
-                            || ntuplet != Some((actual, normal))
-                            || nstarts > 0
-                            || nstops > 0
-                        {
-                            break;
-                        }
-                        end = nt + nd;
-                        if is_dyadic(end - time, scale) {
-                            groups.push((time, nt, actual, normal));
-                            i = j;
-                            break;
-                        }
-                        j += 1;
+            if explicit_depth == 0
+                && let Some((actual, normal)) = tuplet.filter(|(a, n)| a != n)
+            {
+                let mut end = time + dur;
+                let mut j = i + 1;
+                while j < items.len() {
+                    let (nt, nd, ntuplet, nstarts, nstops) = items[j];
+                    if nt != end || ntuplet != Some((actual, normal)) || nstarts > 0 || nstops > 0 {
+                        break;
                     }
+                    end = nt + nd;
+                    if is_dyadic(end - time, scale) {
+                        groups.push((time, nt, actual, normal));
+                        i = j;
+                        break;
+                    }
+                    j += 1;
                 }
             }
             explicit_depth = explicit_depth.saturating_sub(stops);
@@ -585,10 +578,8 @@ pub(super) fn apply_repeats(
                 "volta-repeat-start-event" | "volta-repeat-end-event"
             );
         let fail = || {
-            if simple_repeat {
-                if let Some(error) = repeat_timing_error(source, event, scale) {
-                    return error;
-                }
+            if simple_repeat && let Some(error) = repeat_timing_error(source, event, scale) {
+                return error;
             }
             event.fail(source, "nested, overlapping, or unaligned repeats")
         };

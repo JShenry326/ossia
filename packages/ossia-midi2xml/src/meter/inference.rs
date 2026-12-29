@@ -395,25 +395,26 @@ fn solve_track(
     let mut support = Support::measure(&beats, &bars, candidates);
     if anchor.is_none() && !allow_changes {
         let template = bars[0].template;
-        if let Some(start) = joint::opening_anchor(&beats, first, METERS[template].0, candidates) {
-            if start != bars[0].pulse && start + METERS[template].0 <= last {
-                let anchored = MeterEvidence {
-                    first_anchor: Some(start),
-                    templates: &[template],
-                    ..input
-                };
-                let proposed = solve_meter_path(&anchored)?.0;
-                let evidence = Support::measure(&beats, &proposed, candidates);
-                // Give each corroborated opening bar one extra vote. A
-                // pickup must not move an otherwise well-supported path.
-                if evidence.opening > support.opening
-                    && evidence.agreement
-                        + (evidence.opening - support.opening) as f64 / bars.len() as f64
-                        >= support.agreement
-                {
-                    support = evidence;
-                    bars = proposed;
-                }
+        if let Some(start) = joint::opening_anchor(&beats, first, METERS[template].0, candidates)
+            && start != bars[0].pulse
+            && start + METERS[template].0 <= last
+        {
+            let anchored = MeterEvidence {
+                first_anchor: Some(start),
+                templates: &[template],
+                ..input
+            };
+            let proposed = solve_meter_path(&anchored)?.0;
+            let evidence = Support::measure(&beats, &proposed, candidates);
+            // Give each corroborated opening bar one extra vote. A
+            // pickup must not move an otherwise well-supported path.
+            if evidence.opening > support.opening
+                && evidence.agreement
+                    + (evidence.opening - support.opening) as f64 / bars.len() as f64
+                    >= support.agreement
+            {
+                support = evidence;
+                bars = proposed;
             }
         }
     }

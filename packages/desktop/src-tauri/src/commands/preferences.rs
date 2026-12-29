@@ -60,15 +60,13 @@ pub(crate) async fn management_preferences_change(
     if change
         .update_source
         .is_some_and(|source| previous.update_source != source)
+        && let Some(service) = &state.update
+        && service.is_in_flight()
     {
-        if let Some(service) = &state.update {
-            if service.is_in_flight() {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "cannot change the update source while an update is in progress",
-                ));
-            }
-        }
+        return Err(AppError::new(
+            ErrorCode::Conflict,
+            "cannot change the update source while an update is in progress",
+        ));
     }
     let next = UiPreferences {
         theme: change.theme.unwrap_or(previous.theme),
@@ -167,30 +165,28 @@ pub(crate) async fn management_preferences_change(
     } else {
         drop(file_guard);
     }
-    if previous.update_channel != next.update_channel
-        || previous.update_source != next.update_source
+    if (previous.update_channel != next.update_channel
+        || previous.update_source != next.update_source)
+        && let Err(error) = ossia_backend::update_status::clear(&config.home)
     {
-        if let Err(error) = ossia_backend::update_status::clear(&config.home) {
-            eprintln!("ossia: cannot clear update status: {error}");
-        }
+        eprintln!("ossia: cannot clear update status: {error}");
     }
-    if previous.update_channel != next.update_channel {
-        if let Some(service) = &state.update {
-            service.set_channel(next.update_channel);
-        }
+    if previous.update_channel != next.update_channel
+        && let Some(service) = &state.update
+    {
+        service.set_channel(next.update_channel);
     }
-    if previous.update_source != next.update_source {
-        if let Some(service) = &state.update {
-            service.set_source(next.update_source);
-        }
+    if previous.update_source != next.update_source
+        && let Some(service) = &state.update
+    {
+        service.set_source(next.update_source);
     }
     drop(runtime_guard);
-    if previous.language != next.language {
-        if let Err(error) = notify_runtime_language(&config, next.language).await {
-            if error.code != ErrorCode::RuntimeUnavailable {
-                eprintln!("ossia: cannot update runtime language: {error}");
-            }
-        }
+    if previous.language != next.language
+        && let Err(error) = notify_runtime_language(&config, next.language).await
+        && error.code != ErrorCode::RuntimeUnavailable
+    {
+        eprintln!("ossia: cannot update runtime language: {error}");
     }
     preferences::snapshot(&app, &next)
 }

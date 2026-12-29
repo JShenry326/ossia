@@ -248,14 +248,13 @@ pub fn save(home: &Path, preferences: &UiPreferences) -> Result<()> {
                 object.insert(old.into(), object[new].clone());
             }
         }
-        if object.contains_key("muscriptorModel") {
-            if let Some(model) = object["muscriptorModels"]
+        if object.contains_key("muscriptorModel")
+            && let Some(model) = object["muscriptorModels"]
                 .as_array()
                 .and_then(|models| models.first())
                 .cloned()
-            {
-                object.insert("muscriptorModel".into(), model);
-            }
+        {
+            object.insert("muscriptorModel".into(), model);
         }
     }
     object.insert("schemaVersion".into(), version.max(SCHEMA_VERSION).into());

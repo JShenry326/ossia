@@ -104,10 +104,10 @@ impl Library {
         context: &RunContext,
         drawing: Option<&Drawing>,
     ) -> Result<OutputBatchOutcome> {
-        if let CropDestination::File(path) = &destination {
-            if !path.is_absolute() {
-                return Err(AppError::invalid("outputPath must be absolute"));
-            }
+        if let CropDestination::File(path) = &destination
+            && !path.is_absolute()
+        {
+            return Err(AppError::invalid("outputPath must be absolute"));
         }
         let crop = request
             .crop

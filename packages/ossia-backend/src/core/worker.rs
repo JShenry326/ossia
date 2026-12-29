@@ -48,25 +48,22 @@ pub(crate) fn wait_audio_with_phase(
             ));
         }
         // A read can overlap the worker's write; incomplete snapshots are retried.
-        if fs::metadata(progress_file).is_ok_and(|m| m.len() <= 256) {
-            if let Ok(bytes) = fs::read(progress_file) {
-                if let Ok(progress) =
-                    serde_json::from_slice::<ossia_models::audio_progress::AudioProgress>(&bytes)
-                {
-                    let valid = progress.total > 0
-                        && progress.completed <= progress.total
-                        && last_progress.is_none_or(|(done, total)| {
-                            progress.total == total && progress.completed >= done
-                        });
-                    if valid && last_progress != Some((progress.completed, progress.total)) {
-                        context.report_progress(phase, Some((progress.completed, progress.total)));
-                        if context.progress().is_some_and(|p| {
-                            p.completed == Some(progress.completed)
-                                && p.total == Some(progress.total)
-                        }) {
-                            last_progress = Some((progress.completed, progress.total));
-                        }
-                    }
+        if fs::metadata(progress_file).is_ok_and(|m| m.len() <= 256)
+            && let Ok(bytes) = fs::read(progress_file)
+            && let Ok(progress) =
+                serde_json::from_slice::<ossia_models::audio_progress::AudioProgress>(&bytes)
+        {
+            let valid = progress.total > 0
+                && progress.completed <= progress.total
+                && last_progress.is_none_or(|(done, total)| {
+                    progress.total == total && progress.completed >= done
+                });
+            if valid && last_progress != Some((progress.completed, progress.total)) {
+                context.report_progress(phase, Some((progress.completed, progress.total)));
+                if context.progress().is_some_and(|p| {
+                    p.completed == Some(progress.completed) && p.total == Some(progress.total)
+                }) {
+                    last_progress = Some((progress.completed, progress.total));
                 }
             }
         }

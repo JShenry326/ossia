@@ -113,10 +113,10 @@ struct Opening {
 
 impl Opening {
     fn merge(&mut self, other: Self) -> Option<()> {
-        if let Some(ticks) = other.pickup {
-            if self.pickup.replace(ticks).is_some_and(|old| old != ticks) {
-                return None;
-            }
+        if let Some(ticks) = other.pickup
+            && self.pickup.replace(ticks).is_some_and(|old| old != ticks)
+        {
+            return None;
         }
         self.advanced |= other.advanced;
         Some(())

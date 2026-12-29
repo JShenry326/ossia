@@ -241,32 +241,32 @@ pub(super) fn regulate_boundary(
         }
     }
 
-    if let Some(ref_bd) = ref_bd {
-        if ref_bd_min_gap > 0 {
-            for j in 0..ref_bd.len().min(n) {
-                if ref_bd[j] == 1 {
-                    let lo = j.saturating_sub(ref_bd_min_gap);
-                    let hi = (j + ref_bd_min_gap).min(n);
-                    let seg_sum: i64 = bd_res[lo..hi].iter().sum();
-                    if seg_sum == 0 {
-                        bd_res[j] = 1;
-                    } else if seg_sum == 1 && bd_res[j] != 1 {
-                        bd_res[lo..hi].copy_from_slice(&ref_bd[lo..hi]);
-                    } else if seg_sum > 1 {
-                        for k in 1..=ref_bd_min_gap {
-                            let left = j.saturating_sub(k);
-                            if bd_res[left] == 1 && ref_bd[left] != 1 {
-                                bd_res[left] = 0;
-                                break;
-                            }
-                            let right = (j + k).min(n - 1);
-                            if bd_res[right] == 1 && ref_bd[right] != 1 {
-                                bd_res[right] = 0;
-                                break;
-                            }
+    if let Some(ref_bd) = ref_bd
+        && ref_bd_min_gap > 0
+    {
+        for j in 0..ref_bd.len().min(n) {
+            if ref_bd[j] == 1 {
+                let lo = j.saturating_sub(ref_bd_min_gap);
+                let hi = (j + ref_bd_min_gap).min(n);
+                let seg_sum: i64 = bd_res[lo..hi].iter().sum();
+                if seg_sum == 0 {
+                    bd_res[j] = 1;
+                } else if seg_sum == 1 && bd_res[j] != 1 {
+                    bd_res[lo..hi].copy_from_slice(&ref_bd[lo..hi]);
+                } else if seg_sum > 1 {
+                    for k in 1..=ref_bd_min_gap {
+                        let left = j.saturating_sub(k);
+                        if bd_res[left] == 1 && ref_bd[left] != 1 {
+                            bd_res[left] = 0;
+                            break;
                         }
-                        bd_res[j] = 1;
+                        let right = (j + k).min(n - 1);
+                        if bd_res[right] == 1 && ref_bd[right] != 1 {
+                            bd_res[right] = 0;
+                            break;
+                        }
                     }
+                    bd_res[j] = 1;
                 }
             }
         }
@@ -384,14 +384,14 @@ pub(super) fn resolve_overlaps(notes: &mut Vec<Note>) {
     });
     let mut kept: Vec<Note> = Vec::with_capacity(notes.len());
     for note in notes.drain(..) {
-        if let Some(prev) = kept.last_mut() {
-            if prev.end > note.start {
-                if prev.pitch == note.pitch && (note.start - prev.start).abs() < 0.02 {
-                    prev.end = prev.end.max(note.end);
-                    continue;
-                }
-                prev.end = note.start;
+        if let Some(prev) = kept.last_mut()
+            && prev.end > note.start
+        {
+            if prev.pitch == note.pitch && (note.start - prev.start).abs() < 0.02 {
+                prev.end = prev.end.max(note.end);
+                continue;
             }
+            prev.end = note.start;
         }
         if note.end > note.start {
             kept.push(note);

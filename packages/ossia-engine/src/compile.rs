@@ -126,10 +126,10 @@ impl Engine {
                 }
                 Err(error) => {
                     let mut failed = template.clone();
-                    if let Some(ds) = error.detail.as_ref().and_then(|v| v.get("diagnostics")) {
-                        if let Ok(ds) = serde_json::from_value::<Vec<Diagnostic>>(ds.clone()) {
-                            failed.diagnostics = ds;
-                        }
+                    if let Some(ds) = error.detail.as_ref().and_then(|v| v.get("diagnostics"))
+                        && let Ok(ds) = serde_json::from_value::<Vec<Diagnostic>>(ds.clone())
+                    {
+                        failed.diagnostics = ds;
                     }
                     failed.format_errors.push(FormatError { format, error });
                     Ok(failed)

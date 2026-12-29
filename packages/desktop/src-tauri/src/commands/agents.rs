@@ -7,10 +7,10 @@ use tauri::Emitter;
 
 pub(crate) fn sync_managed(handle: tauri::AppHandle, config: Result<server::Config>) {
     std::thread::spawn(move || {
-        if let Ok(config) = config {
-            if let Ok(integrator) = integrator(&config) {
-                let _ = integrator.sync_managed();
-            }
+        if let Ok(config) = config
+            && let Ok(integrator) = integrator(&config)
+        {
+            let _ = integrator.sync_managed();
         }
         let _ = handle.emit("agents-updated", ());
     });

@@ -97,10 +97,11 @@ pub(super) fn follows_printed_time(
             continue;
         }
         if let Some(note) = &object.note {
-            if let Some(tick) = tick(note, ppqn, origin) {
-                if note.pitch.fract() == 0. && (0. ..=127.).contains(&note.pitch) {
-                    attacks.insert((tick, note.pitch as u8));
-                }
+            if let Some(tick) = tick(note, ppqn, origin)
+                && note.pitch.fract() == 0.
+                && (0. ..=127.).contains(&note.pitch)
+            {
+                attacks.insert((tick, note.pitch as u8));
             }
             if note.grace_numerator != 0 {
                 continue;
@@ -380,10 +381,10 @@ pub(super) fn note_groups(
     // Only override them when distinct onsets prove a unique interval.
     // A single simultaneous attack could belong to another voice.
     for (key, hints) in hinted_offsets {
-        if let Some(candidates) = offsets.get_mut(&key) {
-            if candidates.len() != 1 || !hints.multiple_onsets || hints.offset.is_none() {
-                candidates.retain(|candidate| Some(*candidate) == hints.offset);
-            }
+        if let Some(candidates) = offsets.get_mut(&key)
+            && (candidates.len() != 1 || !hints.multiple_onsets || hints.offset.is_none())
+        {
+            candidates.retain(|candidate| Some(*candidate) == hints.offset);
         }
     }
     let mut replacements = Vec::new();

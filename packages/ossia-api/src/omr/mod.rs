@@ -30,15 +30,14 @@ pub(crate) struct Service {
 impl Service {
     pub(crate) fn cancel(&self, id: JobId) -> Result<OmrJob> {
         let (job, signal) = self.queue.cancel(id)?;
-        if signal {
-            if let Some(cancel) = self
+        if signal
+            && let Some(cancel) = self
                 .cancels
                 .lock()
                 .expect("OMR cancellation map poisoned")
                 .get(&id)
-            {
-                cancel.store(true, Ordering::Release);
-            }
+        {
+            cancel.store(true, Ordering::Release);
         }
         Ok(job)
     }
