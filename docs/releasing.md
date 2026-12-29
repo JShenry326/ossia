@@ -42,7 +42,7 @@ packaging). Unconfirmed cancellations and missing dispatch receipts
 select hosted macOS. The controller never retries a failed check or build.
 
 The dedicated account needs the Xcode command line tools, Python 3.9 or
-later, Node 24.22.2, pnpm 12.4.1, Rust 1.92.0 and Rosetta for Intel.
+later, Node 24.22.2, pnpm 12.31.0, Rust 1.92.0 and Rosetta for Intel.
 Keep the Node version used to generate release documentation in sync with
 the worker so the bundled SQLite versions match. The worker writes the
 DMG layout directly without requiring Finder automation permission.
