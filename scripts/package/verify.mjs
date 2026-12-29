@@ -66,7 +66,7 @@ async function waitFor(check, timeout = 30000) {
 export async function waitForStarterPreviews(
   baseUrl,
   starters,
-  { fetcher = fetch, now = Date.now, pause = wait, timeout = 150_000 } = {},
+  { fetcher = fetch, now = Date.now, pause = wait, timeout = 150_000, startupLog } = {},
 ) {
   const imported = new Set();
   const ready = new Set();
@@ -132,8 +132,11 @@ export async function waitForStarterPreviews(
       : now() - lastProgress >= timeout;
     if (stalled) {
       const missing = starters.filter(({ title }) => !ready.has(title)).map(({ title }) => title);
+      const startup =
+        startupLog && fs.existsSync(startupLog) ? fs.readFileSync(startupLog, 'utf8').trim() : '';
       throw new Error(
-        `timed out waiting for starter previews: ${missing.join(', ')}; import job: ${importJob ?? 'none'}`,
+        `timed out waiting for starter previews: ${missing.join(', ')}; import job: ${importJob ?? 'none'}` +
+          (startup ? `\n${startup}` : ''),
       );
     }
     await pause(200);
@@ -343,10 +346,15 @@ async function verifyPayload(root, label, entry) {
       throw new Error(`${label} doctor failed: ${JSON.stringify(doctor.engine)}`);
     }
     const port = await freePort();
-    const child = spawn(executable, ['--home', home, '--port', String(port), 'serve'], {
-      stdio: 'ignore',
-      windowsHide: true,
-    });
+    const startupLog = path.join(home, 'startup.log');
+    const child = spawn(
+      executable,
+      ['--home', home, '--port', String(port), '--startup-log', startupLog, 'serve'],
+      {
+        stdio: ['ignore', 'ignore', 'inherit'],
+        windowsHide: true,
+      },
+    );
     try {
       try {
         await waitFor(async () => {
@@ -362,7 +370,7 @@ async function verifyPayload(root, label, entry) {
       const status = JSON.parse(run(executable, ['--home', home, 'status']));
       if (!status.runtime?.webBaseUrl) throw new Error(`${label} status has no webBaseUrl`);
       const starters = JSON.parse(fs.readFileSync(STARTER_MANIFEST, 'utf8')).scores;
-      await waitForStarterPreviews(`http://127.0.0.1:${port}`, starters);
+      await waitForStarterPreviews(`http://127.0.0.1:${port}`, starters, { startupLog });
     } finally {
       try {
         run(executable, ['--home', home, 'stop']);

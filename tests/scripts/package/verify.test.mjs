@@ -98,6 +98,23 @@ test('starter preview verification tracks progress and reports failures', async 
   );
 });
 
+test('starter timeouts report startup errors even when no import job was observed', async ({
+  onTestFinished,
+}) => {
+  const root = temporaryRoot();
+  onTestFinished(() => fs.rmSync(root, { recursive: true, force: true }));
+  const startupLog = path.join(root, 'startup.log');
+  fs.writeFileSync(startupLog, 'ossia: cannot import starter scores: missing input\n');
+  await assert.rejects(
+    waitForStarterPreviews('http://localhost', [{ title: 'First' }], {
+      fetcher: async () => ({ ok: true, json: async () => ({ items: [], jobs: [] }) }),
+      timeout: 0,
+      startupLog,
+    }),
+    /timed out.*First.*import job: none.*missing input/s,
+  );
+});
+
 test('starter verification follows active imports and reports their errors', async () => {
   let time = 0;
   let statusCount = 0;
