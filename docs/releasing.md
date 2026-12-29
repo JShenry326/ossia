@@ -28,9 +28,10 @@ to probe either platform without running project code. Both workers share the
 repository. The public settings `OSSIA_MINI_MODE` and `OSSIA_WINDOWS_MODE` control
 macOS and Windows independently. Leave a mode unset for hosted runs, set it to
 `shadow` to observe a private run alongside hosted checks, or select `prefer`
-to use verified native results. Windows Check covers the script and Clippy job,
-workspace tests and the browser keyboard regression. Windows releases use hosted
-builders regardless of the Check setting.
+to use verified native results. Each platform has one hosted fallback job
+and one final status check. Windows runs script tests, browser keyboard
+regression, Clippy and workspace tests in the same checkout. Windows releases
+use hosted builders regardless of the Check setting.
 
 ## Mac mini packaging
 

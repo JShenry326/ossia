@@ -199,24 +199,7 @@ jobs:
           revision: ${{ vars.MINI_REVISION }}
           mode: ${{ vars.OSSIA_WINDOWS_MODE }}
 
-  check-windows:
-    needs: [route-windows, hosted-check-windows]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions: {}
-    steps:
-      - name: Require a successful Windows check
-        env:
-          ROUTE: ${{ needs.route-windows.outputs.route }}
-          HOSTED: ${{ needs.hosted-check-windows.result }}
-        run: |
-          case "$ROUTE/$HOSTED" in
-            passed/skipped|hosted/success|/success) exit 0 ;;
-            *) echo "Windows checks failed or incomplete"; exit 1 ;;
-          esac
-
-  hosted-check-windows:
+  hosted-windows:
     needs: route-windows
     if: >-
       !cancelled() && needs.route-windows.outputs.route != 'passed' &&
@@ -259,7 +242,50 @@ jobs:
       - run: pnpm build:ui
       - name: Windows script regression
         run: pnpm exec vp test tests/scripts/platform/windows
+      - name: Install browser test runtime
+        run: pnpm --filter @ossia/ui exec playwright install chrome
+      - name: Platform keyboard regression
+        id: keyboard
+        run: pnpm --filter @ossia/ui exec playwright test --project=browser tests/score/annotation-platform.browser.spec.ts
+      - name: Upload browser failure traces
+        if: failure() && steps.keyboard.outcome == 'failure'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-failures-windows-2022
+          path: packages/ui/test-results/browser/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test Windows workspace
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER: python -S ${{ github.workspace }}/scripts/ci/run-windows-test.py
+        run: cargo test --workspace --lib --bins --tests
+      - name: Save check cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+          key: ${{ steps.check-cache.outputs.cache-primary-key }}
+
+  check-windows:
+    needs: [route-windows, hosted-windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require a successful Windows check
+        env:
+          ROUTE: ${{ needs.route-windows.outputs.route }}
+          HOSTED: ${{ needs.hosted-windows.result }}
+        run: |
+          case "$ROUTE/$HOSTED" in
+            passed/skipped|hosted/success|/success) exit 0 ;;
+            *) echo "Windows checks failed or incomplete"; exit 1 ;;
+          esac
 
   test-browser-audition:
     runs-on: ubuntu-latest
@@ -371,51 +397,6 @@ jobs:
         env:
           OSSIA_TEST_EXECUTABLE: ${{ github.workspace }}/target/debug/ossia-desktop
 
-  test-browser-platform-keyboard:
-    needs: [route-windows, hosted-test-browser-platform-keyboard]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions: {}
-    steps:
-      - name: Require a successful Windows check
-        env:
-          ROUTE: ${{ needs.route-windows.outputs.route }}
-          HOSTED: ${{ needs.hosted-test-browser-platform-keyboard.result }}
-        run: |
-          case "$ROUTE/$HOSTED" in
-            passed/skipped|hosted/success|/success) exit 0 ;;
-            *) echo "Windows checks failed or incomplete"; exit 1 ;;
-          esac
-
-  hosted-test-browser-platform-keyboard:
-    needs: route-windows
-    if: >-
-      !cancelled() && needs.route-windows.outputs.route != 'passed' &&
-      needs.route-windows.outputs.route != 'failed'
-    runs-on: windows-2022
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: pnpm/setup@v3.1.2
-        with:
-          runtime: node@24
-          cache: true
-          install: false
-      - run: pnpm install --frozen-lockfile
-      - name: Install browser test runtime
-        run: pnpm --filter @ossia/ui exec playwright install chrome
-      - name: Platform keyboard regression
-        run: pnpm --filter @ossia/ui exec playwright test --project=browser tests/score/annotation-platform.browser.spec.ts
-      - name: Upload browser failure traces
-        if: failure()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: browser-failures-windows-2022
-          path: packages/ui/test-results/browser/
-          if-no-files-found: ignore
-          retention-days: 7
-
   test-engine-formats:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -481,74 +462,6 @@ jobs:
           path: ${{ runner.temp }}/musicxml-corpus
           if-no-files-found: ignore
           retention-days: 7
-
-  test-workspace-windows:
-    needs: [route-windows, hosted-test-workspace-windows]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions: {}
-    steps:
-      - name: Require a successful Windows check
-        env:
-          ROUTE: ${{ needs.route-windows.outputs.route }}
-          HOSTED: ${{ needs.hosted-test-workspace-windows.result }}
-        run: |
-          case "$ROUTE/$HOSTED" in
-            passed/skipped|hosted/success|/success) exit 0 ;;
-            *) echo "Windows checks failed or incomplete"; exit 1 ;;
-          esac
-
-  hosted-test-workspace-windows:
-    needs: route-windows
-    if: >-
-      !cancelled() && needs.route-windows.outputs.route != 'passed' &&
-      needs.route-windows.outputs.route != 'failed'
-    runs-on: windows-2022
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.92.0
-      - uses: pnpm/setup@v3.1.2
-        with:
-          runtime: node@24
-          cache: true
-          install: false
-      - name: Restore Rust check cache
-        id: check-cache
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/debug
-          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
-      - name: Restore release dependency cache
-        if: steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build:ui
-      - name: Test Windows workspace
-        env:
-          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER: python -S ${{ github.workspace }}/scripts/ci/run-windows-test.py
-        run: cargo test --workspace --lib --bins --tests
-      - name: Save check cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/debug
-          key: ${{ steps.check-cache.outputs.cache-primary-key }}
 
   # Score verification needs the linux-x86_64 entry in vendor/ENGINE.lock.
   verify-score-fixtures:
