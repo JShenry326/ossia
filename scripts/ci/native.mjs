@@ -16,7 +16,7 @@ async function request(path, body, timeout) {
   const response = await fetch(repo + path, {
     method: body ? 'POST' : 'GET',
     headers: {
-      Authorization: 'Bearer ' + process.env.MINI_TOKEN,
+      Authorization: 'Bearer ' + process.env.NATIVE_TOKEN,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2026-03-10',
     },
@@ -30,23 +30,42 @@ async function request(path, body, timeout) {
 }
 
 /** Only infrastructure failures can select the hosted runner after dispatch. */
-export async function routeMini(env, send = request, now = Date.now, sleep = delay) {
+export async function routeNative(env, send = request, now = Date.now, sleep = delay) {
   const {
     GITHUB_RUN_ID: runId,
     GITHUB_RUN_ATTEMPT: runAttempt,
     GITHUB_SHA: sha,
-    MINI_MODE: configuredMode,
+    NATIVE_MODE: configuredMode,
   } = env;
   // A manual diagnostic can only request the worker's source-free probe.
   const smoke =
     env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
     env.GITHUB_WORKFLOW_REF ===
-      'micooz/ossia/.github/workflows/mini-controller.yml@refs/heads/main';
+      'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main';
   const release =
     env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
     env.GITHUB_WORKFLOW_REF === 'micooz/ossia/.github/workflows/mini-release.yml@refs/heads/main' &&
-    /^v\d+\.\d+\.\d+(-beta\.\d+)?$/.test(env.MINI_TAG) &&
-    /^[0-9a-f]{64}$/.test(env.MINI_BINDING);
+    /^v\d+\.\d+\.\d+(-beta\.\d+)?$/.test(env.NATIVE_TAG) &&
+    /^[0-9a-f]{64}$/.test(env.NATIVE_BINDING);
+  if (env.NATIVE_PLATFORM !== undefined && !['windows', 'macos'].includes(env.NATIVE_PLATFORM))
+    return hosted('disabled');
+  const windows = env.NATIVE_PLATFORM === 'windows';
+  if (
+    windows &&
+    ((!smoke &&
+      (env.GITHUB_EVENT_NAME !== 'push' ||
+        env.GITHUB_WORKFLOW_REF !== 'micooz/ossia/.github/workflows/check.yml@refs/heads/main')) ||
+      env.GITHUB_REF_PROTECTED !== 'true' ||
+      !/^[0-9a-f]{40}$/.test(sha) ||
+      !/^[1-9][0-9]*$/.test(runId) ||
+      !/^[1-9][0-9]*$/.test(runAttempt))
+  )
+    return hosted('disabled');
+  const workflow = windows ? 'windows.yml' : 'check.yml';
+  const machine = windows ? 'ossia-win' : 'ossia-m6';
+  const labels = windows
+    ? ['self-hosted', 'windows', 'x64', machine]
+    : ['self-hosted', 'macos', 'arm64', machine];
   const parent = smoke ? 'smoke' : runId;
   const attempt = smoke ? runId : runAttempt;
   const mode = smoke ? 'prefer' : configuredMode;
@@ -55,12 +74,12 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
     (!smoke && !release && env.GITHUB_EVENT_NAME !== 'push') ||
     env.GITHUB_REF !== 'refs/heads/main' ||
     env.GITHUB_REPOSITORY !== 'micooz/ossia' ||
-    !/^[0-9a-f]{40}$/.test(env.MINI_REVISION) ||
-    !env.MINI_TOKEN
+    !/^[0-9a-f]{40}$/.test(env.NATIVE_REVISION) ||
+    !env.NATIVE_TOKEN
   )
     return hosted('disabled');
 
-  const deadline = now() + (release ? 45 : 25) * 60_000;
+  const deadline = now() + (release || windows ? 45 : 25) * 60_000;
   // A lost POST response may still mean the dispatch or cancellation succeeded.
   async function api(path, body, until = deadline, visibleBy = 0) {
     for (let index = 0; ; index++) {
@@ -90,10 +109,8 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
   const findRunner = async () =>
     (await api('/runners')).runners.find(
       (runner) =>
-        runner.name === 'ossia-m6' &&
-        ['self-hosted', 'macos', 'arm64', 'ossia-m6'].every((label) =>
-          runner.labels.some(({ name }) => name.toLowerCase() === label),
-        ),
+        runner.name === machine &&
+        labels.every((label) => runner.labels.some(({ name }) => name.toLowerCase() === label)),
     );
   try {
     const runner = await findRunner();
@@ -109,7 +126,7 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
       now() + queueTimeout >= deadline
     )
       return result;
-    console.log(`Retrying Mac mini dispatch after ${result.reason}`);
+    console.log(`Retrying ${machine} dispatch after ${result.reason}`);
     return await dispatch(live, false);
   } catch {
     return hosted('api-unavailable');
@@ -123,8 +140,8 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
       sha,
       expires: String(Math.floor(start / 1000) + startWindowSeconds),
     };
-    if (release) Object.assign(inputs, { tag: env.MINI_TAG, binding: env.MINI_BINDING });
-    const { workflow_run_id: id } = await api('/workflows/check.yml/dispatches', {
+    if (release) Object.assign(inputs, { tag: env.NATIVE_TAG, binding: env.NATIVE_BINDING });
+    const { workflow_run_id: id } = await api(`/workflows/${workflow}/dispatches`, {
       ref: 'main',
       inputs,
     });
@@ -152,16 +169,18 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
         if (
           child.id !== id ||
           child.run_attempt !== 1 ||
-          child.head_sha !== env.MINI_REVISION ||
+          child.head_sha !== env.NATIVE_REVISION ||
           child.event !== 'workflow_dispatch' ||
-          child.path !== '.github/workflows/check.yml'
+          child.path !== `.github/workflows/${workflow}`
         )
           return failed('identity');
         // A queued dispatch initially reports the workflow name as its title.
-        if (child.display_title !== `Ossia ${parent}.${attempt} ${sha}`) {
+        if (
+          child.display_title !== `${windows ? 'Windows' : 'Ossia'} ${parent}.${attempt} ${sha}`
+        ) {
           if (
             child.status === 'queued' &&
-            child.display_title === 'Mac mini' &&
+            child.display_title === (windows ? 'Windows Check' : 'Mac mini') &&
             now() - start < 15000
           ) {
             await sleep(2000);
@@ -170,11 +189,12 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
           return failed('identity');
         }
         const { jobs } = await api(run + '/jobs', undefined, until, visibleBy);
-        const job = jobs.find(({ name }) => name === 'mac');
+        const job = jobs.find(({ name }) => name === (windows ? 'windows' : 'mac'));
         const step = (name) => job?.steps?.find((s) => s.name === name)?.conclusion;
         if (job?.runner_id && job.runner_id !== runner.id) return failed('runner');
         if (
           step('Check macOS') === 'failure' ||
+          step('Check Windows') === 'failure' ||
           step('Package macOS') === 'failure' ||
           step('Upload candidates') === 'failure' ||
           step('Validate source') === 'failure' ||
@@ -193,11 +213,14 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
             job?.conclusion === 'success' &&
             job.runner_id === runner.id &&
             ['Preflight', 'Validate source'].every((name) => step(name) === 'success') &&
-            [
-              'Download source',
-              'Fetch trusted main',
-              ...(release ? ['Package macOS', 'Upload candidates'] : ['Check macOS']),
-            ].every((name) => step(name) === (smoke ? 'skipped' : 'success'))
+            (windows
+              ? ['Download source', 'Check Windows', 'Clean Windows']
+              : [
+                  'Download source',
+                  'Fetch trusted main',
+                  ...(release ? ['Package macOS', 'Upload candidates'] : ['Check macOS']),
+                ]
+            ).every((name) => step(name) === (smoke ? 'skipped' : 'success'))
           ) {
             if (release) return { route: 'passed', reason: 'verified', id };
             return { route: 'passed', reason: 'verified' };
@@ -243,8 +266,10 @@ export async function routeMini(env, send = request, now = Date.now, sleep = del
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { route, reason, id } = await routeMini(process.env);
+  const { route, reason, id } = await routeNative(process.env);
   appendFileSync(process.env.GITHUB_OUTPUT, `route=${route}\nreason=${reason}\n`);
   if (id) appendFileSync(process.env.GITHUB_OUTPUT, `id=${id}\n`);
-  console.log(`macOS route: ${route} (${reason})`);
+  console.log(
+    `${process.env.NATIVE_PLATFORM === 'windows' ? 'Windows' : 'macOS'} route: ${route} (${reason})`,
+  );
 }

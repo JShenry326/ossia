@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { test, vi } from 'vite-plus/test';
 
-import { routeMini } from '../../../scripts/ci/mini.mjs';
+import { routeNative } from '../../../scripts/ci/native.mjs';
 
 const env = {
   GITHUB_RUN_ID: '8',
@@ -11,9 +11,9 @@ const env = {
   GITHUB_EVENT_NAME: 'push',
   GITHUB_REF: 'refs/heads/main',
   GITHUB_REPOSITORY: 'micooz/ossia',
-  MINI_MODE: 'prefer',
-  MINI_REVISION: 'b'.repeat(40),
-  MINI_TOKEN: 'test',
+  NATIVE_MODE: 'prefer',
+  NATIVE_REVISION: 'b'.repeat(40),
+  NATIVE_TOKEN: 'test',
 };
 const runner = {
   id: 3,
@@ -25,7 +25,7 @@ const runner = {
 const child = {
   id: 4,
   run_attempt: 1,
-  head_sha: env.MINI_REVISION,
+  head_sha: env.NATIVE_REVISION,
   event: 'workflow_dispatch',
   display_title: 'Ossia 8.2 ' + env.GITHUB_SHA,
   path: '.github/workflows/check.yml',
@@ -72,6 +72,7 @@ async function simulate({
     switch (path) {
       case '/runners':
         return { runners: [machine(calls.length)] };
+      case '/workflows/windows.yml/dispatches':
       case '/workflows/check.yml/dispatches':
         dispatches.push(body);
         cancelledAt = undefined;
@@ -91,7 +92,7 @@ async function simulate({
         throw Error('unexpected request');
     }
   }
-  const result = await routeMini(
+  const result = await routeNative(
     { ...env, ...overrides },
     api,
     () => clock,
@@ -107,9 +108,9 @@ test('untrusted events and disabled routes never contact the private repository'
     { GITHUB_EVENT_NAME: 'pull_request' },
     { GITHUB_REF: 'refs/heads/feature' },
     { GITHUB_REPOSITORY: 'fork/ossia' },
-    { MINI_MODE: 'off' },
-    { MINI_TOKEN: '' },
-    { MINI_REVISION: '' },
+    { NATIVE_MODE: 'off' },
+    { NATIVE_TOKEN: '' },
+    { NATIVE_REVISION: '' },
   ]) {
     assert.deepEqual((await simulate({ overrides })).calls, []);
   }
@@ -122,7 +123,7 @@ test('busy, offline and mismatched workers immediately use hosted macOS', async 
   }
 });
 test('shadow dispatch does not wait for, cancel or accept the child result', async () => {
-  const result = await simulate({ overrides: { MINI_MODE: 'shadow' } });
+  const result = await simulate({ overrides: { NATIVE_MODE: 'shadow' } });
   assert.equal(result.route, 'hosted');
   assert.deepEqual(result.calls, ['/runners', '/workflows/check.yml/dispatches']);
 });
@@ -200,10 +201,10 @@ test('a matching active runner with delayed step logs has already accepted the j
 });
 
 test('only the main diagnostics workflow can request a source-free probe while disabled', async () => {
-  const overrides = { GITHUB_EVENT_NAME: 'workflow_dispatch', MINI_MODE: 'off' };
+  const overrides = { GITHUB_EVENT_NAME: 'workflow_dispatch', NATIVE_MODE: 'off' };
   assert.deepEqual((await simulate({ overrides })).calls, []);
   overrides.GITHUB_WORKFLOW_REF =
-    'micooz/ossia/.github/workflows/mini-controller.yml@refs/heads/main';
+    'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main';
   const run = { ...child, display_title: 'Ossia smoke.8 ' + env.GITHUB_SHA };
   const probe = {
     ...job,
@@ -243,8 +244,8 @@ test('only a completed package and upload from the checked worker yield a releas
   const overrides = {
     GITHUB_EVENT_NAME: 'workflow_dispatch',
     GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/mini-release.yml@refs/heads/main',
-    MINI_TAG: 'v1.2.3-beta.4',
-    MINI_BINDING: 'c'.repeat(64),
+    NATIVE_TAG: 'v1.2.3-beta.4',
+    NATIVE_BINDING: 'c'.repeat(64),
   };
   const steps = [
     ...job.steps.slice(0, -1),
@@ -257,8 +258,8 @@ test('only a completed package and upload from the checked worker yield a releas
     attempt: '2',
     sha: env.GITHUB_SHA,
     expires: '165',
-    tag: overrides.MINI_TAG,
-    binding: overrides.MINI_BINDING,
+    tag: overrides.NATIVE_TAG,
+    binding: overrides.NATIVE_BINDING,
   });
   const retry = await simulate({
     overrides,
@@ -269,8 +270,8 @@ test('only a completed package and upload from the checked worker yield a releas
   assert.deepEqual(retry.dispatches[1].inputs, { ...release.dispatches[0].inputs, expires: '300' });
   assert.equal((await simulate({ overrides })).id, undefined);
   for (const change of [
-    { MINI_TAG: 'main' },
-    { MINI_BINDING: 'bad' },
+    { NATIVE_TAG: 'main' },
+    { NATIVE_BINDING: 'bad' },
     { GITHUB_REF: 'refs/tags/v1.2.3' },
   ])
     assert.deepEqual((await simulate({ overrides: { ...overrides, ...change } })).calls, []);
@@ -395,7 +396,7 @@ async function simulateFetch(fault) {
     );
   });
   try {
-    const result = await routeMini(
+    const result = await routeNative(
       env,
       undefined,
       () => clock,
@@ -499,4 +500,88 @@ test('backoff stops before the queue, cancellation or overall deadline', async (
     assert.equal(result.dispatches.length, 1);
     assert.equal(result.calls.filter((path) => path.endsWith('/cancel')).length, 1);
   }
+});
+
+const windows = {
+  overrides: {
+    NATIVE_PLATFORM: 'windows',
+    GITHUB_REF_PROTECTED: 'true',
+    GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/check.yml@refs/heads/main',
+  },
+  machine: () => ({
+    ...runner,
+    name: 'ossia-win',
+    labels: ['self-hosted', 'Windows', 'X64', 'ossia-win'].map((name) => ({ name })),
+  }),
+  run: {
+    ...child,
+    path: '.github/workflows/windows.yml',
+    display_title: 'Windows 8.2 ' + env.GITHUB_SHA,
+  },
+  jobs: [
+    {
+      ...job,
+      name: 'windows',
+      steps: [
+        'Preflight',
+        'Validate source',
+        'Download source',
+        'Check Windows',
+        'Clean Windows',
+      ].map((name) => ({ name, conclusion: 'success' })),
+    },
+  ],
+};
+
+test('Windows only dispatches protected push checks to the matching worker', async () => {
+  const result = await simulate(windows);
+  assert.equal(result.route, 'passed');
+  assert.equal(result.calls[1], '/workflows/windows.yml/dispatches');
+  assert.equal((await simulate({ ...windows, machine: () => runner })).reason, 'unavailable');
+  for (const change of [
+    { GITHUB_REF_PROTECTED: 'false' },
+    { GITHUB_EVENT_NAME: 'pull_request' },
+    { GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/release.yml@refs/heads/main' },
+  ]) {
+    const rejected = await simulate({ ...windows, overrides: { ...windows.overrides, ...change } });
+    assert.deepEqual(rejected.calls, []);
+  }
+});
+
+test('Windows checks require successful cleanup and never mask a failing test', async () => {
+  const [win] = windows.jobs;
+  assert.equal((await simulate({ ...windows, run: child })).reason, 'identity');
+  assert.equal(
+    (await simulate({ ...windows, jobs: [{ ...win, steps: win.steps.slice(0, -1) }] })).route,
+    'failed',
+  );
+  const steps = win.steps.map((s) =>
+    s.name === 'Check Windows' ? { ...s, conclusion: 'failure' } : s,
+  );
+  assert.equal((await simulate({ ...windows, jobs: [{ ...win, steps }] })).reason, 'check');
+  const shadow = await simulate({
+    ...windows,
+    overrides: { ...windows.overrides, NATIVE_MODE: 'shadow' },
+  });
+  assert.equal(shadow.route, 'hosted');
+  assert.equal(shadow.dispatches.length, 1);
+});
+
+test('Windows diagnostics dispatch a probe only and require source steps to be skipped', async () => {
+  const overrides = {
+    ...windows.overrides,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main',
+    NATIVE_MODE: 'off',
+  };
+  const run = { ...windows.run, display_title: 'Windows smoke.8 ' + env.GITHUB_SHA };
+  const [win] = windows.jobs;
+  const jobs = [
+    { ...win, steps: win.steps.map((s, i) => (i < 2 ? s : { ...s, conclusion: 'skipped' })) },
+  ];
+  const result = await simulate({ ...windows, overrides, run, jobs });
+  assert.equal(result.route, 'passed');
+  assert.equal(result.dispatches[0].inputs.parent, 'smoke');
+  assert.equal((await simulate({ ...windows, overrides, run })).route, 'failed');
+  assert.deepEqual((await simulate({ overrides: { NATIVE_PLATFORM: 'other' } })).calls, []);
 });

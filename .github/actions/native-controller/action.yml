@@ -1,6 +1,9 @@
-name: Route macOS jobs
+name: Route native jobs
 description: Dispatch a trusted check, release build or source-free diagnostic to ossia-ci
 inputs:
+  platform:
+    description: Native worker platform
+    default: macos
   client-id:
     description: GitHub App client ID
     required: true
@@ -11,11 +14,11 @@ inputs:
     description: Expected private workflow commit
     required: true
   mode:
-    description: Public macOS routing mode
+    description: Public native routing mode
     required: true
 outputs:
   route:
-    description: Selected macOS path
+    description: Selected native path
     value: ${{ steps.route.outputs.route }}
   candidate:
     description: Verified private release run
@@ -37,11 +40,12 @@ runs:
         permission-administration: read
     - id: route
       env:
-        MINI_TOKEN: ${{ steps.app.outputs.token }}
-        MINI_MODE: ${{ inputs.mode }}
-        MINI_REVISION: ${{ inputs.revision }}
+        NATIVE_PLATFORM: ${{ inputs.platform }}
+        NATIVE_TOKEN: ${{ steps.app.outputs.token }}
+        NATIVE_MODE: ${{ inputs.mode }}
+        NATIVE_REVISION: ${{ inputs.revision }}
       shell: bash
-      run: node scripts/ci/mini.mjs
+      run: node scripts/ci/native.mjs
     - name: Fetch private candidate archive
       if: steps.route.outputs.id != ''
       shell: bash

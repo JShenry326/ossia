@@ -36,10 +36,10 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /scripts/ci/mini.mjs
-            /.github/actions/mini-controller/
+            /scripts/ci/native.mjs
+            /.github/actions/native-controller/
       - id: route
-        uses: ./.github/actions/mini-controller
+        uses: ./.github/actions/native-controller
         with:
           client-id: ${{ vars.MINI_CLIENT_ID }}
           private-key: ${{ secrets.MINI_PRIVATE_KEY }}
@@ -170,7 +170,57 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo test -p ossia-score -p ossia-types -p ossia-models --lib --bins --tests -- --test-threads=1
 
+  route-windows:
+    if: >-
+      github.repository == 'micooz/ossia' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.workflow_ref == 'micooz/ossia/.github/workflows/check.yml@refs/heads/main' &&
+      (vars.OSSIA_WINDOWS_MODE == 'shadow' || vars.OSSIA_WINDOWS_MODE == 'prefer')
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    environment: mini-controller
+    timeout-minutes: 48
+    outputs:
+      route: ${{ steps.route.outputs.route }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/ci/native.mjs
+            /.github/actions/native-controller/
+      - id: route
+        uses: ./.github/actions/native-controller
+        with:
+          platform: windows
+          client-id: ${{ vars.MINI_CLIENT_ID }}
+          private-key: ${{ secrets.MINI_PRIVATE_KEY }}
+          revision: ${{ vars.MINI_REVISION }}
+          mode: ${{ vars.OSSIA_WINDOWS_MODE }}
+
   check-windows:
+    needs: [route-windows, hosted-check-windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require a successful Windows check
+        env:
+          ROUTE: ${{ needs.route-windows.outputs.route }}
+          HOSTED: ${{ needs.hosted-check-windows.result }}
+        run: |
+          case "$ROUTE/$HOSTED" in
+            passed/skipped|hosted/success|/success) exit 0 ;;
+            *) echo "Windows checks failed or incomplete"; exit 1 ;;
+          esac
+
+  hosted-check-windows:
+    needs: route-windows
+    if: >-
+      !cancelled() && needs.route-windows.outputs.route != 'passed' &&
+      needs.route-windows.outputs.route != 'failed'
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
@@ -322,6 +372,27 @@ jobs:
           OSSIA_TEST_EXECUTABLE: ${{ github.workspace }}/target/debug/ossia-desktop
 
   test-browser-platform-keyboard:
+    needs: [route-windows, hosted-test-browser-platform-keyboard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require a successful Windows check
+        env:
+          ROUTE: ${{ needs.route-windows.outputs.route }}
+          HOSTED: ${{ needs.hosted-test-browser-platform-keyboard.result }}
+        run: |
+          case "$ROUTE/$HOSTED" in
+            passed/skipped|hosted/success|/success) exit 0 ;;
+            *) echo "Windows checks failed or incomplete"; exit 1 ;;
+          esac
+
+  hosted-test-browser-platform-keyboard:
+    needs: route-windows
+    if: >-
+      !cancelled() && needs.route-windows.outputs.route != 'passed' &&
+      needs.route-windows.outputs.route != 'failed'
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
@@ -412,6 +483,27 @@ jobs:
           retention-days: 7
 
   test-workspace-windows:
+    needs: [route-windows, hosted-test-workspace-windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require a successful Windows check
+        env:
+          ROUTE: ${{ needs.route-windows.outputs.route }}
+          HOSTED: ${{ needs.hosted-test-workspace-windows.result }}
+        run: |
+          case "$ROUTE/$HOSTED" in
+            passed/skipped|hosted/success|/success) exit 0 ;;
+            *) echo "Windows checks failed or incomplete"; exit 1 ;;
+          esac
+
+  hosted-test-workspace-windows:
+    needs: route-windows
+    if: >-
+      !cancelled() && needs.route-windows.outputs.route != 'passed' &&
+      needs.route-windows.outputs.route != 'failed'
     runs-on: windows-2022
     timeout-minutes: 60
     steps:

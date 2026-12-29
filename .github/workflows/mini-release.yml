@@ -33,19 +33,19 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /scripts/ci/mini.mjs
+            /scripts/ci/native.mjs
             /scripts/release/check-gate.mjs
-            /.github/actions/mini-controller/
+            /.github/actions/native-controller/
       - name: Require a checked main commit
         timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release/check-gate.mjs
       - id: route
-        uses: ./.github/actions/mini-controller
+        uses: ./.github/actions/native-controller
         env:
-          MINI_TAG: ${{ inputs.tag }}
-          MINI_BINDING: ${{ inputs.binding }}
+          NATIVE_TAG: ${{ inputs.tag }}
+          NATIVE_BINDING: ${{ inputs.binding }}
         with:
           client-id: ${{ vars.MINI_CLIENT_ID }}
           private-key: ${{ secrets.MINI_PRIVATE_KEY }}

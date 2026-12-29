@@ -19,6 +19,19 @@ runs independently on `main` when a Cargo lockfile or the workflow changes.
 Run it manually on `main` to refresh missing caches. Releases can proceed
 without waiting for it and build dependencies on a cache miss.
 
+## Native Check workers
+
+The [native controller](../.github/actions/native-controller/action.yml) routes protected
+main pushes. Use [Native runner diagnostics](../.github/workflows/native-controller.yml)
+to probe either platform without running project code. Both workers share the
+`mini-controller` GitHub environment and its `MINI_REVISION` pin to the private
+repository. The public settings `OSSIA_MINI_MODE` and `OSSIA_WINDOWS_MODE` control
+macOS and Windows independently. Leave a mode unset for hosted runs, set it to
+`shadow` to observe a private run alongside hosted checks, or select `prefer`
+to use verified native results. Windows Check covers the script and Clippy job,
+workspace tests and the browser keyboard regression. Windows releases use hosted
+builders regardless of the Check setting.
+
 ## Mac mini packaging
 
 Set OSSIA_MINI_RELEASE_MODE to `prefer` on the public repository and
