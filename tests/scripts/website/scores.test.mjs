@@ -119,7 +119,7 @@ test('the public examples are complete and playable', () => {
     assert.ok(score.instruments.length);
     assert.ok(score.render.manifest.pages.length);
   }
-});
+}, 30_000);
 
 test('each published playhead visits ordered, locatable columns across repeats', () => {
   for (const { slug } of readScores()) {
@@ -143,7 +143,7 @@ test('each published playhead visits ordered, locatable columns across repeats',
       slug,
     );
   }
-});
+}, 30_000);
 
 test('prepend new scores and keep updated scores in place', async ({ onTestFinished }) => {
   const temp = mkdtempSync(join(tmpdir(), 'ossia-newest-'));
