@@ -237,6 +237,8 @@ const editions = [
 ];
 
 const composers = new Map([
+  ['Erik Satie', ['萨蒂', 'Satie']],
+  ['Scott Joplin', ['乔普林', 'Joplin']],
   ['Fernando Sor', ['索尔', 'Sor']],
   ['Wolfgang Amadeus Mozart', ['莫扎特', 'Mozart']],
   ['Johann Sebastian Bach', ['巴赫', 'Bach']],

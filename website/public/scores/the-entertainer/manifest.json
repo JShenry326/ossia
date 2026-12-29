@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "revision": "5364ec278522b7d0bc6bff283f7bb2626ac4893353efb643483b6caf316df9e8",
+  "instruments": [
+    "contrabass",
+    "piano"
+  ],
+  "render": {
+    "renderKey": "08068107d24eebfe5128f2acff2f3d3781bb4451b7550f3a14c7fd38292ebec7",
+    "manifest": {
+      "sourceHash": "6471505ab103b979969a9163098a8c177db017465fdc8c741997ae2d65121243",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "63a0478ffb129f204d6e65d0712af1155eb86382b7cc5702931822ae56fea2db",
+          "bytes": 1035479
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "1f472f2fe16437ba0a63a6cc62219e3d6464d6117e44071735cc1119e7e53da8",
+          "bytes": 1194841
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "4762c135aefcf76ee2eb2443e7d730396db77f574ccd2ef059aa28b4b81e0ef8",
+          "bytes": 1215882
+        },
+        {
+          "page": 4,
+          "path": "pages/4.svg",
+          "sha256": "cd26420cf5d8b3660705d7fb9f68de900128346ccdfd09ff3d720ac53a3d5739",
+          "bytes": 1049649
+        },
+        {
+          "page": 5,
+          "path": "pages/5.svg",
+          "sha256": "561822440c3f4faecb93ab759d27f692c4349108cc397379ea718d21eb1b84ba",
+          "bytes": 1016733
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "6471505ab103b979969a9163098a8c177db017465fdc8c741997ae2d65121243",
+    "instruments": {}
+  },
+  "slug": "the-entertainer",
+  "title": {
+    "zh": "演艺人",
+    "en": "The Entertainer"
+  },
+  "order": 32,
+  "subtitle": {
+    "zh": "拉格泰姆 · 钢琴与低音提琴",
+    "en": "Ragtime · Piano & double bass"
+  },
+  "author": {
+    "zh": "斯科特·乔普林",
+    "en": "Scott Joplin"
+  },
+  "categories": [
+    "ensemble"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "The Entertainer (1902), Mutopia No. 263, Chris Sawer and Simon Albrecht (public domain)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263",
+    "adaptation": {
+      "zh": "依据 1902 年原版的钢琴谱，另配低音提琴拨弦声部，与钢琴的切分节奏呼应。反复段完整写出。",
+      "en": "A new pizzicato double bass part complements the syncopation of the piano score based on the 1902 edition. Repeats are written out."
+    }
+  }
+}

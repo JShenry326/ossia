@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "revision": "3ac1ec075adeed3909832e66b840c2ad3f0f9a180ee928c648d694264faca263",
+  "instruments": [
+    "piano"
+  ],
+  "render": {
+    "renderKey": "18b98b44b5c18f48b0326d0a9263f27ff19c455ef4d6d906471b3cb8f9fea2be",
+    "manifest": {
+      "sourceHash": "14c8ef76d125836fdcf42f774d4abf13df78ee45a7f39617cb5dd42212c1372c",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "7698c8bc68289aaacb940d0c8625dcb6cfd425966d7e06db1cde93ed3918586e",
+          "bytes": 546299
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "9b3648e71e1bbd27dfddb6e2b6e564194038dd2304fc6cbefd915ed709df5462",
+          "bytes": 720338
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "7b210b69a3660f5d00f86fccb5e5c81c3e099a64fc724d661ef77fc0d1b5c6a4",
+          "bytes": 861120
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "source": "score.ly",
+    "sourceHash": "14c8ef76d125836fdcf42f774d4abf13df78ee45a7f39617cb5dd42212c1372c",
+    "instruments": {}
+  },
+  "slug": "gymnopedie-no-1-jianpu",
+  "title": {
+    "zh": "第一号吉姆诺佩迪",
+    "en": "Gymnopédie No. 1"
+  },
+  "order": 31,
+  "subtitle": {
+    "zh": "钢琴独奏 · 双行简谱",
+    "en": "Solo piano · Two-staff Jianpu"
+  },
+  "author": {
+    "zh": "埃里克·萨蒂",
+    "en": "Erik Satie"
+  },
+  "categories": [
+    "jianpu"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Erik Satie, Paris, second edition deposited in 1895, pp. 1–4 · BnF btv1b520000770 (IMSLP #965445)",
+    "sourceUrl": "https://imslp.org/wiki/Special:ReverseLookup/965445",
+    "adaptation": {
+      "zh": "根据巴黎第二版扫描件整理为双行简谱。内声部和弦归入下行，播放时用踏板延续低音，保留两段不同的结尾。",
+      "en": "Transcribed from the Paris second edition in two-staff Jianpu. The lower staff groups the inner chords with the bass, sustained by pedal in playback. Both distinct endings are retained."
+    }
+  }
+}
