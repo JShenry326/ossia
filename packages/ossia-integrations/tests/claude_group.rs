@@ -5,12 +5,16 @@ use std::{collections::BTreeMap, fs, os::unix::fs::PermissionsExt};
 
 #[test]
 fn claude_combines_hosts_and_adds_new_host_on_sync() {
+    const FIXTURE: &str = "OSSIA_TEST_CLAUDE_ROOT";
+    if let Some(root) = std::env::var_os(FIXTURE) {
+        check_hosts(std::path::Path::new(&root));
+        return;
+    }
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");
     let app = home.join("Applications/Claude.app/Contents/MacOS/Claude");
     fs::create_dir_all(app.parent().unwrap()).unwrap();
     fs::write(&app, "app").unwrap();
-    let cli = temp.path().join("claude");
     let cli_home = temp.path().join("code config");
     let python = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
         .map(|dir| dir.join("python3"))
@@ -23,27 +27,33 @@ fn claude_combines_hosts_and_adds_new_host_on_sync() {
         std::path::Path::new("/bin"),
     ])
     .unwrap();
-    std::env::set_var("HOME", &home);
-    std::env::set_var("SHELL", "/bin/sh");
-    std::env::set_var("PATH", path);
-    std::env::set_var("CLAUDE_CONFIG_DIR", &cli_home);
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .env(FIXTURE, temp.path())
+        .env("HOME", &home)
+        .env("SHELL", "/bin/sh")
+        .env("PATH", path)
+        .env("CLAUDE_CONFIG_DIR", cli_home)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+fn check_hosts(root: &std::path::Path) {
+    let home = root.join("home");
+    let cli = root.join("claude");
+    let cli_home = root.join("code config");
     let paths = HostPaths {
-        codex_home: temp.path().join("codex"),
-        dsh_home: temp.path().join("dsh"),
+        codex_home: root.join("codex"),
+        dsh_home: root.join("dsh"),
         workbuddy_home: home.clone(),
         workbuddy_apps: vec![],
         claude_bin: Some(cli.clone()),
-        codex_bin: Some(temp.path().join("no-codex")),
-        dsh_bin: Some(temp.path().join("no-dsh")),
+        codex_bin: Some(root.join("no-codex")),
+        dsh_bin: Some(root.join("no-dsh")),
         launch_env: BTreeMap::new(),
     };
-    let integrator = Integrator::with_paths(
-        temp.path().join("library"),
-        temp.path().join("ossia"),
-        paths,
-        3212,
-    )
-    .unwrap();
+    let integrator =
+        Integrator::with_paths(root.join("library"), root.join("ossia"), paths, 3212).unwrap();
     let change = |enabled| AgentsChange {
         agent_ids: vec!["claude".into()],
         enabled,

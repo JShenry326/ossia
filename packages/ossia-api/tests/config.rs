@@ -4,15 +4,29 @@ use super::*;
 fn current_environment_setting_takes_precedence_over_legacy() {
     const CURRENT: &str = "OSSIA_API_TEST_CURRENT_SETTING";
     const LEGACY: &str = "OSSIA_API_TEST_LEGACY_SETTING";
-    std::env::remove_var(CURRENT);
-    std::env::set_var(LEGACY, "legacy");
-    assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "legacy");
-    std::env::set_var(CURRENT, "current");
-    assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "current");
-    std::env::set_var(CURRENT, "");
-    assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "");
-    std::env::remove_var(CURRENT);
-    std::env::remove_var(LEGACY);
+    const EMPTY: &str = "OSSIA_API_TEST_EMPTY_SETTING";
+    const MISSING: &str = "OSSIA_API_TEST_MISSING_SETTING";
+    if std::env::var_os("OSSIA_API_TEST_ENV_CHILD").is_some() {
+        assert_eq!(env_value(MISSING, LEGACY).unwrap(), "legacy");
+        assert_eq!(env_value(CURRENT, LEGACY).unwrap(), "current");
+        assert_eq!(env_value(EMPTY, LEGACY).unwrap(), "");
+        assert_eq!(env_value(MISSING, MISSING), None);
+        return;
+    }
+    let name = format!(
+        "{}::current_environment_setting_takes_precedence_over_legacy",
+        module_path!().split_once("::").unwrap().1
+    );
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", &name])
+        .env("OSSIA_API_TEST_ENV_CHILD", "1")
+        .env(CURRENT, "current")
+        .env(LEGACY, "legacy")
+        .env(EMPTY, "")
+        .env_remove(MISSING)
+        .status()
+        .unwrap();
+    assert!(status.success());
 }
 
 #[test]
