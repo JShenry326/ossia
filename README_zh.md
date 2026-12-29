@@ -25,7 +25,7 @@ Ossia 是一款开源 AI 乐谱制作软件。你可以和你熟悉的 AI Agent 
 Ossia 可以一键接入常见 AI Agent（完整列表见[接入 Agent](#2-接入-agent)），除此之外，它还提供如下功能：
 
 - 支持制作多种乐器的独奏谱、合奏总谱和分谱，也支持制作和改编简谱。
-- 支持导入 MusicXML、MIDI、PDF 和图片乐谱，可选用本地或在线 OMR 辅助识别。
+- 支持导入 MusicXML、MIDI、PDF 和图片乐谱，可选用本地 OMR 辅助识别。
 - 启用音频转谱模型后，可将任意音频转成乐谱草稿（扒谱）。
 - 支持导出 PDF、PNG、SVG、MusicXML、MIDI 和 WAV 格式的乐谱或音频文件。
 - 在谱面上点音试听，框选小节和谱表循环播放，调节速度或打开节拍器跟练。
@@ -49,7 +49,7 @@ Ossia 可以帮你从现有乐谱或简单想法开始，一步步完成乐谱�
 
 <img src="docs/readme-assets/case-import-pdf.webp" alt="Agent 在 Ossia 中识别并校对 PDF 乐谱" width="720">
 
-在未开启在线识别时，让 Agent 识别 PDF 乐谱，并对照原谱校对调整。
+让 Agent 识别 PDF 乐谱，并对照原谱校对调整。
 
 <img src="docs/readme-assets/case-transcribe-audio.webp" alt="将音频转成乐谱并整理速度和排版" width="720">
 
@@ -170,18 +170,18 @@ Ossia 可检测并直接接入以下 Agent：
 以下模型或服务均为可选项。你可以在管理窗口的「模型服务」中按需配置和启用多个服务，供 Agent 根据任务使用。可识别的乐器和支持的处理方式取决于所选服务。
 
 > Intel Mac 不支持大多数图片或音频转谱模型，目前仅支持 Apple Silicon Mac 和 Windows x64。
-> Intel Mac 仍可使用本地 Audiveris 或在线 OMR 服务。
+> Intel Mac 仍可使用Audiveris。
 
 ### 乐谱识别
 
-导入图片或 PDF 乐谱时，可以选择本地识别服务，也可以配置在线 OMR 服务：
+Ossia 使用以下模型和工具在本地处理图片或 PDF 乐谱。
 
 - **[Audiveris](https://github.com/Audiveris/audiveris)**：识别印刷体五线谱的开源软件，采用 [AGPL-3.0-or-later](https://github.com/Audiveris/audiveris/blob/master/LICENSE) 许可证；可选语言数据有助于识别歌词和谱面文字。
 - **[Copisteria / copista](https://huggingface.co/kobimusic/copista-28m)**：在本地识别五线谱，copista 模型采用 Apache-2.0 许可证。
 - **[homr](https://github.com/liebharc/homr)**：使用 ONNX 模型在本地识别图片和 PDF 中的五线谱。代码采用 AGPL-3.0，上游也以 CC BY-SA 4.0 提供模型权重。该版本的训练数据包含 Camera-PrIMuS，评估商业使用时请参阅[对应版本的许可说明](https://github.com/liebharc/homr/blob/v0.7.1/LICENSE_FAQ.md)。
 - **[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)**：在识别前放大和增强低分辨率图片。代码采用 BSD-3-Clause 许可证，上游模型权重没有单独的许可声明。
 
-使用在线服务时，原文件会上传到所选服务。请对照原谱检查识别结果。
+请对照原谱检查识别结果。
 
 <img src="docs/readme-assets/model-score-zh.webp" alt="乐谱识别模型服务" width="720">
 
@@ -237,9 +237,7 @@ Ossia 将乐谱库、导入原件和版本历史保存在本地，可以从管�
 
 ### Q: Ossia 支持导入 PDF、图片乐谱吗？
 
-支持。你可以在「模型服务 → 乐谱识别」中启用本地服务或配置在线 OMR 服务。未配置时，具备图像识别能力的 Agent 也可以尝试读谱。请对照原谱检查结果。
-
-> 如果你想自己部署服务，请参阅 [Ossia API 自部署指南](packages/ossia-api/deploy/README_zh.md)。
+支持。你可以在「模型服务 → 乐谱识别」中下载并启用本地模型。未启用模型时，具备图像识别能力的 Agent 也可以尝试读谱。请对照原谱检查结果。
 
 ### Q: Ossia 支持音频转谱吗？
 

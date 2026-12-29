@@ -131,9 +131,9 @@ fn guide_documents_model_service_selection() {
     for required in [
         "ossia_model_services",
         "model-services",
-        "before uploading the original to a remote service",
+        "local `score_transcription` model",
         "omr-not-configured",
-        "Do not probe the endpoint with a guessed key",
+        "To download or enable a model",
     ] {
         assert!(all_guide_text().contains(required), "{required}");
     }

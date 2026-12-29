@@ -60,7 +60,7 @@ The UI receives source-linked selection geometry and playback data produced by t
 
 ## Import and output routing
 
-`RuntimeEngine` in [`src/core/engine.rs`](src/core/engine.rs) delegates conversion and rendering to the local engine. For PDF and images it uses the selected local or remote transcription service, then converts its MusicXML locally. WAV input is routed to a ready service by capability. The import pipeline processes the returned format and retains the recording, intermediate result and service identity for Agent review. Conversion, validation and publication follow transcription.
+`RuntimeEngine` in [`src/core/engine.rs`](src/core/engine.rs) delegates conversion and rendering to the local engine. For PDFs and images it runs the selected model locally and converts the resulting MusicXML. WAV input is routed to a ready service by capability. The import pipeline processes the returned format and retains the recording, intermediate result and service identity for Agent review. Conversion, validation and publication follow transcription.
 
 Ossia notation keeps all parts by default. For imported or transcribed MIDI, [`midiNotation.partSelection`](../ossia-types/src/runtime/parts.rs) filters by track, channel, GM program or instrument family. If a service accepts instrumentation hints, they describe the full recording independently of the output selection.
 

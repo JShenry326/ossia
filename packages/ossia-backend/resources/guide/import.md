@@ -89,10 +89,9 @@ analyze the audio, say so.
 
 ### Image and PDF (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`)
 
-Call `ossia_model_services` (CLI: `ossia model-services`) to find a suitable
-`score_transcription` service. Honor the user's choice or restrictions, and read
-each selected model's limitations and licensing before using it. Notify the user
-before uploading the original to a remote service.
+Call `ossia_model_services` (CLI: `ossia model-services`) to find a ready
+local `score_transcription` model. Honor the user's choice or restrictions, and read
+each selected model's limitations and licensing before using it.
 
 If image quality may be causing errors, use `ossia_utils` (CLI: `ossia utils`)
 to resize an image, enhance it with a ready `image_enhancement` model, or render
@@ -107,8 +106,7 @@ the editing workflow. Report uncertain or unreadable passages and any
 uncorrected errors.
 
 If a service fails, report the failure and remedy; do not silently switch.
-Other eligible services may still be tried subject to the user's choice and
-remote upload notice.
+Respect the user's choice when trying other eligible models.
 
 If the input returns `omr-not-configured`, inspect the image or render the PDF
 pages as images with available tools, transcribe the music into a self-contained
@@ -116,10 +114,9 @@ LilyPond file, and follow [Create and edit](editing.md). Compare the rendered
 result with the input and report uncertain details. If tools cannot inspect the
 input, explain the limitation and request a usable source.
 
-For service configuration, direct the user to **Model services → Score
-transcription**; MCP and CLI cannot change settings. The user configures remote
-services and keys there. Do not ask for a key in chat or on a command line.
-Do not probe the endpoint with a guessed key or edit `preferences.json` directly.
+To download or enable a model, direct the user to **Model services → Score
+transcription**. MCP and CLI cannot change settings. Do not edit
+`preferences.json` directly.
 
 ## Import reports and validation
 

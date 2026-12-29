@@ -1,6 +1,6 @@
 # ossia-types
 
-This crate defines the values exchanged by Ossia's Rust layers, browser UI, CLI, MCP server and OMR service. It owns identifiers, errors, requests, results and compatibility markers; behavior and persistence live in the consuming crates.
+This crate defines the values exchanged by Ossia's Rust layers, browser UI, CLI and MCP server. It owns identifiers, errors, requests, results and compatibility markers; behavior and persistence live in the consuming crates.
 
 ## Identity and source positions
 

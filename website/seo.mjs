@@ -39,7 +39,7 @@ const pages = {
   '/faq/': {
     en: [
       'Ossia Help',
-      'Learn how to install Ossia, connect AI agents, transcribe PDFs and audio, manage scores, practice and choose local or online models.',
+      'Learn how to install Ossia, connect AI agents, transcribe PDFs and audio, manage scores, practice, choose local models and protect your files.',
     ],
     zh: [
       '使用帮助 | Ossia',
