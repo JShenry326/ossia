@@ -52,10 +52,16 @@ export function ExportOptionHelp({
   hint: string;
   container: HTMLDialogElement | null;
 }) {
+  const [open, setOpen] = useState(false);
   return (
     <TooltipProvider delayDuration={300} disableHoverableContent>
-      <Tooltip>
-        <TooltipTrigger type="button" className="export-repeat-help" aria-label={label}>
+      <Tooltip open={open} onOpenChange={setOpen}>
+        <TooltipTrigger
+          type="button"
+          className="export-repeat-help"
+          aria-label={label}
+          onFocus={() => setOpen(true)}
+        >
           <CircleHelp aria-hidden="true" size={15} />
         </TooltipTrigger>
         <TooltipContent container={container} side="top">
