@@ -215,7 +215,6 @@ export function ScoreView({
     viewKey: savedZoom === null ? undefined : viewKey,
     initialPan,
     panEnabled: !annotate,
-    twoFingerPanOnly: !!drawingMode && stylusOnly,
     drawingActive: active,
   });
   usePreventStylusHandwriting(viewport, !!drawingMode);

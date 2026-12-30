@@ -59,7 +59,6 @@ interface ViewportOptions {
   viewKey: string | undefined;
   initialPan: ScoreViewPan;
   panEnabled: boolean;
-  twoFingerPanOnly?: boolean;
   drawingActive?: RefObject<unknown>;
 }
 
@@ -86,7 +85,6 @@ export function useScoreViewport({
   viewKey,
   initialPan,
   panEnabled,
-  twoFingerPanOnly,
   drawingActive,
 }: ViewportOptions) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -310,7 +308,7 @@ export function useScoreViewport({
         const point = { x: event.clientX, y: event.clientY };
         touchPointers.current.set(event.pointerId, point);
         if (touchPointers.current.size === 1) {
-          if (drawingActive?.current || twoFingerPanOnly) return;
+          if (drawingActive?.current) return;
           drag.current = {
             pointerId: event.pointerId,
             ...point,
@@ -339,7 +337,7 @@ export function useScoreViewport({
       node.setPointerCapture(event.pointerId);
       setDragging(true);
     },
-    [drawingActive, panEnabled, startPinch, twoFingerPanOnly],
+    [drawingActive, panEnabled, startPinch],
   );
 
   const handlePointerMove = useCallback(
@@ -397,7 +395,7 @@ export function useScoreViewport({
         if (touchPointers.current.size === 1) {
           const [pointerId, point] = touchPointers.current.entries().next().value ?? [];
           pinch.current = null;
-          if (!twoFingerPanOnly && pointerId !== undefined && point) {
+          if (pointerId !== undefined && point) {
             drag.current = {
               pointerId,
               ...point,
@@ -421,7 +419,7 @@ export function useScoreViewport({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
     },
-    [startPinch, twoFingerPanOnly],
+    [startPinch],
   );
 
   const handlePointerUp = useCallback(
