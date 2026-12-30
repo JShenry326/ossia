@@ -71,9 +71,10 @@ ask the user to select and annotate again after editing.
 
 ## Freehand drawing data
 
-Drawings are independent of score versions. When copying a drawing, use the
-destination's current revision. The exported revision belongs to the source.
-After a conflict, reread the drawing before applying changes.
+Drawing edits do not create score versions. Two versions with identical
+source can have different drawings. For historical ink, [export the requested
+version](output.md). When copying, check the destination layout and use its
+current drawing revision. After a conflict, reread the destination drawing.
 
 Stroke pages start at 1. Each stroke needs at least one point. Coordinates
 range from 0 to 1 inclusive. Width is a fraction of page width in (0, 1].
