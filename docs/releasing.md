@@ -15,7 +15,7 @@ requires the latest `Check` run triggered by a push to `main` for that exact
 commit to pass. A pull request check alone cannot satisfy this requirement.
 
 The [Warm release cache workflow](../.github/workflows/cache-release.yml)
-runs independently on `main` when a Cargo lockfile or the workflow changes.
+warms GitHub-hosted runners on `main` when a Cargo lockfile or the workflow changes.
 Run it manually on `main` to refresh missing caches. Releases can proceed
 without waiting for it and build dependencies on a cache miss.
 
@@ -38,6 +38,25 @@ names when checking parent jobs. Windows runs script tests, browser keyboard
 regression, Clippy and workspace tests in the same checkout. Release routing
 is independent of Check routing.
 
+## Native packaging caches
+
+The single-slot workers keep one Release dependency snapshot and one offline
+documentation pack under `~/cache/release` on the mini and `D:\oci\cache\release`
+on Windows. Both start from a clean checkout. Only a verified build can save
+a snapshot. The mini requires both architectures to pass.
+
+The [cache helper](../scripts/ci/release-cache.mjs) keys Rust dependencies
+by target, compiler, platform tools, build settings and Cargo inputs. It
+restores Cargo fingerprints, build scripts and dependencies, excluding
+Ossia crates. Application code, version resources, bundles and installer
+checks run on every build. Check snapshots stay separate.
+
+The documentation key includes the generator, lockfiles and Node, SQLite
+and ICU versions. A hit requires the saved manifest digest and a fresh
+hash of the pack contents. The release controller also checks the candidate
+documentation hash against the request. To force a cold build, remove
+only the worker's `release/rust` or `release/docs` directory while idle.
+
 ## Windows packaging
 
 Leave `OSSIA_WINDOWS_RELEASE_MODE` unset for hosted builds. Set it to `shadow`
@@ -48,7 +67,7 @@ The private repository requires both `ALLOW_WINDOWS_SOURCE=true` and
 
 The tag workflow requests `windows-release.yml` on protected main. The
 controller requires a passing Check for the requested main tip. The worker
-starts with a fresh checkout, generates offline documentation, builds the
+starts with a fresh checkout, prepares offline documentation, builds the
 NSIS installer and verifies the installed payload and uninstall. Release
 builds never restore or save Check target snapshots.
 

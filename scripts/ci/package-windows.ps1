@@ -25,13 +25,15 @@ foreach ($slot in $archives.Keys) {
 }
 pnpm.cmd install --frozen-lockfile
 if ($LASTEXITCODE) { throw 'Dependency installation failed' }
-pnpm.cmd generate:docs
-if ($LASTEXITCODE) { throw 'Offline documentation failed' }
+$releaseCache = 'D:\oci\cache\release'
+node scripts/ci/release-cache.mjs prepare $releaseCache
+if ($LASTEXITCODE) { throw 'Release cache preparation failed' }
 node scripts/engine/engine.mjs install --target=mingw-x86_64 --download --skip-native
 if ($LASTEXITCODE) { throw 'Engine installation failed' }
 foreach ($slot in $archives.Keys) {
     $archive = $archives[$slot]
     $file = Join-Path vendor/dist $archive.file
+    if ($slot -eq 'docs.tar.xz' -and !(Test-Path $file)) { continue }
     if ((Get-FileHash $file).Hash -ne $archive.sha256) { throw 'Unexpected archive' }
     Copy-Item $file (Join-Path $cache $slot) -Force
 }
@@ -48,3 +50,6 @@ if ((Get-Content "$dir/SHA256SUMS" -Raw).TrimEnd() -cne "$digest  $name") {
 }
 New-Item artifacts/candidates -ItemType Directory | Out-Null
 Copy-Item $installer, "$dir/SHA256SUMS" artifacts/candidates
+
+node scripts/ci/release-cache.mjs save $releaseCache
+if ($LASTEXITCODE) { throw 'Release cache save failed' }

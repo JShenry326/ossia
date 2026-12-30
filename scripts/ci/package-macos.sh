@@ -7,7 +7,7 @@ test "$(git rev-parse HEAD)" = "${SHA:?}"
 export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
 pnpm install --frozen-lockfile
 pnpm --dir .github/actions/native-artifact install --frozen-lockfile --ignore-scripts
-pnpm generate:docs
+node scripts/ci/release-cache.mjs prepare "$HOME/cache/release"
 # The service account cannot automate Finder. Install the layout writer
 # outside the source tree and keep Python dependencies local to this job.
 /usr/bin/python3 -m venv "$RUNNER_TEMP/layout"
@@ -17,6 +17,7 @@ export OSSIA_DMG_PYTHON="$RUNNER_TEMP/layout/bin/python"
 mkdir -p artifacts/candidates
 
 # Only promote a complete pair after package has run every installed-payload test.
+complete=true
 for arch in arm64 x86_64; do
   echo "::group::Package $arch"
   if (
@@ -33,7 +34,12 @@ for arch in arm64 x86_64; do
   ); then
     echo "Verified $arch"
   else
+    complete=false
     echo "::warning::No verified $arch package; use the hosted runner"
   fi
   echo "::endgroup::"
 done
+
+if [[ "$complete" == true ]]; then
+  node scripts/ci/release-cache.mjs save "$HOME/cache/release"
+fi
