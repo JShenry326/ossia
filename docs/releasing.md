@@ -15,9 +15,8 @@ requires the latest `Check` run triggered by a push to `main` for that exact
 commit to pass. A pull request check alone cannot satisfy this requirement.
 
 The [Warm release cache workflow](../.github/workflows/cache-release.yml)
-warms GitHub-hosted runners on `main` when a Cargo lockfile or the workflow changes.
-Run it manually on `main` to refresh missing caches. Releases can proceed
-without waiting for it and build dependencies on a cache miss.
+provides a secondary cache for hosted Check jobs on a Debug cache miss.
+It runs on `main` when a Cargo lockfile or the workflow changes.
 
 ## Native Check workers
 
@@ -38,7 +37,33 @@ names when checking parent jobs. Windows runs script tests, browser keyboard
 regression, Clippy and workspace tests in the same checkout. Release routing
 is independent of Check routing.
 
-## Native packaging caches
+## Packaging controllers
+
+Both platform workflows run on protected `main`. They require a passing
+Check on the requested SHA, validate the documentation hash and call
+[Hosted package](../.github/workflows/hosted-package.yml) for each missing
+target. Only the native routing job can access the controller environment.
+Windows shadow builds never supply release assets. The tag job verifies
+the dispatch receipt and each returned candidate. If main moves, dispatch
+fails or a candidate is rejected, the tag job uses the same hosted builder
+at the tag SHA for any missing targets. Tag builds never save shared Rust
+or documentation caches.
+
+For a nonpublishing fallback test, dispatch each packaging workflow on
+`main` with the checked tip in `sha`, a test version in `tag`, the offline
+content hash in `docs`, a unique 64-character lowercase hexadecimal request
+digest in `binding` and `fallback=true`. This skips native dispatch for the
+run. Repeat with another version and binding to check reuse.
+
+## Packaging caches
+
+[Release documentation](../.github/workflows/release-docs.yml) builds or
+verifies the offline pack on Ubuntu. The tag and main controllers use the
+same key. Hosted builders validate the downloaded pack before packaging.
+On protected main, hosted jobs save one dependency cache per target after
+candidate verification. It includes Cargo registry and Git downloads.
+The key excludes the requested version. Each machine keeps its own build
+outputs, and no private runner snapshot is uploaded to Actions Cache.
 
 The single-slot workers keep one Release dependency snapshot and one offline
 documentation pack under `~/cache/release` on the mini and `D:\oci\cache\release`
@@ -107,8 +132,8 @@ DMG layout directly without requiring Finder automation permission.
 
 The mini packages ARM64 and Intel serially, running the installed app,
 DMG and ZIP checks for each. It uploads candidate files to the private
-run. The controller checks the artifact digest and transfers the unopened
-archive. The tag workflow checks the release run and attempt, tag object,
+run. The controller checks the artifact digest and validates each pair
+before deciding which hosted jobs to run. The tag workflow checks the release run and attempt, tag object,
 commit, documentation hash, engine IDs, filenames and checksums before
 accepting each pair. A busy or unavailable worker, failed dispatch, timeout
 or missing archive selects hosted macOS. An incomplete or invalid pair

@@ -28,9 +28,6 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
   parseTag(tag);
   const windows = env.RELEASE_PLATFORM === 'windows';
   const workflow = windows ? 'windows-release.yml' : 'macos-release.yml';
-  const shadow = windows && env.WINDOWS_MODE === 'shadow';
-  if (windows && !shadow && env.WINDOWS_MODE !== 'prefer')
-    throw new Error('Windows release routing is disabled');
   if (!/^[a-f0-9]{40}$/.test(TAG_OBJECT) || !/^[a-f0-9]{64}$/.test(DOCS_HASH))
     throw new Error('Missing release identity');
   const binding = createHash('sha256')
@@ -48,14 +45,10 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
     .digest('hex');
   const { workflow_run_id: id } = await api(`/workflows/${workflow}/dispatches`, {
     ref: 'main',
-    inputs: windows ? { tag, binding, sha, docs: DOCS_HASH } : { tag, binding },
+    inputs: { tag, binding, sha, docs: DOCS_HASH },
   });
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error('No controller receipt');
-  // A shadow run verifies its own archive and must never supply release assets.
-  if (shadow) {
-    console.log(`Windows shadow controller: https://github.com/micooz/ossia/actions/runs/${id}`);
-    return {};
-  }
+  console.log('Packaging controller: https://github.com/micooz/ossia/actions/runs/' + id);
   const path = '/runs/' + id;
   const cancel = () => {
     void api(path + '/cancel', {}).finally(() => process.exit(130));
@@ -82,7 +75,7 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
           throw new Error('Unverified controller result');
         return { id, binding };
       }
-      if (run.status === 'queued' && Date.now() - start > 120000)
+      if (run.status === 'queued' && !run.run_started_at && Date.now() - start > 120000)
         throw new Error('Controller queue timeout');
       await sleep(15000);
     }

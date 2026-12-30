@@ -1,0 +1,53 @@
+name: Release documentation
+
+on:
+  workflow_call:
+    inputs:
+      expected:
+        type: string
+        default: ''
+    outputs:
+      hash:
+        value: ${{ jobs.docs.outputs.hash }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      hash: ${{ steps.docs.outputs.hash }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3.1.2
+        with:
+          runtime: node@24.22.2
+          cache: true
+          install: false
+      - run: pnpm install --frozen-lockfile
+      - id: identity
+        run: node scripts/ci/release-cache.mjs docs-key "$RUNNER_TEMP/release"
+      - uses: actions/cache/restore@v6.1.0
+        id: cache
+        with:
+          path: ${{ runner.temp }}/release/docs
+          key: ${{ steps.identity.outputs.key }}
+      - id: docs
+        env:
+          DOCS_HASH: ${{ inputs.expected }}
+        run: node scripts/ci/release-cache.mjs docs "$RUNNER_TEMP/release"
+      - uses: actions/cache/save@v6.1.0
+        if: github.ref == 'refs/heads/main' && github.ref_protected && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/release/docs
+          key: ${{ steps.identity.outputs.key }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: offline-documentation
+          if-no-files-found: error
+          path: vendor/docs/lilypond

@@ -21,18 +21,52 @@ on:
         type: string
         description: SHA-256 of the release request
 
+      fallback:
+        type: boolean
+        default: false
+        description: Test the hosted fallback without dispatching a native job
+
 permissions:
   contents: read
   actions: read
 
 jobs:
-  package:
+  gate:
     if: >-
       github.repository == 'micooz/ossia' && github.ref == 'refs/heads/main' &&
-      github.ref_protected && github.run_attempt == 1 &&
-      github.workflow_ref == 'micooz/ossia/.github/workflows/windows-release.yml@refs/heads/main' &&
-      github.sha == inputs.sha &&
-      (vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' || vars.OSSIA_WINDOWS_RELEASE_MODE == 'shadow')
+      github.ref_protected && github.run_attempt == 1 && github.sha == inputs.sha &&
+      github.workflow_ref == 'micooz/ossia/.github/workflows/windows-release.yml@refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+      - name: Require a checked commit and valid request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          BINDING: ${{ inputs.binding }}
+          DOCS: ${{ inputs.docs }}
+        run: |
+          [[ "$BINDING" =~ ^[0-9a-f]{64}$ && "$DOCS" =~ ^[0-9a-f]{64}$ ]]
+          node scripts/release/version.mjs parse "$TAG"
+          node scripts/release/check-gate.mjs
+
+  documentation:
+    needs: gate
+    uses: ./.github/workflows/release-docs.yml
+    with:
+      expected: ${{ inputs.docs }}
+
+  package:
+    needs: gate
+    if: >-
+      inputs.fallback == false && (vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' || vars.OSSIA_WINDOWS_RELEASE_MODE == 'shadow')
+    continue-on-error: true
+    outputs:
+      delivered: ${{ steps.upload.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 49
     environment: native-controller
@@ -45,13 +79,7 @@ jobs:
             /scripts/ci/native.mjs
             /scripts/ci/accept-windows.py
             /vendor/ENGINE.lock
-            /scripts/release/check-gate.mjs
             /.github/actions/native-controller/
-      - name: Require a checked main commit
-        timeout-minutes: 2
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release/check-gate.mjs
       - id: route
         uses: ./.github/actions/native-controller
         env:
@@ -63,21 +91,15 @@ jobs:
           private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
           revision: ${{ vars.NATIVE_REVISION }}
           mode: prefer
-      - name: Require a verified private build
-        if: steps.route.outputs.candidate == ''
-        env:
-          REASON: ${{ steps.route.outputs.reason }}
-        run: |
-          echo "::error::Windows package unavailable ($REASON)"
-          exit 1
-      - name: Validate the candidate before handoff
+      - id: accept
+        if: steps.route.outputs.candidate != ''
         env:
           CANDIDATE_TAG: ${{ inputs.tag }}
           BINDING: ${{ inputs.binding }}
           DOCS_HASH: ${{ inputs.docs }}
         run: python3 scripts/ci/accept-windows.py
-      - name: Return the verified candidate archive
-        if: vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer'
+      - id: upload
+        if: steps.accept.outcome == 'success' && vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidates
@@ -85,3 +107,15 @@ jobs:
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
+
+  hosted-windows:
+    needs: [gate, documentation, package]
+    if: >-
+      always() && !cancelled() && needs.gate.result == 'success' && needs.documentation.result == 'success' &&
+      (needs.package.outputs.delivered != 'success')
+    uses: ./.github/workflows/hosted-package.yml
+    with:
+      target: mingw-x86_64
+      tag: ${{ inputs.tag }}
+      docs: ${{ inputs.docs }}
+      binding: ${{ inputs.binding }}

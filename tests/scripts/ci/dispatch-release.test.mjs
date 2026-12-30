@@ -18,10 +18,8 @@ async function request(inputs = env, change = {}) {
   let title;
   return dispatchRelease(inputs, async (path, body) => {
     if (path === '/workflows/' + workflow + '/dispatches') {
-      if (windows) {
-        assert.equal(body.inputs.docs, inputs.DOCS_HASH);
-        assert.equal(body.inputs.sha, inputs.GITHUB_SHA);
-      }
+      assert.equal(body.inputs.docs, inputs.DOCS_HASH);
+      assert.equal(body.inputs.sha, inputs.GITHUB_SHA);
       assert.equal(body.ref, 'main');
       title = 'Package ' + body.inputs.tag + ' ' + body.inputs.binding;
       return { workflow_run_id: 9 };
@@ -66,16 +64,11 @@ test('reject stale, failed and unrelated controllers', async () => {
   ])
     await assert.rejects(request(env, change));
 });
-test('Windows binds the platform and only prefer can promote an archive', async () => {
-  const inputs = { ...env, RELEASE_PLATFORM: 'windows', WINDOWS_MODE: 'prefer' };
+test('both platforms require a bound controller result regardless of native availability', async () => {
+  const inputs = { ...env, RELEASE_PLATFORM: 'windows' };
   const result = await request(inputs);
   assert.equal(result.id, 9);
   assert.notEqual(result.binding, (await request()).binding);
   await assert.rejects(request(inputs, { path: '.github/workflows/macos-release.yml' }));
-  await assert.rejects(request({ ...inputs, WINDOWS_MODE: '' }));
-  const shadow = await dispatchRelease({ ...inputs, WINDOWS_MODE: 'shadow' }, async (path) => {
-    assert.equal(path, '/workflows/windows-release.yml/dispatches');
-    return { workflow_run_id: 9 };
-  });
-  assert.deepEqual(shadow, {});
+  await assert.rejects(request({ ...inputs, DOCS_HASH: '' }));
 });

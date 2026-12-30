@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import zipfile
+import tempfile
 
 ARCHES = {"arm64": "aarch64", "x86_64": "x86_64"}
 
@@ -13,7 +14,7 @@ ARCHES = {"arm64": "aarch64", "x86_64": "x86_64"}
 def accept(archive, destination, env, lock):
     expected = {
         "sha": env["GITHUB_SHA"],
-        "tag": env["GITHUB_REF_NAME"],
+        "tag": env.get("CANDIDATE_TAG") or env["GITHUB_REF_NAME"],
         "binding": env["BINDING"],
         "docs": env["DOCS_HASH"],
         "engines": [lock["targets"]["darwin-" + arch]["engineBuildId"] for arch in ARCHES],
@@ -53,16 +54,34 @@ def accept(archive, destination, env, lock):
                     actual.append(f"{digest.hexdigest()}  {name}")
                 if checksums != actual:
                     raise ValueError("Checksum mismatch")
+                (folder / "SHA256SUMS").write_bytes(bundle.read(sums))
                 accepted.append(arch)
             except (KeyError, ValueError, zipfile.BadZipFile):
                 print(f"::warning::Rejected {arch} candidate")
     return accepted
 
 
+def accept_all(incoming, destination, env, lock):
+    # A rejected half of a native pair must not shadow its hosted replacement.
+    destination.mkdir()
+    accepted = []
+    for archive in sorted(incoming.rglob("candidates.zip")):
+        with tempfile.TemporaryDirectory(dir=destination) as temp:
+            for arch in accept(archive, Path(temp), env, lock):
+                if arch in accepted:
+                    raise ValueError("Duplicate architecture")
+                (Path(temp) / arch).rename(destination / arch)
+                accepted.append(arch)
+    return accepted
+
+
 if __name__ == "__main__":
     root = Path(os.environ["RUNNER_TEMP"])
     engines = json.loads(Path("vendor/ENGINE.lock").read_text())
-    accepted = accept(root / "candidates.zip", root / "verified", os.environ, engines)
+    if os.environ.get("CANDIDATE_TAG"):
+        accepted = accept(root / "candidates.zip", root / "verified", os.environ, engines)
+    else:
+        accepted = accept_all(root / "incoming", root / "verified", os.environ, engines)
     with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
         for arch in accepted:
             print(f"{arch}=true", file=outputs)

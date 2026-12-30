@@ -1,4 +1,4 @@
-// Only used by the single-slot native workers after verifying protected main.
+// Native snapshots persist on disk. Hosted jobs transport the same directories via Actions Cache.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileIdentity, main as generate, sha256 } from '../docs/generate.mjs';
 
 const windows = process.platform === 'win32';
-const triples = windows
+const nativeTriples = windows
   ? ['x86_64-pc-windows-msvc']
   : ['aarch64-apple-darwin', 'x86_64-apple-darwin'];
 const cargoDirs = ['.fingerprint', 'build', 'deps'];
@@ -44,7 +44,7 @@ function toolchain() {
   ];
 }
 
-function rustKey() {
+function rustKey(triples) {
   const flags = Object.keys(process.env)
     .filter((name) =>
       /^(CARGO_PROFILE_RELEASE|CARGO_TARGET_.*_RUSTFLAGS|RUSTFLAGS|CARGO_ENCODED_RUSTFLAGS|MACOSX_DEPLOYMENT_TARGET|SDKROOT|CC$|CXX$|CFLAGS|CXXFLAGS)/.test(
@@ -88,14 +88,22 @@ export function validDocs(directory, lock, digest) {
   }
 }
 
-async function documentation(root, action) {
-  const lock = JSON.parse(read('vendor/DOCS.lock'));
-  const key = hash([
+function docsKey() {
+  return hash([
     process.versions.node,
     process.versions.sqlite,
     process.versions.icu,
     ...['vendor/DOCS.lock', 'scripts/docs/generate.mjs', 'pnpm-lock.yaml'].map(sha256),
   ]);
+}
+
+function output(name, value) {
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, name + '=' + value + '\n');
+}
+
+async function documentation(root, action) {
+  const lock = JSON.parse(read('vendor/DOCS.lock'));
+  const key = docsKey();
   const slot = path.join(root, 'docs');
   const pack = path.join(slot, 'pack');
   const marker = path.join(slot, key);
@@ -159,12 +167,33 @@ function copyTarget(source) {
   if (result.status !== 1) throw new Error('Incomplete Release snapshot copy');
 }
 
-async function main(action, root) {
-  if (!root || !path.isAbsolute(root)) throw new Error('Expected a native cache directory');
+function verifiedHash(expected) {
+  const lock = JSON.parse(read('vendor/DOCS.lock'));
+  const dir = path.join('vendor/docs/lilypond', lock.version);
+  const file = path.join(dir, 'manifest.json');
+  const manifest = JSON.parse(read(file));
+  if ((expected && expected !== manifest.contentHash) || !validDocs(dir, lock, sha256(file)))
+    throw new Error('Offline documentation differs from the release request');
+  return manifest.contentHash;
+}
+
+async function main(action, root, triple) {
+  if (!root || !path.isAbsolute(root)) throw new Error('Expected an absolute cache directory');
   fs.mkdirSync(root, { recursive: true });
+  if (action === 'docs-key') return output('key', 'docs-v1-' + docsKey());
+  if (action === 'docs') {
+    await documentation(root, 'prepare');
+    const digest = verifiedHash(process.env.DOCS_HASH);
+    await documentation(root, 'save');
+    output('hash', digest);
+    return;
+  }
+  if (triple && !nativeTriples.includes(triple)) throw new Error('Invalid platform target');
+  const triples = triple ? [triple] : nativeTriples;
+  const key = rustKey(triples);
+  if (action === 'key') return output('key', 'release-v2-' + triple + '-' + key);
   const slot = path.join(root, 'rust');
   const marker = path.join(slot, 'key');
-  const key = rustKey();
   const hit =
     fs.existsSync(marker) &&
     read(marker) === key &&
@@ -176,7 +205,7 @@ async function main(action, root) {
       ),
     );
   if (action === 'save') {
-    await documentation(root, action);
+    if (!triple) await documentation(root, action);
     if (!hit) {
       console.time('Save Release dependencies');
       promote('target', slot, key, triples);
@@ -193,12 +222,15 @@ async function main(action, root) {
     throw new Error('Expected a fresh Release checkout');
   remove(slot + '.incoming');
   console.time('Offline documentation');
-  await documentation(root, action);
+  if (triple) verifiedHash(process.env.DOCS_HASH);
+  else await documentation(root, action);
   console.timeEnd('Offline documentation');
   console.log('Release dependency cache', hit ? 'hit' : 'miss', key);
   if (hit) {
     console.time('Restore Release dependencies');
-    copyTarget(path.join(slot, 'target'));
+    // On an ephemeral runner the downloaded copy is disposable.
+    if (triple) fs.renameSync(path.join(slot, 'target'), 'target');
+    else copyTarget(path.join(slot, 'target'));
     console.timeEnd('Restore Release dependencies');
   }
 }

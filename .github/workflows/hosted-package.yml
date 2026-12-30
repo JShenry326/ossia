@@ -1,0 +1,131 @@
+name: Hosted package
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+      docs:
+        type: string
+        required: true
+      binding:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.target == 'mingw-x86_64' && 'windows-2022' || inputs.target == 'darwin-arm64' && 'macos-latest' || 'macos-15-intel' }}
+    timeout-minutes: 75
+    env:
+      TARGET: ${{ inputs.target }}
+      TRIPLE: ${{ inputs.target == 'mingw-x86_64' && 'x86_64-pc-windows-msvc' || inputs.target == 'darwin-arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
+      CANDIDATE_TAG: ${{ inputs.tag }}
+      DOCS_HASH: ${{ inputs.docs }}
+      BINDING: ${{ inputs.binding }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.92.0
+        with:
+          targets: ${{ env.TRIPLE }}
+      - uses: pnpm/setup@v3.1.2
+        with:
+          runtime: node@24.22.2
+          cache: true
+          install: false
+      - run: pnpm install --frozen-lockfile
+      - id: identity
+        run: node scripts/ci/release-cache.mjs key "$RUNNER_TEMP/release" "$TRIPLE"
+      - id: cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: &dependencies |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/release/rust
+          key: ${{ steps.identity.outputs.key }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: offline-documentation
+          path: vendor/docs/lilypond
+      - run: node scripts/ci/release-cache.mjs prepare "$RUNNER_TEMP/release" "$TRIPLE"
+      - name: Install locked engine
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            node scripts/engine/engine.mjs install --target="$TARGET" --download --skip-native
+          else
+            node scripts/engine/engine.mjs install --target="$TARGET" --download
+          fi
+      - name: Prepare verified NSIS toolchain
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Download-Verified($repo, $tag, $name, $digest) {
+            $file = Join-Path $env:RUNNER_TEMP $name
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              Remove-Item $file -Force -ErrorAction SilentlyContinue
+              gh release download $tag --repo $repo --pattern $name --output $file
+              if ($LASTEXITCODE -eq 0 -and (Get-FileHash $file -Algorithm SHA256).Hash -eq $digest) {
+                return $file
+              }
+              Write-Warning "Download or checksum failed for $name (attempt $attempt)"
+              Start-Sleep -Seconds 2
+            }
+            throw "Unable to download verified $name"
+          }
+          $archive = Download-Verified 'tauri-apps/binary-releases' 'nsis-3.11' 'nsis-3.11.zip' 'c7d27f780ddb6cffb4730138cd1591e841f4b7edb155856901cdf5f214394fa1'
+          $plugin = Download-Verified 'tauri-apps/nsis-tauri-utils' 'nsis_tauri_utils-v0.5.3' 'nsis_tauri_utils.dll' '5ba143b5db4a87d32d6e7802e033330aae56cbceabe0d1e3ba41948385ad4709'
+          $tools = Join-Path $env:LOCALAPPDATA 'tauri'
+          New-Item -ItemType Directory -Force $tools | Out-Null
+          Expand-Archive -Path $archive -DestinationPath $tools -Force
+          Move-Item (Join-Path $tools 'nsis-3.11') (Join-Path $tools 'NSIS')
+          $plugins = Join-Path $tools 'NSIS/Plugins/x86-unicode/additional'
+          New-Item -ItemType Directory -Force $plugins | Out-Null
+          Copy-Item $plugin (Join-Path $plugins 'nsis_tauri_utils.dll')
+      - name: Build and verify installed payload
+        run: pnpm package --target="$TARGET" --release-tag="$CANDIDATE_TAG"
+      - name: Verify candidate and release identity
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python scripts/ci/hosted-candidate.py
+          else
+            python3 scripts/ci/hosted-candidate.py
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: ${{ runner.os == 'Windows' && 'candidates' || format('candidates-{0}', inputs.target) }}
+          path: ${{ runner.temp }}/candidates.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: ${{ runner.os == 'Windows' && 'build-windows-x86_64' || inputs.target == 'darwin-arm64' && 'build-macos-arm64' || 'build-macos-x86_64' }}
+          path: ${{ runner.temp }}/verified/
+          if-no-files-found: error
+          overwrite: true
+      - name: Isolate third-party dependencies
+        if: &save github.ref == 'refs/heads/main' && github.ref_protected && steps.cache.outputs.cache-hit != 'true'
+        run: node scripts/ci/release-cache.mjs save "$RUNNER_TEMP/release" "$TRIPLE"
+      - uses: actions/cache/save@v6.1.0
+        if: *save
+        with:
+          path: *dependencies
+          key: ${{ steps.identity.outputs.key }}
