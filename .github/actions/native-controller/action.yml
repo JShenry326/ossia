@@ -52,11 +52,12 @@ runs:
       env:
         GH_TOKEN: ${{ steps.app.outputs.token }}
         RUN: ${{ steps.route.outputs.id }}
+        PREFIX: ${{ inputs.platform == 'windows' && 'windows' || 'mac' }}
       run: |
         set -euo pipefail
         api=repos/micooz/ossia-ci/actions
-        metadata=$(gh api "$api/runs/$RUN/artifacts" | jq -er --arg run "$RUN" '
-          [.artifacts[] | select(.name == ("mac-" + $run) and (.expired | not)
+        metadata=$(gh api "$api/runs/$RUN/artifacts" | jq -er --arg prefix "$PREFIX" --arg run "$RUN" '
+          [.artifacts[] | select(.name == ($prefix + "-" + $run) and (.expired | not)
             and .size_in_bytes < 1073741824 and (.workflow_run.id | tostring) == $run)]
           | select(length == 1) | .[0] | [.id, .digest] | @tsv')
         read -r id digest <<< "$metadata"

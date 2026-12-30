@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DefaultArtifactClient } from '@actions/artifact';
 
 const { SOURCE, SHA, TAG, BINDING, GITHUB_RUN_ID } = process.env;
+const windows = process.platform === 'win32';
 const root = join(SOURCE, 'artifacts/candidates');
 const json = (name) => JSON.parse(readFileSync(join(SOURCE, name), 'utf8'));
 const { version, targets } = json('vendor/ENGINE.lock');
@@ -19,11 +20,13 @@ writeFileSync(
     tag: TAG,
     binding: BINDING,
     docs: json(`vendor/docs/lilypond/${version}/manifest.json`).contentHash,
-    engines: ['arm64', 'x86_64'].map((arch) => targets['darwin-' + arch].engineBuildId),
+    engines: windows
+      ? [targets['mingw-x86_64'].engineBuildId]
+      : ['arm64', 'x86_64'].map((arch) => targets['darwin-' + arch].engineBuildId),
   }),
 );
 await new DefaultArtifactClient().uploadArtifact(
-  'mac-' + GITHUB_RUN_ID,
+  (windows ? 'windows-' : 'mac-') + GITHUB_RUN_ID,
   [...files, receipt],
   root,
   {

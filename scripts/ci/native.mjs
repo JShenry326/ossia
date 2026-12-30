@@ -42,17 +42,20 @@ export async function routeNative(env, send = request, now = Date.now, sleep = d
     env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
     env.GITHUB_WORKFLOW_REF ===
       'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main';
+  const windows = env.NATIVE_PLATFORM === 'windows';
+  const releaseWorkflow = windows ? 'windows-release' : 'mini-release';
   const release =
     env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
-    env.GITHUB_WORKFLOW_REF === 'micooz/ossia/.github/workflows/mini-release.yml@refs/heads/main' &&
+    env.GITHUB_WORKFLOW_REF ===
+      `micooz/ossia/.github/workflows/${releaseWorkflow}.yml@refs/heads/main` &&
     /^v\d+\.\d+\.\d+(-beta\.\d+)?$/.test(env.NATIVE_TAG) &&
     /^[0-9a-f]{64}$/.test(env.NATIVE_BINDING);
   if (env.NATIVE_PLATFORM !== undefined && !['windows', 'macos'].includes(env.NATIVE_PLATFORM))
     return hosted('disabled');
-  const windows = env.NATIVE_PLATFORM === 'windows';
   if (
     windows &&
     ((!smoke &&
+      !release &&
       (env.GITHUB_EVENT_NAME !== 'push' ||
         env.GITHUB_WORKFLOW_REF !== 'micooz/ossia/.github/workflows/check.yml@refs/heads/main')) ||
       env.GITHUB_REF_PROTECTED !== 'true' ||
@@ -180,7 +183,9 @@ export async function routeNative(env, send = request, now = Date.now, sleep = d
         ) {
           if (
             child.status === 'queued' &&
-            child.display_title === (windows ? 'Windows Check' : 'Mac mini') &&
+            (windows
+              ? ['Windows', 'Windows Check'].includes(child.display_title)
+              : child.display_title === 'Mac mini') &&
             now() - start < 15000
           ) {
             await sleep(2000);
@@ -195,6 +200,7 @@ export async function routeNative(env, send = request, now = Date.now, sleep = d
         if (
           step('Check macOS') === 'failure' ||
           step('Check Windows') === 'failure' ||
+          step('Package Windows') === 'failure' ||
           step('Package macOS') === 'failure' ||
           step('Upload candidates') === 'failure' ||
           step('Validate source') === 'failure' ||
@@ -214,7 +220,11 @@ export async function routeNative(env, send = request, now = Date.now, sleep = d
             job.runner_id === runner.id &&
             ['Preflight', 'Validate source'].every((name) => step(name) === 'success') &&
             (windows
-              ? ['Download source', 'Check Windows', 'Clean Windows']
+              ? [
+                  'Download source',
+                  ...(release ? ['Package Windows', 'Upload candidates'] : ['Check Windows']),
+                  'Clean Windows',
+                ]
               : [
                   'Download source',
                   'Fetch trusted main',

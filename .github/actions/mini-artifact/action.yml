@@ -1,4 +1,4 @@
-name: Upload Mac mini candidates
+name: Upload native candidates
 description: Transfer only verified installers and their checksums to the private run
 runs:
   using: node24

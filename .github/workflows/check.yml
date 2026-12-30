@@ -159,6 +159,7 @@ jobs:
       - run: pnpm check:mcp
       - run: pnpm test:scripts:portable
       - run: python3 tests/scripts/ci/test_accept_macos.py
+      - run: python3 tests/scripts/ci/test_accept_windows.py
       - name: Check benchmark evaluators
         run: |
           bench_venv="$RUNNER_TEMP/ossia-bench-venv"

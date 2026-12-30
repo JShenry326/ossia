@@ -225,9 +225,58 @@ jobs:
           if-no-files-found: error
           path: artifacts/macos-${{ matrix.arch }}
 
+  native-windows:
+    needs: [metadata, documentation, verify]
+    if: >-
+      github.repository == 'micooz/ossia' && needs.metadata.outputs.current == 'true' &&
+      (vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' || vars.OSSIA_WINDOWS_RELEASE_MODE == 'shadow')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    timeout-minutes: 53
+    continue-on-error: true
+    outputs:
+      accepted: ${{ steps.promote.outcome }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_OBJECT: ${{ needs.metadata.outputs.object }}
+          DOCS_HASH: ${{ needs.documentation.outputs.hash }}
+          RELEASE_PLATFORM: windows
+          WINDOWS_MODE: ${{ vars.OSSIA_WINDOWS_RELEASE_MODE }}
+        run: node scripts/ci/dispatch-release.mjs
+      - uses: actions/download-artifact@v8.0.2
+        if: steps.dispatch.outputs.id != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.dispatch.outputs.id }}
+          name: candidates
+          path: ${{ runner.temp }}
+      - name: Verify Windows release identity
+        if: steps.dispatch.outputs.id != ''
+        env:
+          BINDING: ${{ steps.dispatch.outputs.binding }}
+          DOCS_HASH: ${{ needs.documentation.outputs.hash }}
+        run: python3 scripts/ci/accept-windows.py
+      - id: promote
+        if: vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && steps.dispatch.outputs.id != ''
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: build-windows-x86_64
+          path: ${{ runner.temp }}/verified/windows
+          if-no-files-found: error
+          overwrite: true
+
   windows:
-    needs: [metadata, documentation]
-    if: needs.metadata.outputs.current == 'true'
+    needs: [metadata, documentation, native-windows]
+    if: >-
+      !cancelled() && needs.metadata.outputs.current == 'true' &&
+      needs.documentation.result == 'success' && needs.native-windows.outputs.accepted != 'success'
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
@@ -290,14 +339,16 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: build-windows-x86_64
+          overwrite: true
           if-no-files-found: error
           path: artifacts/windows-x86_64
 
   sounds:
-    needs: [metadata, verify, windows, mini, hosted-macos]
+    needs: [metadata, verify, windows, native-windows, mini, hosted-macos]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
-      needs.verify.result == 'success' && needs.windows.result == 'success' &&
+      needs.verify.result == 'success' &&
+      (needs.windows.result == 'success' || needs.native-windows.outputs.accepted == 'success') &&
       (needs.hosted-macos.result == 'success' ||
        (needs.mini.outputs.arm64 == 'success' && needs.mini.outputs.intel == 'success'))
     uses: ./.github/workflows/publish-mirror.yml

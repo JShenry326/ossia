@@ -30,8 +30,28 @@ macOS and Windows independently. Leave a mode unset for hosted runs, set it to
 `shadow` to observe a private run alongside hosted checks, or select `prefer`
 to use verified native results. Each platform has one hosted fallback job
 and one final status check. Windows runs script tests, browser keyboard
-regression, Clippy and workspace tests in the same checkout. Windows releases
-use hosted builders regardless of the Check setting.
+regression, Clippy and workspace tests in the same checkout. Release routing is
+independent of Check routing.
+
+## Windows packaging
+
+Leave `OSSIA_WINDOWS_RELEASE_MODE` unset for hosted builds. Set it to `shadow`
+to validate a private installer while the hosted job supplies the release,
+or `prefer` to use a verified private installer with hosted fallback.
+The private repository requires both `ALLOW_WINDOWS_SOURCE=true` and
+`ALLOW_WINDOWS_RELEASE=true`.
+
+The tag workflow requests `windows-release.yml` on protected main. The
+controller requires a passing Check for the requested main tip. The worker
+starts with a fresh checkout, generates offline documentation, builds the
+NSIS installer and verifies the installed payload and uninstall. Release
+builds never restore or save Check target snapshots.
+
+The controller verifies the private archive digest, build identity, engine
+ID, documentation hash, installer name and checksum. In `prefer` the tag
+workflow verifies the returned files again against its own request before
+promoting them. If no package is accepted, hosted Windows builds the installer.
+Only the tag workflow publishes releases.
 
 ## Mac mini packaging
 

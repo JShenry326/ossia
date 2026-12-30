@@ -13,9 +13,15 @@ const env = {
   DOCS_HASH: 'c'.repeat(64),
 };
 async function request(inputs = env, change = {}) {
+  const windows = inputs.RELEASE_PLATFORM === 'windows';
+  const workflow = windows ? 'windows-release.yml' : 'mini-release.yml';
   let title;
   return dispatchRelease(inputs, async (path, body) => {
-    if (path === '/workflows/mini-release.yml/dispatches') {
+    if (path === '/workflows/' + workflow + '/dispatches') {
+      if (windows) {
+        assert.equal(body.inputs.docs, inputs.DOCS_HASH);
+        assert.equal(body.inputs.sha, inputs.GITHUB_SHA);
+      }
       assert.equal(body.ref, 'main');
       title = 'Package ' + body.inputs.tag + ' ' + body.inputs.binding;
       return { workflow_run_id: 9 };
@@ -26,7 +32,7 @@ async function request(inputs = env, change = {}) {
       head_branch: 'main',
       head_sha: env.GITHUB_SHA,
       event: 'workflow_dispatch',
-      path: '.github/workflows/mini-release.yml',
+      path: '.github/workflows/' + workflow,
       run_attempt: 1,
       status: 'completed',
       conclusion: 'success',
@@ -59,4 +65,17 @@ test('reject stale, failed and unrelated controllers', async () => {
     { conclusion: 'failure' },
   ])
     await assert.rejects(request(env, change));
+});
+test('Windows binds the platform and only prefer can promote an archive', async () => {
+  const inputs = { ...env, RELEASE_PLATFORM: 'windows', WINDOWS_MODE: 'prefer' };
+  const result = await request(inputs);
+  assert.equal(result.id, 9);
+  assert.notEqual(result.binding, (await request()).binding);
+  await assert.rejects(request(inputs, { path: '.github/workflows/mini-release.yml' }));
+  await assert.rejects(request({ ...inputs, WINDOWS_MODE: '' }));
+  const shadow = await dispatchRelease({ ...inputs, WINDOWS_MODE: 'shadow' }, async (path) => {
+    assert.equal(path, '/workflows/windows-release.yml/dispatches');
+    return { workflow_run_id: 9 };
+  });
+  assert.deepEqual(shadow, {});
 });

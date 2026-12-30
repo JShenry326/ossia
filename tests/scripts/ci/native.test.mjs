@@ -585,3 +585,43 @@ test('Windows diagnostics dispatch a probe only and require source steps to be s
   assert.equal((await simulate({ ...windows, overrides, run })).route, 'failed');
   assert.deepEqual((await simulate({ overrides: { NATIVE_PLATFORM: 'other' } })).calls, []);
 });
+
+test('Windows packaging requires its own controller, installer, upload and cleanup', async () => {
+  const overrides = {
+    ...windows.overrides,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/windows-release.yml@refs/heads/main',
+    NATIVE_TAG: 'v1.2.3-beta.0',
+    NATIVE_BINDING: 'c'.repeat(64),
+  };
+  const run = { ...windows.run, display_title: 'Windows 8.1 ' + env.GITHUB_SHA };
+  const [win] = windows.jobs;
+  const steps = win.steps.flatMap((s) =>
+    s.name === 'Check Windows'
+      ? [
+          { ...s, conclusion: 'skipped' },
+          { ...s, name: 'Package Windows' },
+          { ...s, name: 'Upload candidates' },
+        ]
+      : [s],
+  );
+  const request = { ...windows, overrides, run, jobs: [{ ...win, steps }] };
+  const result = await simulate(request);
+  assert.equal(result.id, 4);
+  assert.equal(result.dispatches[0].inputs.tag, overrides.NATIVE_TAG);
+  assert.equal(result.dispatches[0].inputs.binding, overrides.NATIVE_BINDING);
+  for (const name of ['Package Windows', 'Upload candidates', 'Clean Windows']) {
+    const jobs = [{ ...win, steps: steps.filter((s) => s.name !== name) }];
+    assert.equal((await simulate({ ...request, jobs })).route, 'failed');
+  }
+  for (const change of [
+    { NATIVE_BINDING: '' },
+    { GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/mini-release.yml@refs/heads/main' },
+  ]) {
+    assert.deepEqual(
+      (await simulate({ ...request, overrides: { ...overrides, ...change } })).calls,
+      [],
+    );
+  }
+});
