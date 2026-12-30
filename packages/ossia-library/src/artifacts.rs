@@ -259,9 +259,20 @@ impl Library {
         let pages = request.pages.as_deref();
         let page = pages.and_then(|pages| pages.first().copied()).unwrap_or(1);
         let paged = matches!(request.format, OutputFormat::Svg | OutputFormat::Png);
+        let archive = request.format.is_page_archive(destination);
+        if archive
+            && (request.crop.is_some()
+                || request.padding_staff_spaces.is_some()
+                || request.output_directory.is_some())
+        {
+            return Err(AppError::invalid(
+                "ZIP exports require full pages and a single file destination",
+            ));
+        }
         if page == 0
             || (pages.is_some()
                 && request.format != OutputFormat::Pdf
+                && !archive
                 && (!paged || pages.is_some_and(|pages| pages.len() != 1)))
             || (request.width.is_some() && request.format != OutputFormat::Png)
             || ((request.pdf_password.is_some() || request.pdf_outline.is_some())
@@ -359,22 +370,11 @@ impl Library {
             }
             OutputFormat::Ossia => unreachable!("packages are streamed separately"),
             OutputFormat::Ly => snapshot.bytes().to_vec(),
-            OutputFormat::Svg => {
-                let render =
-                    self.output_render(engine, &snapshot, checked, RenderFormat::Svg, context)?;
-                let asset = render
-                    .pages
-                    .iter()
-                    .find(|page_asset| page_asset.page == page)
-                    .ok_or_else(not_found)?;
-                crate::output::drawing_output::overlay_svg(
-                    &self.read_artifact(&asset.artifact)?,
-                    page,
-                    drawing,
-                )?
-            }
-            OutputFormat::Png => {
-                if checked.is_some() && engine_build_id != engine.build_id() {
+            OutputFormat::Svg | OutputFormat::Png => {
+                if request.format == OutputFormat::Png
+                    && checked.is_some()
+                    && engine_build_id != engine.build_id()
+                {
                     return Err(AppError::new(
                         ErrorCode::RuntimeIncompatible,
                         "check again with the current engine before generating PNG",
@@ -382,25 +382,37 @@ impl Library {
                 }
                 let render =
                     self.output_render(engine, &snapshot, checked, RenderFormat::Svg, context)?;
-                let asset = render
-                    .pages
-                    .iter()
-                    .find(|page_asset| page_asset.page == page)
-                    .ok_or_else(not_found)?;
-                let svg = crate::output::drawing_output::overlay_svg(
-                    &self.read_artifact(&asset.artifact)?,
-                    page,
-                    drawing,
-                )?;
-                let raster = engine.rasterize_svg_with_options(
-                    &svg,
-                    request.width.unwrap_or(1600),
-                    request.png_quality,
-                    request.png_transparent.unwrap_or(false),
-                    &self.artifact_root()?,
-                    context,
-                )?;
-                self.read_artifact(&raster)?
+                let image =
+                    |asset: &RenderPage| self.page_image(engine, request, asset, context, drawing);
+                if archive {
+                    let (bytes, sha256) = crate::output::page_output::publish_pages(
+                        destination,
+                        request,
+                        &render,
+                        context,
+                        image,
+                    )?;
+                    return Ok(OutputOutcome {
+                        diagnostics: None,
+                        source: request.source.clone(),
+                        document_id: snapshot.document_id(),
+                        source_hash: snapshot.source_hash().clone(),
+                        engine_build_id,
+                        format: request.format,
+                        page: None,
+                        path: path_text(destination),
+                        bytes,
+                        sha256,
+                        media_type: "application/zip".into(),
+                    });
+                }
+                image(
+                    render
+                        .pages
+                        .iter()
+                        .find(|asset| asset.page == page)
+                        .ok_or_else(not_found)?,
+                )?
             }
             OutputFormat::Midi
                 if request.expand_repeats.unwrap_or(true)

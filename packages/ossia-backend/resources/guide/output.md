@@ -31,6 +31,10 @@ Inspect the returned files. Generating missing formats requires the same
 engine build as the snapshot. Recheck the source if the build has changed.
 Rendering hides LilyPond's default tagline. An explicit `tagline` keeps its value.
 
+Unless the user specifies otherwise, export the whole score, include saved
+drawings in PDF, PNG and SVG, and use PNG quality 90. Deliver multi-page
+PNG or SVG exports as a single ZIP by default.
+
 ### Ossia packages
 
 Use an Ossia package to share editable source, including a draft that fails to
@@ -44,6 +48,9 @@ and drawings. History can expose earlier edits, author names and summaries.
 The original imported file and practice settings stay in the source library.
 
 ### MusicXML
+
+Omit unpaired slur endpoints unless the user requests strict conversion.
+Report any omissions listed in `diagnostics`.
 
 Receiving editors reflow the score. Check lyrics, chord symbols, tablature
 and cross-staff voices after interchange. Unsupported notation can block

@@ -268,3 +268,43 @@ async fn omitted_output_destination_uses_the_system_temp_directory() {
     assert!(path.is_file());
     f.finish().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn image_zip_accepts_multiple_pages_but_not_crops_or_directories() {
+    let f = Fixture::new(true).await;
+    let path = f.root.path().join("pages.zip");
+    let mut request: OutputArgs = serde_json::from_value(json!({
+        "source":{"kind":"version","versionId":f.doc.head_version_id.unwrap()},
+        "format":"svg", "pages":[1,2], "outputPath":path
+    }))
+    .unwrap();
+    // The single-page fixture should reach the renderer and fail without publishing.
+    let job = f.runtime.output(request.clone()).unwrap();
+    assert_eq!(
+        wait_job(&f.runtime, job.job_id).await.error.unwrap().code,
+        ErrorCode::NotFound
+    );
+    assert!(!path.exists());
+    request.pages = None;
+    request.output_directory = Some(f.root.path().to_string_lossy().into_owned());
+    assert_eq!(
+        f.runtime.output(request.clone()).unwrap_err().code,
+        ErrorCode::InvalidRequest
+    );
+    request.output_directory = None;
+    request.crop = Some(OutputCrop::System {
+        page: 1,
+        system_index: 0,
+        staff: None,
+    });
+    assert_eq!(
+        f.runtime.output(request.clone()).unwrap_err().code,
+        ErrorCode::InvalidRequest
+    );
+    request.crop = None;
+    let job = f.runtime.output(request).unwrap();
+    let result = wait_job(&f.runtime, job.job_id).await.result.unwrap();
+    assert_eq!(result["mediaType"], "application/zip");
+    assert!(std::fs::read(path).unwrap().starts_with(b"PK"));
+    f.finish().await;
+}

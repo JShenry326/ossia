@@ -29,6 +29,16 @@ pub enum OutputFormat {
     MusicXml,
 }
 
+impl OutputFormat {
+    /// A ZIP destination bundles PNG or SVG pages without changing the image format.
+    pub fn is_page_archive(self, path: &std::path::Path) -> bool {
+        matches!(self, Self::Svg | Self::Png)
+            && path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+    }
+}
+
 /// Pages and measures are one-based (start <= end). System and staff indices are zero-based.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(
@@ -67,7 +77,7 @@ pub struct OutputArgs {
     /// MusicXML writes one complete editable score. WAV renders the playback mix as 44.1 kHz stereo PCM.
     pub format: OutputFormat,
     /// One-based pages. PDF combines them in one file (default all). SVG/PNG write one file
-    /// per page (default page 1 without crop). Multiple image pages return OutputBatchOutcome.
+    /// per page (default page 1, or all pages for ZIP). Multiple loose images return OutputBatchOutcome.
     #[schemars(length(min = 1), inner(range(min = 1)), extend("uniqueItems" = true))]
     pub pages: Option<Vec<u32>>,
     /// PNG width in pixels. Each image is limited to 16 million pixels.
@@ -98,7 +108,8 @@ pub struct OutputArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub include_drawing: Option<bool>,
-    /// Absolute path for a single file. Image exports must resolve to one page.
+    /// Absolute file path. For PNG/SVG, use a .zip suffix to archive full pages
+    /// as <stem>-<page>.<format> in one OutputOutcome. Other image paths require one page.
     /// Mutually exclusive with outputDirectory.
     pub output_path: Option<String>,
     /// Absolute parent for a new SVG/PNG batch directory. Requires crop or explicit pages.

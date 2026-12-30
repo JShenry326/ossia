@@ -1,7 +1,38 @@
 use crate::*;
-use std::{collections::HashMap, fs, path::Path};
+use std::{collections::HashMap, fs, io::Write, path::Path};
+use zip::{ZipWriter, write::SimpleFileOptions};
 
 impl Library {
+    pub(crate) fn page_image(
+        &self,
+        engine: &dyn EngineBackend,
+        request: &OutputArgs,
+        asset: &RenderPage,
+        context: &RunContext,
+        drawing: Option<&Drawing>,
+    ) -> Result<Vec<u8>> {
+        let svg = super::drawing_output::overlay_svg(
+            &self.read_artifact(&asset.artifact)?,
+            asset.page,
+            drawing,
+        )?;
+        match request.format {
+            OutputFormat::Svg => Ok(svg),
+            OutputFormat::Png => {
+                let raster = engine.rasterize_svg_with_options(
+                    &svg,
+                    request.width.unwrap_or(1600),
+                    request.png_quality,
+                    request.png_transparent.unwrap_or(false),
+                    &self.artifact_root()?,
+                    context,
+                )?;
+                self.read_artifact(&raster)
+            }
+            _ => Err(AppError::invalid("page output supports only SVG and PNG")),
+        }
+    }
+
     /// Render selected SVG/PNG pages into one atomic batch directory.
     pub fn page_output(
         &self,
@@ -129,26 +160,7 @@ impl Library {
                 .iter()
                 .find(|asset| asset.page == *page)
                 .ok_or_else(not_found)?;
-            let svg = crate::output::drawing_output::overlay_svg(
-                &self.read_artifact(&asset.artifact)?,
-                *page,
-                drawing,
-            )?;
-            let bytes = match request.format {
-                OutputFormat::Svg => svg,
-                OutputFormat::Png => {
-                    let raster = engine.rasterize_svg_with_options(
-                        &svg,
-                        request.width.unwrap_or(1600),
-                        request.png_quality,
-                        request.png_transparent.unwrap_or(false),
-                        &self.artifact_root()?,
-                        context,
-                    )?;
-                    self.read_artifact(&raster)?
-                }
-                _ => unreachable!(),
-            };
+            let bytes = self.page_image(engine, request, asset, context, drawing)?;
             let extension = if request.format == OutputFormat::Svg {
                 "svg"
             } else {
@@ -190,6 +202,74 @@ impl Library {
             files,
         })
     }
+}
+
+pub(crate) fn publish_pages(
+    path: &Path,
+    request: &OutputArgs,
+    render: &RenderManifest,
+    context: &RunContext,
+    image: impl Fn(&RenderPage) -> Result<Vec<u8>>,
+) -> Result<(u64, ContentHash)> {
+    if render.pages.is_empty() {
+        return Err(compile_error(render));
+    }
+    let mut pages = match &request.pages {
+        Some(numbers) => numbers
+            .iter()
+            .map(|n| {
+                render
+                    .pages
+                    .iter()
+                    .find(|p| p.page == *n)
+                    .ok_or_else(not_found)
+            })
+            .collect::<Result<Vec<_>>>()?,
+        None => render.pages.iter().collect(),
+    };
+    pages.sort_unstable_by_key(|p| p.page);
+    if pages.is_empty()
+        || pages[0].page == 0
+        || pages.windows(2).any(|pair| pair[0].page == pair[1].page)
+    {
+        return Err(AppError::invalid("pages must be positive and unique"));
+    }
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| AppError::invalid("invalid archive name"))?;
+    // Keep each entry at the archive root even when extracted on Windows.
+    let stem = stem
+        .trim()
+        .trim_end_matches(['.', ' '])
+        .replace(['\\', '/', ':', '*', '?', '"', '<', '>', '|'], "-");
+    let stem = if stem.is_empty() { "score" } else { &stem };
+    let (extension, compression) = match request.format {
+        OutputFormat::Png => ("png", zip::CompressionMethod::Stored),
+        OutputFormat::Svg => ("svg", zip::CompressionMethod::Deflated),
+        _ => return Err(AppError::invalid("ZIP supports only PNG and SVG")),
+    };
+    let total = u32::try_from(pages.len()).map_err(|_| AppError::invalid("too many pages"))?;
+    super::publish_archive(path, context, |file| {
+        let mut archive = ZipWriter::new(file);
+        let options = SimpleFileOptions::default().compression_method(compression);
+        context.report_progress("pages", Some((0, total)));
+        for (index, asset) in pages.into_iter().enumerate() {
+            context.check()?;
+            let bytes = image(asset)?;
+            archive
+                .start_file(format!("{stem}-{}.{extension}", asset.page), options)
+                .map_err(storage_error)?;
+            for chunk in bytes.chunks(128 * 1024) {
+                context.check()?;
+                archive.write_all(chunk).map_err(storage_error)?;
+            }
+            context.report_progress("pages", Some((index as u32 + 1, total)));
+        }
+        context.report_progress("packaging", None);
+        archive.finish().map_err(storage_error)?;
+        Ok(())
+    })
 }
 
 #[cfg(test)]

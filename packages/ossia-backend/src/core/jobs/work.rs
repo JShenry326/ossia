@@ -87,7 +87,14 @@ pub(super) fn output_destination(
         }
         None => None,
     };
+    let archive = args
+        .output_path
+        .as_deref()
+        .is_some_and(|path| args.format.is_page_archive(Path::new(path)));
     if args.crop.is_some() {
+        if archive {
+            return Err(invalid("ZIP exports require full pages"));
+        }
         if !matches!(args.format, OutputFormat::Svg | OutputFormat::Png) {
             return Err(invalid("crop output supports only SVG and PNG"));
         }
@@ -169,7 +176,7 @@ pub(super) fn output_destination(
         ))));
     }
     let pages = pages.unwrap_or_else(|| vec![1]);
-    if pages.len() > 1 {
+    if pages.len() > 1 && !archive {
         if args.output_path.is_some() {
             return Err(invalid("outputPath requires exactly one page"));
         }

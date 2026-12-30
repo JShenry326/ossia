@@ -223,7 +223,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write_tool::<OutputArgs>(
             "ossia_output",
-            "Export a completed job snapshot or saved version. Format ossia also supports a current draft without compiling. Use a draft or version to include annotations, drawings or history. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
+            "Export a completed job snapshot or saved version. Format ossia also supports a current draft without compiling. Use a draft or version to include annotations, drawings or history. For PNG/SVG use a .zip outputPath for all or selected pages. See the output guide for defaults. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
             false,
         ),
     ]
