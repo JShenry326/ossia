@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import { fileIdentity, main as generate, sha256 } from '../docs/generate.mjs';
+import { windowsRuntimeIdentity } from '../package/windows-runtime.mjs';
 import { visualStudioPath } from '../package/windows-tools.mjs';
 
 const windows = process.platform === 'win32';
@@ -30,6 +31,7 @@ function toolchain() {
   const vs = visualStudioPath();
   return [
     vs,
+    windowsRuntimeIdentity(),
     read(path.join(vs, 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt')),
     fs.readdirSync(path.join(programs, 'Windows Kits/10/Include')).sort(),
   ];

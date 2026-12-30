@@ -16,7 +16,7 @@ import {
   specFor,
 } from './common.mjs';
 import { windowsInstallerArgs, withWindowsInstallState } from './windows-install-state.mjs';
-import { verifyWindowsImports } from './windows-runtime.mjs';
+import { verifyWindowsImports, verifyWindowsRuntime } from './windows-runtime.mjs';
 
 async function freePort() {
   const server = net.createServer();
@@ -419,6 +419,7 @@ export function verifyMaterials(resources, entry, commit) {
     }
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(licenses, 'SOURCE-MANIFEST.json'), 'utf8'));
+  if (entry.target === 'mingw-x86_64') verifyWindowsRuntime(resources, manifest.windowsRuntime);
   const build = JSON.parse(fs.readFileSync(path.join(licenses, 'BUILD-INFO.json'), 'utf8'));
   if (
     build.commit !== commit ||

@@ -92,6 +92,25 @@ starts with a fresh checkout, prepares offline documentation, builds the
 NSIS installer and verifies the installed payload and uninstall. Release
 builds never restore or save Check target snapshots.
 
+Windows packaging uses [VCREDIST.lock](../vendor/VCREDIST.lock) for the
+x64 runtime. On a cache miss it downloads the pinned Microsoft VSIX and
+verifies its SHA-256 before extraction. Offline builds can prepopulate
+`vendor/dist/<archive-sha256>.vsix`. Each DLL must match its locked hash.
+The package places four DLLs beside `ossia.exe` and a second copy of
+`vcruntime140.dll` beside the engine's Python executable. Only the staged
+engine inventory includes this extra file.
+
+The lock supplies the `windowsRuntime` entry in `SOURCE-MANIFEST.json` and
+contributes to the Windows Release dependency cache key. Installer checks
+verify the manifest and both installed locations against the lock. They
+also use `dumpbin` to reject startup imports of DirectML.
+
+If the default MSVC tools are newer than the locked DLLs, packaging stops.
+To upgrade, select the x64 CRT Redist base VSIX from the Visual Studio
+catalog, update the archive URL, digest and directory, and verify the
+Redist directory version, file versions and hashes together. Repeat the
+Windows installer and CPU inference checks before release.
+
 The controller verifies the private archive digest, build identity, engine
 ID, documentation hash, installer name and checksum. In `prefer` the tag
 workflow verifies the returned files again against its own request before

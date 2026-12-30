@@ -21,6 +21,7 @@ import {
 import { createDmg } from './dmg.mjs';
 import { materials } from './materials.mjs';
 import { verifyArtifacts } from './verify.mjs';
+import { stageWindowsRuntime, windowsRuntimeFiles } from './windows-runtime.mjs';
 
 function buildUI() {
   run('pnpm', ['--filter', '@ossia/ui', 'build'], { stdio: 'inherit' });
@@ -32,7 +33,10 @@ function buildUI() {
 /** Write Tauri's packaging overrides for the selected target. */
 export function packageOverlay(stage, target, entry) {
   const spec = specFor(target);
-  const engine = path.join(ROOT, 'vendor/lilypond', `${entry.version}-${target}`);
+  const engine =
+    spec.platform === 'windows'
+      ? path.join(stage, 'engine')
+      : path.join(ROOT, 'vendor/lilypond', `${entry.version}-${target}`);
   const docs = `docs/lilypond/${entry.version}`;
   const ui = path.join(ROOT, 'packages/ui/dist-browser');
   const licenses = path.join(stage, 'materials/licenses');
@@ -54,6 +58,9 @@ export function packageOverlay(stage, target, entry) {
     config.bundle.macOS = { minimumSystemVersion: '15.0' };
   }
   if (spec.platform === 'windows') {
+    for (const dll of windowsRuntimeFiles) {
+      config.bundle.resources[path.join(stage, 'crt', dll)] = dll;
+    }
     config.bundle.windows = {
       nsis: {
         compression: 'lzma',
@@ -191,6 +198,7 @@ async function buildPackage(target) {
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
   const material = materials(stage, target, entry);
+  if (spec.platform === 'windows') await stageWindowsRuntime(stage, engine, entry);
   const config = packageOverlay(stage, target, entry);
   const tauri = path.join(
     ROOT,

@@ -121,7 +121,12 @@ test('Windows packages include the engine replacement hook', () => {
   const stage = temporaryRoot();
   try {
     const { file } = packageOverlay(stage, 'mingw-x86_64', { version: '9.8.7' });
-    const { nsis } = JSON.parse(fs.readFileSync(file, 'utf8')).bundle.windows;
+    const {
+      resources,
+      windows: { nsis },
+    } = JSON.parse(fs.readFileSync(file, 'utf8')).bundle;
+    assert.equal(resources[path.join(stage, 'crt/msvcp140.dll')], 'msvcp140.dll');
+    assert.equal(resources[path.join(stage, 'engine') + path.sep], 'engine');
     assert.equal(nsis.installerHooks, path.resolve('scripts/package/windows-installer.nsh'));
     assert.ok(fs.statSync(nsis.installerHooks).isFile());
   } finally {
