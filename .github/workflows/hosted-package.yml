@@ -30,9 +30,6 @@ jobs:
       CANDIDATE_TAG: ${{ inputs.tag }}
       DOCS_HASH: ${{ inputs.docs }}
       BINDING: ${{ inputs.binding }}
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -47,7 +44,7 @@ jobs:
           install: false
       - run: pnpm install --frozen-lockfile
       - id: identity
-        run: node scripts/ci/release-cache.mjs key "$RUNNER_TEMP/release" "$TRIPLE"
+        run: node scripts/ci/release-cache.mjs key "${{ runner.temp }}/release" "${{ env.TRIPLE }}"
       - id: cache
         uses: actions/cache/restore@v6.1.0
         with:
@@ -60,14 +57,14 @@ jobs:
         with:
           name: offline-documentation
           path: vendor/docs/lilypond
-      - run: node scripts/ci/release-cache.mjs prepare "$RUNNER_TEMP/release" "$TRIPLE"
-      - name: Install locked engine
-        run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            node scripts/engine/engine.mjs install --target="$TARGET" --download --skip-native
-          else
-            node scripts/engine/engine.mjs install --target="$TARGET" --download
-          fi
+      - run: node scripts/ci/release-cache.mjs prepare "${{ runner.temp }}/release" "${{ env.TRIPLE }}"
+      # Git Bash puts GNU tar before Windows bsdtar and misreads drive letters.
+      - name: Install Windows engine
+        if: runner.os == 'Windows'
+        run: node scripts/engine/engine.mjs install --target=mingw-x86_64 --download --skip-native
+      - name: Install macOS engine
+        if: runner.os == 'macOS'
+        run: node scripts/engine/engine.mjs install --target="$TARGET" --download
       - name: Prepare verified NSIS toolchain
         if: runner.os == 'Windows'
         env:
@@ -97,15 +94,14 @@ jobs:
           $plugins = Join-Path $tools 'NSIS/Plugins/x86-unicode/additional'
           New-Item -ItemType Directory -Force $plugins | Out-Null
           Copy-Item $plugin (Join-Path $plugins 'nsis_tauri_utils.dll')
-      - name: Build and verify installed payload
+      - name: Build and verify Windows installer
+        if: runner.os == 'Windows'
+        run: pnpm package --target=mingw-x86_64 "--release-tag=$env:CANDIDATE_TAG"
+      - name: Build and verify macOS bundles
+        if: runner.os == 'macOS'
         run: pnpm package --target="$TARGET" --release-tag="$CANDIDATE_TAG"
       - name: Verify candidate and release identity
-        run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            python scripts/ci/hosted-candidate.py
-          else
-            python3 scripts/ci/hosted-candidate.py
-          fi
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/ci/hosted-candidate.py
       - uses: actions/upload-artifact@v7.0.2
         if: github.ref == 'refs/heads/main'
         with:
@@ -123,7 +119,7 @@ jobs:
           overwrite: true
       - name: Isolate third-party dependencies
         if: &save github.ref == 'refs/heads/main' && github.ref_protected && steps.cache.outputs.cache-hit != 'true'
-        run: node scripts/ci/release-cache.mjs save "$RUNNER_TEMP/release" "$TRIPLE"
+        run: node scripts/ci/release-cache.mjs save "${{ runner.temp }}/release" "${{ env.TRIPLE }}"
       - uses: actions/cache/save@v6.1.0
         if: *save
         with:
