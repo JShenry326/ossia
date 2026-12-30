@@ -14,10 +14,6 @@ and pushes to `main`. Avoid `[skip ci]` on a release commit. The release
 requires the latest `Check` run triggered by a push to `main` for that exact
 commit to pass. A pull request check alone cannot satisfy this requirement.
 
-The [Warm release cache workflow](../.github/workflows/cache-release.yml)
-provides a secondary cache for hosted Check jobs on a Debug cache miss.
-It runs on `main` when a Cargo lockfile or the workflow changes.
-
 ## Native Check workers
 
 The [native controller](../.github/actions/native-controller/action.yml) routes protected
