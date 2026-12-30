@@ -925,7 +925,7 @@ async fn model_catalog_matches_in_cli_and_mcp() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "requires native executable, LilyPond and prepared offline docs"]
-async fn ossia_packages_export_through_cli_and_mcp() {
+async fn ossia_packages_round_trip_through_cli_and_mcp() {
     let bin = PathBuf::from(std::env::var_os("OSSIA_TEST_EXECUTABLE").unwrap());
     let engine = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
     let docs = PathBuf::from(std::env::var_os("OSSIA_TEST_DOCS_ROOT").unwrap());
@@ -992,7 +992,7 @@ async fn ossia_packages_export_through_cli_and_mcp() {
     .await;
     wait(&client, package_job).await;
     let draft =
-        ossia_library::ScorePackage::read(std::fs::File::open(package_path).unwrap()).unwrap();
+        ossia_library::ScorePackage::read(std::fs::File::open(&package_path).unwrap()).unwrap();
     let checked = ossia_library::ScorePackage::read(
         std::fs::File::open(work.path().join("scale.ossia")).unwrap(),
     )
@@ -1001,5 +1001,41 @@ async fn ossia_packages_export_through_cli_and_mcp() {
     assert!(!draft.is_basic());
     assert_eq!(checked.source(), draft.source());
     assert_eq!(draft.source(), source.as_bytes());
+
+    let destination = work.path().join("destination");
+    let args = json!({"path":package_path});
+    let preview = cli(&bin, &destination, &engine, &docs, "import", args.clone()).await;
+    let discovery = ipc::connect(&destination.canonicalize().unwrap())
+        .await
+        .unwrap();
+    let _destination_stop = Stop(discovery.endpoint);
+    assert_eq!(preview["state"], "needs-confirmation");
+    let mut process = command(&bin, &destination, &engine, &docs);
+    process.arg("mcp");
+    let receiver = ClientConfig::default()
+        .serve(TokioChildProcess::new(process).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(call(&receiver, "ossia_import", args.clone()).await, preview);
+    let restored = call(
+        &receiver,
+        "ossia_import",
+        json!({"path":package_path,"confirmation":preview["confirmation"]}),
+    )
+    .await;
+    assert_eq!(restored["state"], "done");
+    assert!(restored["documentId"].is_string());
+    assert_eq!(
+        cli(&bin, &destination, &engine, &docs, "import", args).await,
+        restored
+    );
+    let context = call(
+        &receiver,
+        "ossia_context",
+        json!({"documentId":restored["documentId"]}),
+    )
+    .await;
+    assert!(context["render"].is_object(), "{context}");
+    receiver.cancel().await.unwrap();
     client.cancel().await.unwrap();
 }

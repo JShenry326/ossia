@@ -123,3 +123,40 @@ async fn package_errors_distinguish_legacy_versions_corruption_and_confirmation(
     }
     f.finish().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_import_previews_confirms_and_reuses_local_packages() {
+    let f = crate::common::Fixture::new(true).await;
+    let file = archive(b"% agent draft");
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.OSSIA");
+    std::fs::copy(file.path(), &path).unwrap();
+    let import = |args: Value| {
+        let result = crate::ipc::dispatch(&f.runtime, "import", args.clone())?;
+        crate::agent_response::compact("import", &args, result)
+    };
+    let args = json!({"path":path});
+    let preview = import(args.clone()).unwrap();
+    assert_eq!(preview["kind"], "score-package");
+    assert_eq!(preview["state"], "needs-confirmation");
+    assert!(preview.get("documentId").is_none());
+    assert_eq!(
+        preview["confirmation"],
+        open(&f.runtime, &path, None).unwrap()["digest"]
+    );
+    let confirmation = preview["confirmation"].as_str().unwrap();
+    assert!(import(json!({"path":path,"format":"ly"})).is_err());
+    assert!(import(json!({"path":path,"waitMs":0})).is_err());
+    assert!(
+        import(json!({"path":archive(b"% changed").path(),"confirmation":confirmation})).is_err()
+    );
+    let result = import(json!({"path":path,"confirmation":confirmation})).unwrap();
+    assert_eq!(result["state"], "done");
+    assert_eq!(
+        result["documentId"],
+        open(&f.runtime, &path, None).unwrap()["documentId"]
+    );
+    assert!(result["documentId"].is_string());
+    assert_eq!(import(args).unwrap(), result);
+    f.finish().await;
+}

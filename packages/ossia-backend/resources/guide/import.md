@@ -4,6 +4,9 @@ For score creation and editing, see [Create and edit](editing.md). For verificat
 
 ## Import a score
 
+For `.ossia` files, follow [Ossia packages](#ossia-packages-ossia) below.
+For formats that return a background job, follow these steps.
+
 1. Use `ossia_import` directly unless you need to inspect, compare or repair
    candidates first. Import summaries omit source, so use `ossia_convert` for
    that work. See [Operations](operations.md) for job handling.
@@ -19,6 +22,17 @@ For score creation and editing, see [Create and edit](editing.md). For verificat
    image and PDF transcription, see the workflow below.
 
 ## Import inputs
+
+### Ossia packages (`.ossia`)
+
+Use `ossia_import` directly. A `score-package` result has no job to poll.
+A matching library score opens immediately. For `needs-confirmation`, ask
+whether the user trusts the file to run its embedded LilyPond code. Only
+after approval, retry the same path with the returned `confirmation`.
+If the file changes, inspect it again and renew approval.
+
+Use the returned `documentId` with `ossia_context` and share the score link.
+A successful import may leave an editable draft if compilation failed.
 
 ### LilyPond (`.ly`)
 

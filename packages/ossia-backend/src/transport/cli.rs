@@ -116,6 +116,7 @@ pub enum Command {
     Convert {
         json: String,
     },
+    /// Import a local score. For .ossia pass only path, then confirmation after user trust.
     Import {
         json: String,
     },

@@ -19,6 +19,13 @@ pub(crate) struct OpenFile {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct PackageImport {
+    path: PathBuf,
+    confirmation: Option<ContentHash>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct LegacySource {
     ly: String,
     title: Bilingual,
@@ -91,6 +98,20 @@ impl Offline {
 }
 
 impl Runtime {
+    pub(crate) fn import_local_package(&self, args: PackageImport) -> Result<Value> {
+        let result = self.open_local_package(OpenFile {
+            path: args.path,
+            confirm: args.confirmation,
+        })?;
+        if let Some(id) = result.get("documentId") {
+            return Ok(json!({"kind":"score-package", "state":"done", "documentId":id}));
+        }
+        Ok(json!({
+            "kind":"score-package", "state":"needs-confirmation",
+            "slug":result["slug"], "confirmation":result["digest"]
+        }))
+    }
+
     pub(crate) fn open_local_package(&self, args: OpenFile) -> Result<Value> {
         if !args.path.is_absolute()
             || !args.path.symlink_metadata().map_err(storage)?.is_file()

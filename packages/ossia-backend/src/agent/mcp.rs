@@ -135,7 +135,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write_tool::<ImportArgs>(
             "ossia_import",
-            "Import a local score file as a background job. Optional expect or reference verifies musical content before publication. See the import guide for formats and confirmation.",
+            "Import a local .ossia package with absolute path only. Ask for trust before retrying with confirmation. Other formats return a background job with optional expect or reference checks. See the import guide.",
             false,
         ),
         read_tool::<ContextArgs>(

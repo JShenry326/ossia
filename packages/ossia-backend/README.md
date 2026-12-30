@@ -38,6 +38,10 @@ uses private `score-package.open` IPC. The backend inspects a private copy,
 compares the current source and requested attachments, and binds the trust
 prompt to the archive digest. A failed compile leaves an editable draft.
 
+CLI `import` and MCP `ossia_import` use the same local package workflow for
+`.ossia` paths. The first call returns a matching document or a confirmation
+token. Pass that token as `confirmation` after the user approves the file.
+
 The browser library accepts one dropped file through
 `POST /api/v1/library/score-package`. The server checks the TCP peer is
 local and requires an allowed Origin and a binary body. A first request
