@@ -180,7 +180,7 @@ jobs:
           path: ${{ runner.temp }}/verified/x86_64
 
   hosted-macos:
-    name: macOS · GitHub-hosted (${{ needs.native-macos.result != 'skipped' && vars.OSSIA_MACOS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }}) · ${{ matrix.arch }}
+    name: macOS · GitHub-hosted (${{ vars.OSSIA_MACOS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }}) · ${{ matrix.arch }}
     needs: [metadata, documentation, verify, native-macos]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
@@ -276,7 +276,7 @@ jobs:
           overwrite: true
 
   hosted-windows:
-    name: Windows · GitHub-hosted (${{ needs.native-windows.result != 'skipped' && vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }})
+    name: Windows · GitHub-hosted (${{ vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }})
     needs: [metadata, documentation, native-windows]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&

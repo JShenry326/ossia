@@ -48,7 +48,7 @@ jobs:
           mode: ${{ vars.OSSIA_MACOS_MODE }}
 
   hosted-macos:
-    name: macOS · GitHub-hosted (${{ needs.route-macos.result != 'skipped' && vars.OSSIA_MACOS_MODE == 'prefer' && 'fallback' || 'required' }})
+    name: macOS · GitHub-hosted (${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && vars.OSSIA_MACOS_MODE == 'prefer' && 'fallback' || 'required' }})
     needs: route-macos
     if: >-
       !cancelled() && needs.route-macos.outputs.route != 'passed' &&
@@ -204,7 +204,7 @@ jobs:
           mode: ${{ vars.OSSIA_WINDOWS_MODE }}
 
   hosted-windows:
-    name: Windows · GitHub-hosted (${{ needs.route-windows.result != 'skipped' && vars.OSSIA_WINDOWS_MODE == 'prefer' && 'fallback' || 'required' }})
+    name: Windows · GitHub-hosted (${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && vars.OSSIA_WINDOWS_MODE == 'prefer' && 'fallback' || 'required' }})
     needs: route-windows
     if: >-
       !cancelled() && needs.route-windows.outputs.route != 'passed' &&
