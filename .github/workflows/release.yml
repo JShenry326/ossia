@@ -180,7 +180,7 @@ jobs:
           path: ${{ runner.temp }}/verified/x86_64
 
   hosted-macos:
-    name: macOS · GitHub-hosted (${{ vars.OSSIA_MACOS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }}) · ${{ matrix.arch }}
+    name: macOS · GitHub-hosted
     needs: [metadata, documentation, verify, native-macos]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
@@ -194,7 +194,11 @@ jobs:
     timeout-minutes: 60
     env:
       TARGET: ${{ matrix.arch == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
+      HOSTED_ROLE: ${{ needs.native-macos.result != 'skipped' && vars.OSSIA_MACOS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }}
     steps:
+      - name: macOS · ${{ matrix.arch }} · GitHub-hosted (${{ env.HOSTED_ROLE }})
+        shell: bash
+        run: echo "### macOS · ${{ matrix.arch }} · GitHub-hosted ($HOSTED_ROLE)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
@@ -276,14 +280,19 @@ jobs:
           overwrite: true
 
   hosted-windows:
-    name: Windows · GitHub-hosted (${{ vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }})
+    name: Windows · GitHub-hosted
     needs: [metadata, documentation, native-windows]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
       needs.documentation.result == 'success' && needs.native-windows.outputs.accepted != 'success'
     runs-on: windows-2022
     timeout-minutes: 60
+    env:
+      HOSTED_ROLE: ${{ needs.native-windows.result != 'skipped' && vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }}
     steps:
+      - name: Windows · GitHub-hosted (${{ env.HOSTED_ROLE }})
+        shell: bash
+        run: echo "### Windows · GitHub-hosted ($HOSTED_ROLE)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0

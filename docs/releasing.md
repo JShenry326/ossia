@@ -30,12 +30,13 @@ macOS and Windows independently. Leave a mode unset for hosted runs, set it to
 `shadow` to observe a private run alongside hosted checks, or select `prefer`
 to use verified native results. Each platform has one hosted fallback job
 and one final status check. The self-hosted job waits for a result in
-`preferred` mode and only dispatches in `shadow` mode. The GitHub-hosted
-job is marked `fallback` or `required` accordingly. Keep `check-macos` and
-`check-windows` stable for consumers. The private workflows validate the
-self-hosted display names when checking parent jobs. Windows runs script tests, browser keyboard
-regression, Clippy and workspace tests in the same checkout. Release routing is
-independent of Check routing.
+`preferred` mode and only dispatches in `shadow` mode. GitHub-hosted jobs
+keep a static name so skipped jobs remain readable. The first step and job
+summary show `fallback` or `required`. Keep `check-macos` and `check-windows`
+stable for consumers. The private workflows validate the self-hosted display
+names when checking parent jobs. Windows runs script tests, browser keyboard
+regression, Clippy and workspace tests in the same checkout. Release routing
+is independent of Check routing.
 
 ## Windows packaging
 

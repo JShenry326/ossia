@@ -48,14 +48,19 @@ jobs:
           mode: ${{ vars.OSSIA_MACOS_MODE }}
 
   hosted-macos:
-    name: macOS · GitHub-hosted (${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && vars.OSSIA_MACOS_MODE == 'prefer' && 'fallback' || 'required' }})
+    name: macOS · GitHub-hosted
     needs: route-macos
     if: >-
       !cancelled() && needs.route-macos.outputs.route != 'passed' &&
       needs.route-macos.outputs.route != 'failed'
     runs-on: macos-latest
     timeout-minutes: 60
+    env:
+      HOSTED_ROLE: ${{ needs.route-macos.result != 'skipped' && vars.OSSIA_MACOS_MODE == 'prefer' && 'fallback' || 'required' }}
     steps:
+      - name: macOS · GitHub-hosted (${{ env.HOSTED_ROLE }})
+        shell: bash
+        run: echo "### macOS · GitHub-hosted ($HOSTED_ROLE)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@1.92.0
         with:
@@ -204,14 +209,19 @@ jobs:
           mode: ${{ vars.OSSIA_WINDOWS_MODE }}
 
   hosted-windows:
-    name: Windows · GitHub-hosted (${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && vars.OSSIA_WINDOWS_MODE == 'prefer' && 'fallback' || 'required' }})
+    name: Windows · GitHub-hosted
     needs: route-windows
     if: >-
       !cancelled() && needs.route-windows.outputs.route != 'passed' &&
       needs.route-windows.outputs.route != 'failed'
     runs-on: windows-2022
     timeout-minutes: 60
+    env:
+      HOSTED_ROLE: ${{ needs.route-windows.result != 'skipped' && vars.OSSIA_WINDOWS_MODE == 'prefer' && 'fallback' || 'required' }}
     steps:
+      - name: Windows · GitHub-hosted (${{ env.HOSTED_ROLE }})
+        shell: bash
+        run: echo "### Windows · GitHub-hosted ($HOSTED_ROLE)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@1.92.0
         with:
