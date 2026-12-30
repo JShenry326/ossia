@@ -81,15 +81,6 @@ jobs:
           key: check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
-      - name: Restore release dependency cache
-        if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-aarch64-apple-darwin-cargo-${{ hashFiles('**/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
       - name: Verify macOS disk image detach and compression
         run: bash scripts/ci/check-macos.sh disk
@@ -242,15 +233,6 @@ jobs:
           key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
-      - name: Restore release dependency cache
-        if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm check:mcp
