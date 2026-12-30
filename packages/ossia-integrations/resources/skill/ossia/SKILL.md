@@ -40,6 +40,8 @@ run `schema <command>` to check its inputs and `<command> --help` for CLI syntax
 - Immutable version/job music evidence and measure filters: `ossia_evidence`.
 - Offline LilyPond syntax reference: `ossia_docs`.
 - List enabled model services: `ossia_model_services`.
+- PDF page rendering, image enlargement and enhancement, audio separation: `ossia_utils`.
+- MIDI input notes, instruments and timing before import: `ossia_midi_notes`.
 - Inspect or repair converted candidates without publishing: `ossia_convert`.
 - Library, title metadata, score creation, and import: `ossia_list`,
   `ossia_update_metadata`, `ossia_import`.
@@ -47,7 +49,8 @@ run `schema <command>` to check its inputs and `<command> --help` for CLI syntax
 - Source reading and editing: `ossia_read_source`, `ossia_edit`, `ossia_write_source`.
 - Validation, optional reference comparison, and version creation: `ossia_check`, `ossia_commit`.
 - Page, system, staff and source-measure structure: `ossia_layout`.
-- Output files from job or version snapshots and editable Ossia packages from drafts: `ossia_output`.
+- Measure and system crops, job or version exports and editable Ossia packages
+  from drafts: `ossia_output`.
 - Fixed-snapshot musical evidence: `ossia_job` with `section`.
 - Version history and restoration: `ossia_history`, `ossia_restore`.
 - Recoverable score deletion: `ossia_delete`, `ossia_trash`, `ossia_untrash`,

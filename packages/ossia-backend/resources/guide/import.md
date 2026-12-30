@@ -100,10 +100,7 @@ a PDF page to an image. Retry using the copy and compare with the original.
 Compare the candidate with the original image or PDF, including notes, rhythm,
 voices and markings. If the result is unusable or materially inaccurate, try
 other enabled, ready services that support the input, unless the user restricted
-the service choice. Compare candidates before importing the best one. Check
-the imported score against the original and correct remaining errors through
-the editing workflow. Report uncertain or unreadable passages and any
-uncorrected errors.
+the service choice. Compare candidates before importing the best one.
 
 If a service fails, report the failure and remedy; do not silently switch.
 Respect the user's choice when trying other eligible models.
@@ -117,6 +114,19 @@ input, explain the limitation and request a usable source.
 To download or enable a model, direct the user to **Model services → Score
 transcription**. MCP and CLI cannot change settings. Do not edit
 `preferences.json` directly.
+
+### Proofread a score image or PDF
+
+Align the original with the imported score by part, pickup, meter and key
+changes, repeats and page transitions. Check for missing or duplicated bars
+before relying on measure numbers. Reflow can move a passage to another page.
+
+Use [music evidence](evidence.md) to check notes, rhythms and voices against
+the original. Compare [rendered passages](output.md) with the original for
+lyrics, fingerings, dynamics and other marks. Correct errors through the
+[editing workflow](editing.md) and recheck affected passages, including
+later entrances if timing changed. For bar-by-bar requests, cover every
+measure in scope. Report any sampling, unreadable passages and remaining errors.
 
 ## Import reports and validation
 

@@ -16,7 +16,8 @@ containing document.
 - [Evidence and checks](guide/evidence.md) — written and performed music,
   expectations, references and commit eligibility.
 - [History and deletion](guide/library.md) — restoration, trash and deletion.
-- [Rendering and output](guide/output.md) — layout, exports and fidelity checks.
+- [Rendering and output](guide/output.md) — locate a passage, crop measures or
+  systems, export files and check fidelity.
 - [Operations](guide/operations.md) — jobs, progress and update status.
 
 ## Task fit
@@ -25,6 +26,9 @@ Run only the operations needed for the requested outcome. Examples do not
 set musical or layout defaults. Use expectations or reference comparisons
 only when the request, supplied artifact or target version establishes the
 expected result.
+
+Before writing a parser or image script, check the relevant chapter for
+Ossia tools that can read the input, inspect the music or render the passage.
 
 ## Update notices
 
@@ -46,9 +50,11 @@ it opens in an in-app or external browser. Without a specific document,
 
 ## Evidence selection
 
-Use [score evidence](guide/evidence.md) for pitch and timing. Inspect the
-artifact for appearance or information missing from evidence. Explain gaps
-and never infer pitch from preview pixels.
+For a passage, [choose the score state](guide/library.md), then use
+[score evidence](guide/evidence.md) for written notes and playback. Use
+[layout and crops](guide/output.md) for placement, lyrics and markings.
+Read the original image or PDF when transcribing. Never infer pitch from
+Ossia preview pixels. Explain any gaps in the evidence.
 
 ## User-facing responses
 

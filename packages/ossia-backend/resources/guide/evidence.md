@@ -34,9 +34,22 @@ assignments are ignored. Chord mode, repeats with unresolved expansion, semantic
 includes and opaque Scheme remain conservative. A partial source report does
 not make performed-note evidence unavailable.
 
-Reference comparisons count missing and extra notes, including duplicates.
-Missing start or duration makes a comparison unavailable. Even a match cannot
-establish identical spelling, staff assignment or engraving.
+When coverage is partial, inspect the affected source and check the available
+performance events separately. If measure numbers are missing, locate the
+passage by voice or track, timing and neighboring events. Follow `nextOffset`
+until the requested range is covered. Preserve musical details even when
+the analyzer cannot interpret them.
+
+## Choose a comparison
+
+Use `performance` to preserve pitches, starts and durations across edits
+such as adding fingerings. Use `tracks` when track and channel assignments
+must also match. Both count duplicates and measure time in quarter notes.
+Missing start or duration makes a comparison unavailable.
+
+A match leaves tempo, velocity, instrument sound and pedal use unchecked.
+Verify those separately when relevant. Check spelling in the source and
+[inspect the passage](output.md) for staff assignment and engraving.
 
 Use a reference only when the user supplies or identifies one, or an existing
 version is the intended baseline. Do not obtain a reference just to validate

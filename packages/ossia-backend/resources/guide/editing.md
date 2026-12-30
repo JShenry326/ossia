@@ -90,7 +90,9 @@ range from 0 to 1 inclusive. Width is a fraction of page width in (0, 1].
    edit the managed file directly. Reserve whole-source replacement for a
    deliberate rewrite.
 4. After `ossia_write_source`, check the returned hash in the same edit with
-   `ossia_check`. Inspect [verification](evidence.md) and the [preview](output.md).
+   `ossia_check`. Inspect [verification](evidence.md) and
+   [render the affected passage](output.md) from that check. Check adjacent
+   measures if the edit can shift later notes or change a shared marking.
    Repeat writes and checks within the edit without reimporting drafts.
 5. Call `ossia_commit` only after an explicit check passes, including requested
    verification. A completed job or automatic preview alone is insufficient.
@@ -133,7 +135,7 @@ notes. For visual-only chord symbols, remove the performer from `ChordNames`:
 } \chordmode { c1 }
 ```
 
-For visual-only changes, compare the performance against the pre-edit version
+For visual-only changes, [compare playback](evidence.md) against the pre-edit state
 and inspect the rendered region for spelling, staff assignment and placement.
 
 ## Jianpu

@@ -8,19 +8,28 @@ see [Evidence and checks](evidence.md). For job polling, see [Operations](operat
 Locations use UTF-8 byte spans, one-based pages/measures, zero-based staves and
 SVG user units.
 
-## Rendered structure
+## Inspect a passage
 
-Rendering hides LilyPond's default tagline. A source that explicitly sets
-`tagline` keeps that value.
+Use `ossia_layout` on the relevant import or check job to locate the passage.
+Match printed numbers to source measures before cropping. A pickup may count
+as the first source measure. Check the visible staves in each system because
+empty staves can disappear.
 
-Use `ossia_layout` instead of counting measures in a PNG. Inspect the page reason
-when measure mapping is incomplete. Read the source and docs for clefs, keys and
+Use `ossia_output` to crop the corresponding measures as PNG or SVG from
+the same score state. A staff crop may include nearby notation. Include
+neighboring measures for ties, slurs and hairpins that cross the boundary.
+If measure mapping is incomplete, read the page reason and inspect the
+system or page instead. Use full pages to check breaks and overall spacing.
+
+A range crossing pages merges matches on each page. Crops clip freehand
+drawings to the selected area. Read the source and docs for clefs, keys and
 time signatures.
 
 ## Output files
 
 Inspect the returned files. Generating missing formats requires the same
 engine build as the snapshot. Recheck the source if the build has changed.
+Rendering hides LilyPond's default tagline. An explicit `tagline` keeps its value.
 
 ### Ossia packages
 
@@ -44,11 +53,6 @@ between separate parts.
 For unpitched parts, verify sounds and rhythms as well as noteheads, stems and
 display positions. MusicXML `midi-unpitched` counts from one, so a kick on MIDI
 key 36 has value 37. Check the mapping in the receiving editor when possible.
-
-### Visual crops
-
-SVG and PNG crops clip freehand drawings to the selected area. A measure
-range crossing pages merges matches on each page.
 
 ### MIDI
 
