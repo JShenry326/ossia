@@ -43,7 +43,7 @@ export async function routeNative(env, send = request, now = Date.now, sleep = d
     env.GITHUB_WORKFLOW_REF ===
       'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main';
   const windows = env.NATIVE_PLATFORM === 'windows';
-  const releaseWorkflow = windows ? 'windows-release' : 'mini-release';
+  const releaseWorkflow = windows ? 'windows-release' : 'macos-release';
   const release =
     env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
     env.GITHUB_WORKFLOW_REF ===

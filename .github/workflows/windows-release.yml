@@ -35,7 +35,7 @@ jobs:
       (vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' || vars.OSSIA_WINDOWS_RELEASE_MODE == 'shadow')
     runs-on: ubuntu-latest
     timeout-minutes: 49
-    environment: mini-controller
+    environment: native-controller
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,9 +59,9 @@ jobs:
           NATIVE_BINDING: ${{ inputs.binding }}
         with:
           platform: windows
-          client-id: ${{ vars.MINI_CLIENT_ID }}
-          private-key: ${{ secrets.MINI_PRIVATE_KEY }}
-          revision: ${{ vars.MINI_REVISION }}
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
           mode: prefer
       - name: Require a verified private build
         if: steps.route.outputs.candidate == ''

@@ -14,7 +14,7 @@ const env = {
 };
 async function request(inputs = env, change = {}) {
   const windows = inputs.RELEASE_PLATFORM === 'windows';
-  const workflow = windows ? 'windows-release.yml' : 'mini-release.yml';
+  const workflow = windows ? 'windows-release.yml' : 'macos-release.yml';
   let title;
   return dispatchRelease(inputs, async (path, body) => {
     if (path === '/workflows/' + workflow + '/dispatches') {
@@ -71,7 +71,7 @@ test('Windows binds the platform and only prefer can promote an archive', async 
   const result = await request(inputs);
   assert.equal(result.id, 9);
   assert.notEqual(result.binding, (await request()).binding);
-  await assert.rejects(request(inputs, { path: '.github/workflows/mini-release.yml' }));
+  await assert.rejects(request(inputs, { path: '.github/workflows/macos-release.yml' }));
   await assert.rejects(request({ ...inputs, WINDOWS_MODE: '' }));
   const shadow = await dispatchRelease({ ...inputs, WINDOWS_MODE: 'shadow' }, async (path) => {
     assert.equal(path, '/workflows/windows-release.yml/dispatches');

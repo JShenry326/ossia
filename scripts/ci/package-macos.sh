@@ -6,7 +6,7 @@ test "$(git rev-parse HEAD)" = "${SHA:?}"
 # retain the release profile used by the hosted macOS builds.
 export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
 pnpm install --frozen-lockfile
-pnpm --dir .github/actions/mini-artifact install --frozen-lockfile --ignore-scripts
+pnpm --dir .github/actions/native-artifact install --frozen-lockfile --ignore-scripts
 pnpm generate:docs
 # The service account cannot automate Finder. Install the layout writer
 # outside the source tree and keep Python dependencies local to this job.

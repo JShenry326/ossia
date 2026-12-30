@@ -24,12 +24,16 @@ without waiting for it and build dependencies on a cache miss.
 The [native controller](../.github/actions/native-controller/action.yml) routes protected
 main pushes. Use [Native runner diagnostics](../.github/workflows/native-controller.yml)
 to probe either platform without running project code. Both workers share the
-`mini-controller` GitHub environment and its `MINI_REVISION` pin to the private
-repository. The public settings `OSSIA_MINI_MODE` and `OSSIA_WINDOWS_MODE` control
+`native-controller` GitHub environment and its `NATIVE_REVISION` pin to the private
+repository. The public settings `OSSIA_MACOS_MODE` and `OSSIA_WINDOWS_MODE` control
 macOS and Windows independently. Leave a mode unset for hosted runs, set it to
 `shadow` to observe a private run alongside hosted checks, or select `prefer`
 to use verified native results. Each platform has one hosted fallback job
-and one final status check. Windows runs script tests, browser keyboard
+and one final status check. The self-hosted job waits for a result in
+`preferred` mode and only dispatches in `shadow` mode. The GitHub-hosted
+job is marked `fallback` or `required` accordingly. Keep `check-macos` and
+`check-windows` stable for consumers. The private workflows validate the
+self-hosted display names when checking parent jobs. Windows runs script tests, browser keyboard
 regression, Clippy and workspace tests in the same checkout. Release routing is
 independent of Check routing.
 
@@ -55,15 +59,15 @@ Only the tag workflow publishes releases.
 
 ## Mac mini packaging
 
-Set OSSIA_MINI_RELEASE_MODE to `prefer` on the public repository and
+Set OSSIA_MACOS_RELEASE_MODE to `prefer` on the public repository and
 enable ALLOW_SOURCE and ALLOW_RELEASE in the private controller repository.
-Set OSSIA_MINI_RELEASE_MODE to `off` to use only hosted release builds.
-These settings are independent of OSSIA_MINI_MODE for Check.
+Set OSSIA_MACOS_RELEASE_MODE to `off` to use only hosted release builds.
+These settings are independent of OSSIA_MACOS_MODE for Check.
 
 The tag workflow waits for Check and offline documentation before it
-requests a [packaging run](../.github/workflows/mini-release.yml) on
-protected main. Only main can use the mini-controller environment and
-its App key. Keep MINI_REVISION pinned to the reviewed private main
+requests a [packaging run](../.github/workflows/macos-release.yml) on
+protected main. Only main can use the native-controller environment and
+its App key. Keep NATIVE_REVISION pinned to the reviewed private main
 commit. The worker accepts only the checked public main tip. The tag
 supplies the version. If main has advanced, use hosted builders.
 

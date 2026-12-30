@@ -19,14 +19,15 @@ concurrency:
 
 jobs:
   route-macos:
+    name: macOS · Self-hosted (${{ vars.OSSIA_MACOS_MODE == 'prefer' && 'preferred' || vars.OSSIA_MACOS_MODE == 'shadow' && 'shadow' || 'disabled' }})
     if: >-
       github.repository == 'micooz/ossia' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && github.ref_protected &&
       github.workflow_ref == 'micooz/ossia/.github/workflows/check.yml@refs/heads/main' &&
-      (vars.OSSIA_MINI_MODE == 'shadow' || vars.OSSIA_MINI_MODE == 'prefer')
+      (vars.OSSIA_MACOS_MODE == 'shadow' || vars.OSSIA_MACOS_MODE == 'prefer')
     continue-on-error: true
     runs-on: ubuntu-latest
-    environment: mini-controller
+    environment: native-controller
     timeout-minutes: 28
     outputs:
       route: ${{ steps.route.outputs.route }}
@@ -41,12 +42,13 @@ jobs:
       - id: route
         uses: ./.github/actions/native-controller
         with:
-          client-id: ${{ vars.MINI_CLIENT_ID }}
-          private-key: ${{ secrets.MINI_PRIVATE_KEY }}
-          revision: ${{ vars.MINI_REVISION }}
-          mode: ${{ vars.OSSIA_MINI_MODE }}
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
+          mode: ${{ vars.OSSIA_MACOS_MODE }}
 
   hosted-macos:
+    name: macOS · GitHub-hosted (${{ needs.route-macos.result != 'skipped' && vars.OSSIA_MACOS_MODE == 'prefer' && 'fallback' || 'required' }})
     needs: route-macos
     if: >-
       !cancelled() && needs.route-macos.outputs.route != 'passed' &&
@@ -172,6 +174,7 @@ jobs:
       - run: cargo test -p ossia-score -p ossia-types -p ossia-models --lib --bins --tests -- --test-threads=1
 
   route-windows:
+    name: Windows · Self-hosted (${{ vars.OSSIA_WINDOWS_MODE == 'prefer' && 'preferred' || vars.OSSIA_WINDOWS_MODE == 'shadow' && 'shadow' || 'disabled' }})
     if: >-
       github.repository == 'micooz/ossia' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && github.ref_protected &&
@@ -179,7 +182,7 @@ jobs:
       (vars.OSSIA_WINDOWS_MODE == 'shadow' || vars.OSSIA_WINDOWS_MODE == 'prefer')
     continue-on-error: true
     runs-on: ubuntu-latest
-    environment: mini-controller
+    environment: native-controller
     timeout-minutes: 48
     outputs:
       route: ${{ steps.route.outputs.route }}
@@ -195,12 +198,13 @@ jobs:
         uses: ./.github/actions/native-controller
         with:
           platform: windows
-          client-id: ${{ vars.MINI_CLIENT_ID }}
-          private-key: ${{ secrets.MINI_PRIVATE_KEY }}
-          revision: ${{ vars.MINI_REVISION }}
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
           mode: ${{ vars.OSSIA_WINDOWS_MODE }}
 
   hosted-windows:
+    name: Windows · GitHub-hosted (${{ needs.route-windows.result != 'skipped' && vars.OSSIA_WINDOWS_MODE == 'prefer' && 'fallback' || 'required' }})
     needs: route-windows
     if: >-
       !cancelled() && needs.route-windows.outputs.route != 'passed' &&

@@ -20,7 +20,7 @@ jobs:
       github.ref_protected && github.event_name == 'workflow_dispatch' &&
       github.workflow_ref == 'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main'
     runs-on: ubuntu-latest
-    environment: mini-controller
+    environment: native-controller
     timeout-minutes: 28
     outputs:
       route: ${{ steps.route.outputs.route }}
@@ -37,9 +37,9 @@ jobs:
         uses: ./.github/actions/native-controller
         with:
           platform: ${{ inputs.platform }}
-          client-id: ${{ vars.MINI_CLIENT_ID }}
-          private-key: ${{ secrets.MINI_PRIVATE_KEY }}
-          revision: ${{ vars.MINI_REVISION }}
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
           mode: prefer
 
   hosted-smoke:

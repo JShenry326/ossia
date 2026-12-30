@@ -126,11 +126,12 @@ jobs:
           if-no-files-found: error
           path: vendor/docs/lilypond
 
-  mini:
+  native-macos:
+    name: macOS · Self-hosted (${{ vars.OSSIA_MACOS_RELEASE_MODE == 'prefer' && 'preferred' || 'disabled' }})
     needs: [metadata, documentation, verify]
     if: >-
       github.repository == 'micooz/ossia' && needs.metadata.outputs.current == 'true' &&
-      vars.OSSIA_MINI_RELEASE_MODE == 'prefer'
+      vars.OSSIA_MACOS_RELEASE_MODE == 'prefer'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -179,15 +180,16 @@ jobs:
           path: ${{ runner.temp }}/verified/x86_64
 
   hosted-macos:
-    needs: [metadata, documentation, verify, mini]
+    name: macOS · GitHub-hosted (${{ needs.native-macos.result != 'skipped' && vars.OSSIA_MACOS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }}) · ${{ matrix.arch }}
+    needs: [metadata, documentation, verify, native-macos]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
       needs.documentation.result == 'success' && needs.verify.result == 'success' &&
-      (needs.mini.outputs.arm64 != 'success' || needs.mini.outputs.intel != 'success')
+      (needs.native-macos.outputs.arm64 != 'success' || needs.native-macos.outputs.intel != 'success')
     strategy:
       fail-fast: false
       matrix:
-        arch: ${{ fromJSON(needs.mini.outputs.arm64 == 'success' && '["x86_64"]' || needs.mini.outputs.intel == 'success' && '["arm64"]' || '["arm64","x86_64"]') }}
+        arch: ${{ fromJSON(needs.native-macos.outputs.arm64 == 'success' && '["x86_64"]' || needs.native-macos.outputs.intel == 'success' && '["arm64"]' || '["arm64","x86_64"]') }}
     runs-on: ${{ matrix.arch == 'arm64' && 'macos-latest' || 'macos-15-intel' }}
     timeout-minutes: 60
     env:
@@ -226,6 +228,7 @@ jobs:
           path: artifacts/macos-${{ matrix.arch }}
 
   native-windows:
+    name: Windows · Self-hosted (${{ vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && 'preferred' || vars.OSSIA_WINDOWS_RELEASE_MODE == 'shadow' && 'shadow' || 'disabled' }})
     needs: [metadata, documentation, verify]
     if: >-
       github.repository == 'micooz/ossia' && needs.metadata.outputs.current == 'true' &&
@@ -272,7 +275,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  windows:
+  hosted-windows:
+    name: Windows · GitHub-hosted (${{ needs.native-windows.result != 'skipped' && vars.OSSIA_WINDOWS_RELEASE_MODE == 'prefer' && 'fallback' || 'required' }})
     needs: [metadata, documentation, native-windows]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
@@ -344,13 +348,13 @@ jobs:
           path: artifacts/windows-x86_64
 
   sounds:
-    needs: [metadata, verify, windows, native-windows, mini, hosted-macos]
+    needs: [metadata, verify, hosted-windows, native-windows, native-macos, hosted-macos]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
       needs.verify.result == 'success' &&
-      (needs.windows.result == 'success' || needs.native-windows.outputs.accepted == 'success') &&
+      (needs.hosted-windows.result == 'success' || needs.native-windows.outputs.accepted == 'success') &&
       (needs.hosted-macos.result == 'success' ||
-       (needs.mini.outputs.arm64 == 'success' && needs.mini.outputs.intel == 'success'))
+       (needs.native-macos.outputs.arm64 == 'success' && needs.native-macos.outputs.intel == 'success'))
     uses: ./.github/workflows/publish-mirror.yml
     with:
       sounds_tag: ${{ needs.metadata.outputs.tag }}

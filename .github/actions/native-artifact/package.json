@@ -1,5 +1,5 @@
 {
-  "name": "@ossia/mini-artifact",
+  "name": "@ossia/native-artifact",
   "private": true,
   "type": "module",
   "dependencies": {

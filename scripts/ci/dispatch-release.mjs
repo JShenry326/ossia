@@ -27,7 +27,7 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
   const { GITHUB_SHA: sha, GITHUB_REF_NAME: tag, TAG_OBJECT, DOCS_HASH } = env;
   parseTag(tag);
   const windows = env.RELEASE_PLATFORM === 'windows';
-  const workflow = windows ? 'windows-release.yml' : 'mini-release.yml';
+  const workflow = windows ? 'windows-release.yml' : 'macos-release.yml';
   const shadow = windows && env.WINDOWS_MODE === 'shadow';
   if (windows && !shadow && env.WINDOWS_MODE !== 'prefer')
     throw new Error('Windows release routing is disabled');

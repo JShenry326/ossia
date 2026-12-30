@@ -243,7 +243,7 @@ test('a queued dispatch may briefly show the workflow name but must resolve to t
 test('only a completed package and upload from the checked worker yield a release ID', async () => {
   const overrides = {
     GITHUB_EVENT_NAME: 'workflow_dispatch',
-    GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/mini-release.yml@refs/heads/main',
+    GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/macos-release.yml@refs/heads/main',
     NATIVE_TAG: 'v1.2.3-beta.4',
     NATIVE_BINDING: 'c'.repeat(64),
   };
@@ -617,7 +617,7 @@ test('Windows packaging requires its own controller, installer, upload and clean
   }
   for (const change of [
     { NATIVE_BINDING: '' },
-    { GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/mini-release.yml@refs/heads/main' },
+    { GITHUB_WORKFLOW_REF: 'micooz/ossia/.github/workflows/macos-release.yml@refs/heads/main' },
   ]) {
     assert.deepEqual(
       (await simulate({ ...request, overrides: { ...overrides, ...change } })).calls,
