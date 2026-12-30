@@ -28,7 +28,7 @@ test('touch drag pans the score without native page gestures', async ({ context,
   await expect(scroll).toHaveCSS('touch-action', 'none');
   const before = (await host.boundingBox())!;
 
-  await scroll.evaluate((node) => {
+  const nativeDragAllowed = await scroll.evaluate((node) => {
     const fire = (type: string, clientX: number, clientY: number) =>
       node.dispatchEvent(
         new PointerEvent(type, {
@@ -45,8 +45,14 @@ test('touch drag pans the score without native page gestures', async ({ context,
       );
     fire('pointerdown', 500, 400);
     fire('pointermove', 580, 350);
+    const allowed = node.dispatchEvent(
+      new TouchEvent('touchmove', { bubbles: true, cancelable: true }),
+    );
     fire('pointerup', 580, 350);
+    return allowed;
   });
+
+  expect(nativeDragAllowed).toBe(false);
 
   await expect.poll(async () => (await host.boundingBox())!.x).toBeGreaterThan(before.x + 70);
   await expect.poll(async () => (await host.boundingBox())!.y).toBeLessThan(before.y - 40);

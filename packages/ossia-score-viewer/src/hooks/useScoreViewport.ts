@@ -242,6 +242,10 @@ export function useScoreViewport({
   useEffect(() => {
     const node = viewport.current;
     if (!node) return;
+    const handleTouchMove = (event: TouchEvent) => {
+      // A native fling after a score drag can swallow the next toolbar tap in Chromium.
+      if (panEnabled && touchClickSuppressed.current && event.cancelable) event.preventDefault();
+    };
     const handleGestureStart = (raw: Event) => {
       if (drawingActive?.current) {
         raw.preventDefault();
@@ -287,10 +291,12 @@ export function useScoreViewport({
       event.preventDefault();
       safariGesture.current = null;
     };
+    node.addEventListener('touchmove', handleTouchMove, { passive: false });
     node.addEventListener('gesturestart', handleGestureStart);
     node.addEventListener('gesturechange', handleGestureChange);
     node.addEventListener('gestureend', handleGestureEnd);
     return () => {
+      node.removeEventListener('touchmove', handleTouchMove);
       node.removeEventListener('gesturestart', handleGestureStart);
       node.removeEventListener('gesturechange', handleGestureChange);
       node.removeEventListener('gestureend', handleGestureEnd);

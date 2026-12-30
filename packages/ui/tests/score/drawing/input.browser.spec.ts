@@ -576,6 +576,7 @@ test.describe('touchscreen drawing tools', () => {
     await expect.poll(async () => (await host.boundingBox())!.x).toBeCloseTo(panned.x + 50);
     await expect(page.locator('.score-freehand-layer circle')).toHaveCount(1);
     await pen.tap();
+    await expect(pen).toHaveAttribute('aria-pressed', 'true');
     await option.tap();
     await expect(option).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText('已允许手指绘制和擦除')).toBeVisible();
