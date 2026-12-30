@@ -16,6 +16,7 @@ import {
   specFor,
 } from './common.mjs';
 import { windowsInstallerArgs, withWindowsInstallState } from './windows-install-state.mjs';
+import { verifyWindowsImports } from './windows-runtime.mjs';
 
 async function freePort() {
   const server = net.createServer();
@@ -327,6 +328,7 @@ export function verifyAudioBanks(resources) {
 
 async function verifyPayload(root, label, entry) {
   const { executable, resources } = inspectPayload(root);
+  if (process.platform === 'win32') verifyWindowsImports(executable);
   verifyAudioBanks(resources);
   verifyMaterials(resources, entry, run('git', ['rev-parse', 'HEAD']).trim());
   const version = run(executable, ['--version']).trim();

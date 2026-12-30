@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import { fileIdentity, main as generate, sha256 } from '../docs/generate.mjs';
+import { visualStudioPath } from '../package/windows-tools.mjs';
 
 const windows = process.platform === 'win32';
 const nativeTriples = windows
@@ -26,17 +27,7 @@ function toolchain() {
       command('xcrun', '--show-sdk-version'),
     ];
   const programs = process.env['ProgramFiles(x86)'];
-  const vs = command(
-    path.join(programs, 'Microsoft Visual Studio/Installer/vswhere.exe'),
-    '-latest',
-    '-products',
-    '*',
-    '-requires',
-    'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
-    '-property',
-    'installationPath',
-  );
-  if (!vs) throw new Error('MSVC not found');
+  const vs = visualStudioPath();
   return [
     vs,
     read(path.join(vs, 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt')),

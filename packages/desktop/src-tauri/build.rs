@@ -37,6 +37,12 @@ fn git_output<const N: usize>(args: [&str; N]) -> Option<String> {
 }
 
 fn main() {
+    // The Windows ORT archive includes DirectML even for CPU sessions.
+    // Resolve it only on first use so older Windows can start every role.
+    if std::env::var("TARGET").as_deref() == Ok("x86_64-pc-windows-msvc") {
+        println!("cargo:rustc-link-arg-bin=ossia-desktop=/DELAYLOAD:DirectML.dll");
+        println!("cargo:rustc-link-arg-bin=ossia-desktop=delayimp.lib");
+    }
     println!("cargo:rerun-if-env-changed=OSSIA_BUILD_STAMP");
     println!("cargo:rerun-if-changed=icons/icon.icns");
     println!("cargo:rerun-if-changed=icons/32x32.png");
