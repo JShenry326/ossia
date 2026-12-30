@@ -369,6 +369,15 @@ async function verifyPayload(root, label, entry) {
         }
         throw error;
       }
+      if (process.platform === 'win32') {
+        const launcher = path.join(home, 'ossia.exe');
+        verifyWindowsImports(launcher, { launcher: true });
+        const report = JSON.parse(
+          run(launcher, ['--home', home, 'doctor'], { cwd: home, shell: false }),
+        );
+        if (!report.engine?.ok)
+          throw new Error(`${label} CLI launcher could not locate the engine`);
+      }
       const status = JSON.parse(run(executable, ['--home', home, 'status']));
       if (!status.runtime?.webBaseUrl) throw new Error(`${label} status has no webBaseUrl`);
       const starters = JSON.parse(fs.readFileSync(STARTER_MANIFEST, 'utf8')).scores;

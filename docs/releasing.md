@@ -103,7 +103,9 @@ engine inventory includes this extra file.
 The lock supplies the `windowsRuntime` entry in `SOURCE-MANIFEST.json` and
 contributes to the Windows Release dependency cache key. Installer checks
 verify the manifest and both installed locations against the lock. They
-also use `dumpbin` to reject startup imports of DirectML.
+also use `dumpbin` to reject startup imports of DirectML. The CLI launcher
+in the temporary data directory must pass `doctor` and have no imports
+from the VC++ redistributable.
 
 If the default MSVC tools are newer than the locked DLLs, packaging stops.
 To upgrade, select the x64 CRT Redist base VSIX from the Visual Studio

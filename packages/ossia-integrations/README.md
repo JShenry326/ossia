@@ -8,6 +8,10 @@ Register each host adapter in [`src/registry.rs`](src/registry.rs). Implement de
 
 [`src/resources.rs`](src/resources.rs) embeds the Skill, score templates, icon and DSH resources from `resources/`. The installed Skill contains a generated CLI guide command for the selected home; MCP launches the Ossia executable with `mcp --home <home> --port <port>`. The full Agent workflow is owned by the backend's runtime guide.
 
+## Windows CLI entry
+
+The Skill runs `<home>/ossia.exe`. This statically linked launcher reads the absolute application path from the first line of `cli-launcher.txt` and forwards arguments, standard streams and exit status. The installed executable loads the runtime DLLs beside it. The remaining lines identify the managed launcher by SHA-256 and temporarily include the previous hash during replacement. Migration of an older full executable copy requires a matching hash in `cli-origin.json`.
+
 ## Windows discovery
 
 An explicit CLI path is exclusive. Otherwise Ossia searches PATH first, then known launchers, then additional executable and script candidates in host directories and the roaming npm bin directory. Bare command names resolve in `.exe`, `.com`, `.cmd`, `.bat` order. WorkBuddy uses its bundled script and runtime.

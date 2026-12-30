@@ -97,3 +97,13 @@ test('reject startup DirectML imports even if the build machine supplies the DLL
   checkDependencies(normal + delay);
   checkDependencies(normal);
 });
+
+test('only the installed app can depend on app-local VC++ DLLs', () => {
+  const normal = '  Image has the following dependencies:\r\n\r\n    KERNEL32.dll\r\n';
+  checkDependencies(normal, { launcher: true });
+  for (const name of ['MSVCP140.dll', 'msvcp140_1.dll', 'VCRUNTIME140_1.dll']) {
+    const imports = normal + `    ${name}\r\n`;
+    checkDependencies(imports);
+    assert.throws(() => checkDependencies(imports, { launcher: true }), /VC\+\+/);
+  }
+});

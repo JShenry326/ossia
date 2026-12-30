@@ -122,7 +122,7 @@ export function verifyWindowsRuntime(root, recorded, expected = windowsRuntimeId
 }
 
 /** DirectML is optional. Only the ordinary imports must work without it. */
-export function checkDependencies(output) {
+export function checkDependencies(output, { launcher = false } = {}) {
   const normal = output
     .split('Image has the following dependencies:')[1]
     ?.split('Image has the following delay load dependencies:')[0];
@@ -130,10 +130,12 @@ export function checkDependencies(output) {
     throw new Error('Cannot read Windows executable dependencies');
   if (/^\s*directml\.dll\s*$/im.test(normal))
     throw new Error('DirectML.dll must not be a startup dependency');
+  if (launcher && /^\s*(?:msvcp|vcruntime|concrt|vcomp)\d+[^\s]*\.dll\s*$/im.test(output))
+    throw new Error('Windows CLI launcher must run without the VC++ redistributable');
 }
 
 /** Check the installed executable even on machines that already have DirectML. */
-export function verifyWindowsImports(executable) {
+export function verifyWindowsImports(executable, options) {
   const vs = visualStudioPath();
   const dumpbin = path.join(vs, 'VC/Tools/MSVC', toolsVersion(vs), 'bin/Hostx64/x64/dumpbin.exe');
   checkDependencies(
@@ -141,5 +143,6 @@ export function verifyWindowsImports(executable) {
       encoding: 'utf8',
       env: { ...process.env, VSLANG: '1033' },
     }),
+    options,
   );
 }

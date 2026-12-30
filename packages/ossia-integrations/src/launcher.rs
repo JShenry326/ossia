@@ -1,7 +1,7 @@
 //! Stable CLI entry published in the selected data directory.
 use crate::record::storage;
 use ossia_types::{AppError, ContentHash, ErrorCode, normalize_path, path_text};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::{
     collections::BTreeMap,
     fs,
@@ -35,18 +35,32 @@ pub fn publish(home: &Path, executable: &Path) -> Result<(), AppError> {
         fs::rename(link, entry).map_err(storage)?;
     }
     #[cfg(windows)]
-    publish_copy(home, &executable)?;
+    publish_launcher(
+        home,
+        &executable,
+        include_bytes!(concat!(env!("OUT_DIR"), "/ossia-cli.exe")),
+    )?;
 
     Ok(())
 }
 
-#[derive(Serialize, Deserialize)]
+// Older Windows releases published a copy of the application itself.
+#[derive(Deserialize)]
 struct Origin {
     source: PathBuf,
     sha256: ContentHash,
 }
 
-/// Resolve bundled resources relative to the original app when running a CLI copy.
+fn legacy_origin(home: &Path) -> Result<Option<Origin>, AppError> {
+    match fs::read(home.join("cli-origin.json")) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(storage),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(storage(error)),
+    }
+}
+
+/// Resolve bundled resources for legacy CLI copies. Launchers run the original
+/// executable directly, so its own directory already contains the resources.
 pub fn resource_executable(executable: &Path) -> Result<PathBuf, AppError> {
     let parent = executable
         .parent()
@@ -54,10 +68,8 @@ pub fn resource_executable(executable: &Path) -> Result<PathBuf, AppError> {
     if executable.file_name() != cli_path(parent).file_name() {
         return Ok(executable.into());
     }
-    let origin = match fs::read(parent.join("cli-origin.json")) {
-        Ok(bytes) => serde_json::from_slice::<Origin>(&bytes).map_err(storage)?,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(executable.into()),
-        Err(error) => return Err(storage(error)),
+    let Some(origin) = legacy_origin(parent)? else {
+        return Ok(executable.into());
     };
     if ContentHash::of(&fs::read(executable).map_err(storage)?) != origin.sha256 {
         return Err(foreign(executable));
@@ -69,52 +81,93 @@ pub fn resource_executable(executable: &Path) -> Result<PathBuf, AppError> {
 }
 
 #[cfg(any(windows, test))]
-fn publish_copy(home: &Path, executable: &Path) -> Result<(), AppError> {
+fn publish_launcher(home: &Path, executable: &Path, launcher: &[u8]) -> Result<(), AppError> {
+    use crate::record::{atomic_write, lock_file};
     let entry = cli_path(home);
-    if entry == executable {
+    if home
+        .canonicalize()
+        .map_err(storage)?
+        .join(entry.file_name().unwrap())
+        == executable
+    {
         return Ok(());
     }
-    let source_hash = ContentHash::of(&fs::read(executable).map_err(storage)?);
-    match fs::symlink_metadata(&entry) {
-        Ok(meta) if meta.is_file() && !meta.file_type().is_symlink() => {
-            let existing = ContentHash::of(&fs::read(&entry).map_err(storage)?);
-            // An identical copy may be running on Windows; avoid replacing it.
-            if existing == source_hash {
-                return write_origin(home, executable, source_hash);
-            }
-            let origin: Origin = serde_json::from_slice(
-                &fs::read(home.join("cli-origin.json")).map_err(|_| foreign(&entry))?,
-            )
-            .map_err(storage)?;
-            if existing != origin.sha256 {
-                return Err(foreign(&entry));
-            }
-        }
+    let _lock = lock_file(&home.join(".cli-publish.lock"))?;
+    let record = home.join("cli-launcher.txt");
+    let source = executable
+        .to_str()
+        .filter(|s| !s.contains(['\n', '\r']))
+        .ok_or_else(|| storage("invalid CLI target"))?;
+    let digest = ContentHash::of(launcher);
+    let current = match fs::symlink_metadata(&entry) {
+        Ok(meta) if meta.is_file() => Some(ContentHash::of(&fs::read(&entry).map_err(storage)?)),
         Ok(_) => return Err(foreign(&entry)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(storage(error)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(storage(e)),
+    };
+    let previous = match fs::symlink_metadata(&record) {
+        Ok(meta) if meta.is_file() => Some(fs::read_to_string(&record).map_err(storage)?),
+        Ok(_) => return Err(foreign(&record)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(storage(e)),
+    };
+    if let Some(text) = &previous {
+        let mut lines = text.lines();
+        let path = Path::new(lines.next().unwrap_or_default());
+        let hashes: Vec<_> = lines.collect();
+        if !path.is_absolute()
+            || !(1..=2).contains(&hashes.len())
+            || hashes
+                .iter()
+                .any(|h| ContentHash::try_from(h.to_string()).is_err())
+            || current
+                .as_ref()
+                .is_some_and(|h| !hashes.contains(&h.as_str()) && h != &digest)
+        {
+            return Err(foreign(&record));
+        }
+    } else if let Some(hash) = &current
+        && hash != &digest
+        && legacy_origin(home)?.is_none_or(|origin| origin.sha256 != *hash)
+    {
+        return Err(foreign(&entry));
     }
-    let staged = tempfile::NamedTempFile::new_in(home).map_err(storage)?;
-    fs::copy(executable, staged.path()).map_err(storage)?;
-    if ContentHash::of(&fs::read(staged.path()).map_err(storage)?) != source_hash {
-        return Err(storage("Ossia executable changed while publishing its CLI"));
-    }
-    staged
-        .persist(&entry)
-        .map_err(|error| storage(error.error))?;
-    write_origin(home, executable, source_hash)
-}
 
-#[cfg(any(windows, test))]
-fn write_origin(home: &Path, executable: &Path, sha256: ContentHash) -> Result<(), AppError> {
-    crate::record::atomic_write(
-        &home.join("cli-origin.json"),
-        &serde_json::to_vec(&Origin {
-            source: executable.into(),
-            sha256,
-        })
-        .map_err(storage)?,
-    )
+    let ready = format!("{source}\n{}\n", digest.as_str());
+    if current.as_ref() == Some(&digest) {
+        if previous.as_deref() != Some(&ready) {
+            atomic_write(&record, ready.as_bytes())?;
+        }
+        return Ok(());
+    }
+    // Install the target first. A running old launcher can use the new path,
+    // and a retry accepts only the two known hashes across the atomic rename.
+    if let Some(old) = &current {
+        atomic_write(&record, format!("{ready}{}\n", old.as_str()).as_bytes())?;
+    } else {
+        atomic_write(&record, ready.as_bytes())?;
+    }
+    if let Err(error) = atomic_write(&entry, launcher) {
+        // Windows can lock the launcher that started this backend. Retarget
+        // that known launcher now and retry its replacement on the next run.
+        // Never defer migration of a legacy application copy.
+        if cfg!(windows)
+            && let Some(old) = &current
+            && previous.as_deref().and_then(|s| s.lines().nth(1)) == Some(old.as_str())
+            && fs::OpenOptions::new()
+                .write(true)
+                .open(&entry)
+                .is_err_and(|e| matches!(e.raw_os_error(), Some(5 | 32)))
+            && ContentHash::of(&fs::read(&entry).map_err(storage)?) == *old
+        {
+            return atomic_write(&record, format!("{source}\n{}\n", old.as_str()).as_bytes());
+        }
+        return Err(error);
+    }
+    if current.is_some() {
+        atomic_write(&record, ready.as_bytes())?;
+    }
+    Ok(())
 }
 
 fn foreign(entry: &Path) -> AppError {
