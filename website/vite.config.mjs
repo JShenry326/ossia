@@ -127,9 +127,9 @@ function websiteHtml() {
         }
         return html
           .replace('<html lang="en">', '<html lang="en" data-page="' + page + '">')
-          .replace(/<!-- (header|footer|setup|guide|download-cta) -->/g, (_, name) => {
-            const path = name === 'guide' ? 'download/guide.html' : 'partials/' + name + '.html';
-            const content = readFileSync(join(root, path), 'utf8').replaceAll('{{root}}', prefix);
+          .replace(/<!-- (header|footer|setup|download-cta) -->/g, (_, name) => {
+            const path = join(root, 'partials', name + '.html');
+            const content = readFileSync(path, 'utf8').replaceAll('{{root}}', prefix);
             if (name !== 'header') return content;
             return content.replace('data-nav="' + page + '"', 'aria-current="page"');
           });
