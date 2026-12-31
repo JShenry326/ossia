@@ -32,19 +32,15 @@ for (const userAgent of browsers) {
   });
 }
 
-test('a browser without hidden attribute reflection can still copy manually', async ({ page }) => {
+test('shows a text-only notice even without hidden attribute reflection', async ({ page }) => {
   await page.addInitScript(() => {
     Reflect.deleteProperty(HTMLElement.prototype, 'hidden');
     Reflect.deleteProperty(window, 'ResizeObserver');
-    Object.defineProperty(navigator, 'clipboard', { value: undefined });
-    document.execCommand = () => false;
   });
   await page.goto(score);
-  await page.getByRole('button', { name: '复制当前链接' }).click();
-  const link = page.getByRole('textbox', { name: '当前链接' });
-  await expect(link).toHaveValue(page.url());
-  await expect(page.getByRole('status')).toContainText('手动复制');
-  await expect(link).toBeFocused();
+  await expect(page.getByRole('heading', { name: notice })).toBeVisible();
+  await expect(page.locator('#browser-upgrade').locator('button, input, textarea')).toHaveCount(0);
+  await expect(page).toHaveURL(score);
 });
 
 test('a limited embedded engine can still use the library when score APIs are missing', async ({
@@ -60,32 +56,6 @@ test('a limited embedded engine can still use the library when score APIs are mi
   await expect(page.getByRole('heading', { name: notice })).toBeVisible();
 });
 
-test('copies the entire score URL and reports success after the write', async ({ page }) => {
-  await page.addInitScript(() => {
-    Reflect.deleteProperty(window, 'AbortController');
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: async (url: string) => sessionStorage.setItem('copied', url) },
-    });
-  });
-  await page.goto(score);
-  await page.getByRole('button', { name: '复制当前链接' }).click();
-  await expect(page.getByRole('status')).toContainText('链接已复制');
-  expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe(page.url());
-});
-
-test('a blocked clipboard write never claims success', async ({ page }) => {
-  await page.addInitScript(() => {
-    Reflect.deleteProperty(String.prototype, 'replaceAll');
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: () => Promise.reject(new Error('denied')) },
-    });
-    document.execCommand = () => false;
-  });
-  await page.goto('/');
-  await page.getByRole('button', { name: '复制当前链接' }).click();
-  await expect(page.getByRole('status')).toContainText('手动复制');
-});
-
 test.describe('scripts disabled', () => {
   test.use({ javaScriptEnabled: false });
   test('provides a static explanation', async ({ page }) => {
@@ -94,7 +64,7 @@ test.describe('scripts disabled', () => {
     await expect(page.locator('body')).toContainText('请启用 JavaScript 后刷新页面。', {
       useInnerText: true,
     });
-    await expect(page.getByRole('button', { name: '复制当前链接' })).toBeHidden();
+    await expect(page.getByRole('button')).toHaveCount(0);
   });
 });
 

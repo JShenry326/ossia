@@ -35,28 +35,14 @@
   #browser-notice p {
     margin: 0 0 1rem;
   }
-  #browser-notice button,
-  #browser-notice input {
-    box-sizing: border-box;
+  #browser-notice button {
     padding: 0.5rem 1rem;
-    border: 1px solid #aaaab3;
+    border: 0;
     border-radius: 6px;
     font: inherit;
-  }
-  #browser-notice button {
     color: #25252a;
     background: #f2b91e;
-    border: 0;
     cursor: pointer;
-  }
-  #browser-notice input {
-    width: 100%;
-    margin: 0.75rem 0;
-    background: transparent;
-    color: inherit;
-  }
-  #browser-notice [role='status'] {
-    margin-top: 0.5rem;
   }
   @media (prefers-color-scheme: dark) {
     #browser-notice {
@@ -73,16 +59,8 @@
   </noscript>
   <div id="browser-upgrade" hidden>
     <h1>请换用新版浏览器</h1>
-    <p>
-      当前浏览器缺少显示乐谱所需的功能。请复制完整链接，用新版 Edge、Chrome、Firefox 或 Safari
-      打开。
-    </p>
-    <p lang="en">Open this link in an updated Edge, Chrome, Firefox or Safari.</p>
-    <button type="button" id="copy-current-link">
-      复制当前链接 <span lang="en">/ Copy link</span>
-    </button>
-    <p role="status" id="copy-result"></p>
-    <input type="text" readonly hidden id="current-link" aria-label="当前链接" />
+    <p>当前浏览器缺少显示乐谱所需的功能。请使用新版 Edge、Chrome、Firefox 或 Safari。</p>
+    <p lang="en">Open this page in a recent version of Edge, Chrome, Firefox or Safari.</p>
   </div>
   <div id="browser-load-error" hidden>
     <h1>页面加载失败</h1>
@@ -134,52 +112,19 @@
       return score ? major < 16 || (major === 16 && Number(match[2] || 0) < 4) : major < 14;
     }
 
-    if (!unsupported()) {
-      notice.setAttribute('hidden', '');
-      document.getElementById('browser-load-error').removeAttribute('hidden');
-      document.getElementById('reload-page').onclick = function () {
-        location.reload();
-      };
-      // A missing entry module never reaches the import handler in browser.ts.
-      document.addEventListener('DOMContentLoaded', function () {
-        if (!notice.hasAttribute('data-starting')) notice.removeAttribute('hidden');
-      });
+    if (unsupported()) {
+      document.getElementById('browser-upgrade').removeAttribute('hidden');
       return;
     }
 
-    document.getElementById('browser-upgrade').removeAttribute('hidden');
-    var result = document.getElementById('copy-result');
-    var field = document.getElementById('current-link');
-    function copied() {
-      field.setAttribute('hidden', '');
-      result.innerText = '链接已复制 / Link copied';
-    }
-    function manual() {
-      field.removeAttribute('hidden');
-      field.focus();
-      field.select();
-      result.innerText =
-        '请手动复制下方链接，或复制地址栏中的网址。 / Copy the link below or from the address bar.';
-    }
-    document.getElementById('copy-current-link').onclick = function () {
-      field.value = location.href;
-      result.innerText = '';
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(field.value).then(copied, manual);
-          return;
-        }
-        field.removeAttribute('hidden');
-        field.focus();
-        field.select();
-        if (document.execCommand('copy')) {
-          copied();
-          return;
-        }
-      } catch (error) {
-        // Clipboard access can be denied even when the browser exposes the API.
-      }
-      manual();
+    notice.setAttribute('hidden', '');
+    document.getElementById('browser-load-error').removeAttribute('hidden');
+    document.getElementById('reload-page').onclick = function () {
+      location.reload();
     };
+    // A missing entry module never reaches the import handler in browser.ts.
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!notice.hasAttribute('data-starting')) notice.removeAttribute('hidden');
+    });
   })();
 </script>
