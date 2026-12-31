@@ -389,6 +389,25 @@ Intel checks run under Rosetta on the mini or natively on the hosted Intel runne
 
 The smoke check does not launch the GUI.
 
+## Platform compatibility checks
+
+- Check the [platform targets](coding.md#platform-compatibility) when
+  upgrading native dependencies. Verify the packaged app on macOS 15
+  (Apple Silicon) and macOS 12 (Intel) and exercise the management UI
+  and score page in a current browser.
+- Test the candidate installer on a clean Windows 10 version 1809 x64
+  client (build 17763) with WebView2 and no system VC++ redistributable.
+  Verify startup with the original DirectML DLL, including when it lacks the
+  entry points used by newer runtimes. A separate run on 1803 without DirectML can check for regressions.
+- Check desktop startup, starter score previews, the data directory CLI
+  (`doctor`, `guide`, cold start and shutdown) and MCP initialization.
+  Confirm that the application loads the pinned VC++ DLLs from its install
+  directory and that the CLI launcher works without adjacent DLLs.
+- When raising a minimum, document it in the release notes and update both
+  READMEs, the bilingual download page and installation guide, the
+  [Agent setup instructions](../skills/ossia-setup/SKILL.md) and the
+  platform targets together.
+
 ## Release assets
 
 - `ossia-darwin-arm64.dmg`

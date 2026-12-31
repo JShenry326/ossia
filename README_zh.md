@@ -99,6 +99,18 @@ Ossia 可以帮你从现有乐谱或简单想法开始，一步步完成乐谱�
 
 ## 快速开始
 
+### 系统要求
+
+| 平台                 | 系统版本                       |
+| -------------------- | ------------------------------ |
+| Mac（Apple Silicon） | macOS 15 或更高版本            |
+| Mac（Intel）         | macOS 12 或更高版本            |
+| Windows（x64）       | Windows 10 1809（17763）及以上 |
+
+Windows 版需要 Microsoft Edge WebView2 运行时。如果系统中没有，安装程序会尝试联网下载。如下载失败先离线安装 WebView2。
+
+请使用新版 Chrome、Edge、Firefox 或 Safari 打开乐谱。不支持 Internet Explorer 和旧版 Edge 浏览器。
+
 ### 1. 安装 Ossia
 
 > ⚠️ 当前安装包尚未使用开发者证书签名，macOS 版也尚未公证。安装或首次启动时，系统可能会提示你确认是否允许运行。请先核实下载来源。

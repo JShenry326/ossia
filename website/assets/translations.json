@@ -188,8 +188,8 @@
     "zh": "下载 Windows 版"
   },
   "download.windowsMeta": {
-    "en": "Windows 10 / 11 · EXE",
-    "zh": "Windows 10 / 11 · EXE"
+    "en": "Windows 10 1809+ / 11 · x64 · EXE",
+    "zh": "Windows 10 1809+ / 11 · x64 · EXE"
   },
   "download.sourceHintOssia": {
     "en": "Ossia source (optimized for mainland China)",
@@ -230,6 +230,26 @@
   "guide.navigationTitle": {
     "en": "Installation steps",
     "zh": "安装步骤"
+  },
+  "requirements.title": {
+    "en": "System requirements",
+    "zh": "系统要求"
+  },
+  "requirements.mac": {
+    "en": "Apple Silicon Macs require macOS 15 or later. Intel Macs require macOS 12 or later.",
+    "zh": "Apple Silicon Mac 需要 macOS 15 或更高版本，Intel Mac 需要 macOS 12 或更高版本。"
+  },
+  "requirements.windows": {
+    "en": "On x64 PCs, Ossia requires Windows 10 version 1809 (build 17763) or later.",
+    "zh": "Windows 10 1809（17763）及以上版本，仅支持 x64。"
+  },
+  "requirements.webview": {
+    "en": "Ossia requires the Microsoft Edge WebView2 Runtime on Windows. If it’s missing, the installer tries to download it. If the download fails, install WebView2 offline before retrying.",
+    "zh": "Windows 版需要 Microsoft Edge WebView2 运行时。如果系统中没有，安装程序会尝试联网下载。如下载失败先离线安装 WebView2。"
+  },
+  "requirements.browser": {
+    "en": "Open scores in a current version of Chrome, Edge, Firefox or Safari. Internet Explorer and legacy versions of Microsoft Edge are unsupported.",
+    "zh": "请使用新版 Chrome、Edge、Firefox 或 Safari 打开乐谱。不支持 Internet Explorer 和旧版 Edge 浏览器。"
   },
   "guide.macLink": {
     "en": "Install on macOS",

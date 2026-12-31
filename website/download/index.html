@@ -140,7 +140,7 @@
               <span class="download-card-body">
                 <strong data-i18n="download.windowsTitle">Download for Windows</strong>
                 <span class="download-card-meta" data-i18n="download.windowsMeta"
-                  >Windows 10 / 11 · EXE</span
+                  >Windows 10 1809+ / 11 · x64 · EXE</span
                 >
               </span>
               <div class="download-options">
@@ -214,6 +214,8 @@
             data-i18n-aria-label="guide.navigationLabel"
           >
             <strong><span data-i18n="guide.navigationTitle">Installation steps</span></strong
+            ><a href="#requirements"
+              ><span data-i18n="requirements.title">System requirements</span></a
             ><a href="#mac-install"><span data-i18n="guide.macLink">Install on macOS</span></a
             ><a href="#win"><span data-i18n="guide.windowsLink">Install on Windows</span></a
             ><a href="#agent"><span data-i18n="guide.agentLink">Connect an AI agent</span></a
@@ -221,6 +223,36 @@
             ><a href="../faq/"><span data-i18n="guide.faqLink">FAQ</span> ↗</a>
           </nav>
           <div class="manual-body">
+            <section id="requirements">
+              <h3><span data-i18n="requirements.title">System requirements</span></h3>
+              <ul class="steps">
+                <li>
+                  <span data-i18n="requirements.mac"
+                    >Apple Silicon Macs require macOS 15 or later. Intel Macs require macOS 12 or
+                    later.</span
+                  >
+                </li>
+                <li>
+                  <span data-i18n="requirements.windows"
+                    >On x64 PCs, Ossia requires Windows 10 version 1809 (build 17763) or
+                    later.</span
+                  >
+                </li>
+                <li>
+                  <span data-i18n="requirements.webview"
+                    >Ossia requires the Microsoft Edge WebView2 Runtime on Windows. If it’s missing,
+                    the installer tries to download it. If the download fails, install WebView2
+                    offline before retrying.</span
+                  >
+                </li>
+                <li>
+                  <span data-i18n="requirements.browser"
+                    >Open scores in a current version of Chrome, Edge, Firefox or Safari. Internet
+                    Explorer and legacy versions of Microsoft Edge are unsupported.</span
+                  >
+                </li>
+              </ul>
+            </section>
             <section id="mac-install">
               <h3><span data-i18n="mac.title">Install on macOS</span></h3>
               <p>

@@ -41,7 +41,21 @@
 - Verify styles through component behavior and the toolchain. Do not test
   stylesheets or source files with regular-expression assertions.
 
-## WebKit compatibility
+## Platform compatibility
+
+- Target macOS 15 on Apple Silicon, macOS 12 on Intel and Windows 10
+  version 1809 (build 17763) on x64, including Windows 11. Keep Windows
+  10 version 1803 working where practical. Avoid version checks that
+  block installation on older Windows builds.
+- Check native API availability and dependency minimums when upgrading
+  Rust, Tauri, LilyPond or inference libraries. Keep optional GPU libraries
+  out of startup imports. Probe required entry points before using an
+  accelerator and keep CPU inference available when they are missing.
+- Use the system WebKit on macOS and WebView2 on Windows for management.
+  Score pages target current Chrome, Edge, Firefox and Safari. Internet
+  Explorer and EdgeHTML are outside the browser support matrix.
+
+### WebKit compatibility
 
 - The desktop UI must work with the system WebKit on macOS 12. Keep fallbacks
   for unsupported CSS features in `packages/ui/src/legacy-webkit.css`, shared
