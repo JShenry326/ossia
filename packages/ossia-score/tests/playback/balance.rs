@@ -13,7 +13,6 @@ fn play(upper: &[&[u8]], lower: &[&[u8]]) -> [Vec<Option<f64>>; 2] {
                 notes.push((
                     PlaybackNote {
                         pitch,
-                        piano_sustain_seconds: None,
                         expression: None,
                         piano_delay_seconds: None,
                         piano_balance_gain: None,
@@ -81,15 +80,19 @@ fn avoid_parallel_lines_counterpoint_and_ambiguous_textures() {
         &[&[40, 48][..], &[40, 50], &[40, 52], &[40, 53]],
         &[&[65, 70][..]; 4],
     ] {
-        assert!(play(phrase, other)
+        assert!(
+            play(phrase, other)
+                .into_iter()
+                .flatten()
+                .all(|g| g.is_none())
+        );
+    }
+    assert!(
+        play(&[&[60, 64][..]; 4], &[&[43, 50][..]; 4])
             .into_iter()
             .flatten()
-            .all(|g| g.is_none()));
-    }
-    assert!(play(&[&[60, 64][..]; 4], &[&[43, 50][..]; 4])
-        .into_iter()
-        .flatten()
-        .all(|g| g.is_none()));
+            .all(|g| g.is_none())
+    );
 }
 
 #[test]

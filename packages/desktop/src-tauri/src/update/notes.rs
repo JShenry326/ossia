@@ -1,6 +1,6 @@
 //! Retained bilingual release notes for the update dialog.
 
-use super::{feed::Release, version, Error, Result};
+use super::{Error, Result, feed::Release, version};
 use ossia_types::{ReleaseNote, UpdateChannel, UpdateNotes, UpdateSource};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -38,7 +38,7 @@ pub fn load(path: &Path) -> Result<NotesCache> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(NotesCache::default())
+            return Ok(NotesCache::default());
         }
         Err(error) => return Err(error.into()),
     };
@@ -144,15 +144,14 @@ pub fn select(
         .take(MAX_VISIBLE)
         .map(|release| (*release).clone())
         .collect::<Vec<_>>();
-    if selected.is_empty() && current.is_some_and(|current| version::normalised(current) == target)
-    {
-        if let Some(release) = cache
+    if selected.is_empty()
+        && current.is_some_and(|current| version::normalised(current) == target)
+        && let Some(release) = cache
             .releases
             .iter()
             .find(|release| release.version == target && !internal_only(&release.body))
-        {
-            selected.push(release.clone());
-        }
+    {
+        selected.push(release.clone());
     }
     let maintenance_only =
         selected.is_empty() && newer.iter().any(|release| internal_only(&release.body));

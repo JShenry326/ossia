@@ -1,6 +1,6 @@
 use crate::Result;
 use ossia_types::{AppError, ContentHash, ErrorCode};
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 use std::{fs, path::Path};
 
 #[derive(Debug)]
@@ -25,7 +25,7 @@ pub fn collect(output: &Path) -> Result<ValidatedOutput> {
             return Err(failure(
                 "omr-no-output",
                 "Audiveris produced no MusicXML file",
-            ))
+            ));
         }
         [single] => single.clone(),
         many => {
@@ -36,7 +36,7 @@ pub fn collect(output: &Path) -> Result<ValidatedOutput> {
                     "reason": "omr-multiple-movements",
                     "files": many.iter().map(|(name, _)| name).collect::<Vec<_>>(),
                 })),
-            })
+            });
         }
     };
     let bytes = fs::read(&input).map_err(storage)?;
@@ -67,7 +67,7 @@ fn validate_xml(text: &str) -> Result<()> {
                 return Err(failure(
                     "omr-invalid-xml",
                     &format!("Audiveris output is not well-formed XML: {error}"),
-                ))
+                ));
             }
         }
     }

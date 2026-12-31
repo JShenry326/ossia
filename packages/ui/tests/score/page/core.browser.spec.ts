@@ -194,7 +194,7 @@ test('downloads the selected saved version as editable MusicXML', async ({ conte
   await dialog.getByRole('button', { name: /^PDF/ }).click();
   await expect(warning).toBeHidden();
   await musicXml.click();
-  await expect(dialog.getByRole('checkbox', { name: '包含绘画' })).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox', { name: '包含绘图' })).toHaveCount(0);
   await expect(dialog.getByLabel('PDF 密码')).toHaveCount(0);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: '导出', exact: true }).click();

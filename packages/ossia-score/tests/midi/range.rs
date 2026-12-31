@@ -137,7 +137,7 @@ fn rejects_invalid_and_out_of_range_measures() {
 
 #[test]
 fn midi_export_visits_each_ending_once_and_never_expands_twice() {
-    use ossia_score::{build_index, build_layout, expand_midi_repeats, SvgPage};
+    use ossia_score::{SvgPage, build_index, build_layout, expand_midi_repeats};
     let index = build_index(include_str!(
         "../../../../tests/fixtures/rendered/sequential-variables/score.ly"
     ));
@@ -159,6 +159,80 @@ fn midi_export_visits_each_ending_once_and_never_expands_twice() {
         .flat_map(|t| t.notes.iter().map(|n| n.note))
         .collect::<Vec<_>>();
     assert_eq!(pitches, [60, 62, 64, 65, 67, 69, 71, 64, 65, 67, 72, 74]);
+    assert_eq!(
+        expand_midi_repeats(&index, &layout, expanded.clone()).unwrap(),
+        expanded
+    );
+}
+
+#[test]
+fn segmented_export_repeats_tempo_pedal_and_attacks_once() {
+    use ossia_score::{SvgPage, build_index, build_layout, expand_midi_repeats};
+    let source = r#"\score { \new Staff {
+        \repeat volta 2 { << { \context Voice = "ossia-voice-a" { c'1 } } \new Voice {} >> }
+        << { \context Voice = "ossia-voice-a" { d'1 } } \new Voice {} >> \bar "|."
+    } }"#;
+    let index = build_index(source);
+    let mut svg = String::from(r#"<svg viewBox="0 0 100 60">"#);
+    for y in 20..=24 {
+        svg.push_str(&format!(r#"<line x1="10" x2="90" y1="{y}" y2="{y}"/>"#));
+    }
+    for x in [10, 50, 90] {
+        svg.push_str(&format!(
+            r#"<g data-ossia-kind="BarLine" data-ossia-bounds="{x} 20 {x}.2 24"/>"#
+        ));
+    }
+    for (i, (name, pitch, x)) in [("c'1", 60, 20), ("d'1", 62, 60)].into_iter().enumerate() {
+        let start = source.find(name).unwrap();
+        svg.push_str(&format!(r#"<g data-ossia-kind="NoteHead" data-ossia-staff="0" data-ossia-id="n{i}" data-ossia-source="{start}:{}" data-ossia-note="{pitch},{i},1,0,1" data-ossia-timing="{i},1,1,1" data-ossia-bounds="{x} 21 {} 23"/>"#,start+name.len(),x+2));
+    }
+    svg.push_str("</svg>");
+    let layout = build_layout(&index, &[SvgPage { page: 1, svg: &svg }]).unwrap();
+    let bytes = smf(
+        &[
+            (0, vec![0xff, 0x58, 4, 4, 2, 24, 8]),
+            (0, vec![0xff, 0x51, 3, 7, 161, 32]),
+            note_on(0, 60, 90),
+            (48, vec![0xb0, 64, 127]),
+            (192, vec![0xff, 0x51, 3, 15, 66, 64]),
+            (300, vec![0xb0, 64, 0]),
+            note_off(384, 60),
+            note_on(384, 62, 80),
+            note_off(768, 62),
+        ],
+        768,
+    );
+    let expanded = expand_midi_repeats(&index, &layout, bytes).unwrap();
+    let midi = parse_midi(&expanded).unwrap();
+    assert_eq!(midi.end_tick, 1152);
+    assert_eq!(
+        midi.tracks
+            .iter()
+            .flat_map(|t| &t.notes)
+            .map(|n| (n.time, n.note, n.duration))
+            .collect::<Vec<_>>(),
+        [
+            (0, 60, Some(384)),
+            (384, 60, Some(384)),
+            (768, 62, Some(384))
+        ]
+    );
+    for base in [0, 384] {
+        for (offset, down) in [(48, true), (300, false)] {
+            assert!(
+                midi.sustain
+                    .iter()
+                    .any(|s| s.time == base + offset && s.down == down)
+            );
+        }
+        for (offset, tempo) in [(0, 500_000), (192, 1_000_000)] {
+            assert!(
+                midi.tempos
+                    .iter()
+                    .any(|t| t.tick == base + offset && t.microseconds_per_quarter == tempo)
+            );
+        }
+    }
     assert_eq!(
         expand_midi_repeats(&index, &layout, expanded.clone()).unwrap(),
         expanded

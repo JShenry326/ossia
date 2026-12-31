@@ -31,9 +31,11 @@ fn native_mxl_import_preserves_archive_and_renders() {
         )
         .unwrap();
     let document = imported.document.unwrap();
-    assert!(fs::read_to_string(&document.source_path)
-        .unwrap()
-        .contains("\\relative c'"));
+    assert!(
+        fs::read_to_string(&document.source_path)
+            .unwrap()
+            .contains("\\relative c'")
+    );
     let original = Path::new(&document.source_path)
         .parent()
         .unwrap()
@@ -95,9 +97,10 @@ fn native_musicxml_rehearsal_import_preserves_markup_anchors_and_tempo() {
     )
     .unwrap();
     // 96 quarter notes per minute = 625,000 microseconds per quarter note.
-    assert!(midi
-        .windows(6)
-        .any(|bytes| bytes == [0xff, 0x51, 3, 0x09, 0x89, 0x68]));
+    assert!(
+        midi.windows(6)
+            .any(|bytes| bytes == [0xff, 0x51, 3, 0x09, 0x89, 0x68])
+    );
     let midi = ossia_score::parse_midi(&midi).unwrap();
     let notes: Vec<_> = midi.tracks.iter().flat_map(|track| &track.notes).collect();
     assert_eq!(notes.len(), 1);

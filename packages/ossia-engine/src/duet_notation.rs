@@ -1,5 +1,5 @@
 //! Supervise the isolated DuET MIDI-to-score worker.
-use crate::{failure, io_error, process, AppError, ErrorCode, RunContext, Scratch};
+use crate::{AppError, ErrorCode, RunContext, Scratch, failure, io_error, process};
 use serde::Deserialize;
 use std::{fs, io::Read};
 

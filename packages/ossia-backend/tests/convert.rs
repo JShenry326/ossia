@@ -159,21 +159,11 @@ async fn conversion_errors_are_recorded_on_the_job() {
 async fn queued_conversion_keeps_the_selected_service_configuration() {
     let f = Fixture::new(true).await;
     let mut settings = UiPreferences {
-        ossia_omr_enabled: Some(true),
-        ossia_omr_provider: OssiaOmrProvider::Custom,
-        ossia_omr_url: Some("https://first.example".into()),
-        ossia_omr_custom_token: Some("test-key".into()),
+        homr_enabled: true,
         ..UiPreferences::default()
     };
     preferences::save(f.root.path(), &settings).unwrap();
-    let expected = ContentHash::of(
-        &serde_json::to_vec(&(
-            "custom",
-            settings.ossia_omr_url.as_deref(),
-            settings.ossia_omr_custom_token.as_deref(),
-        ))
-        .unwrap(),
-    );
+    let expected = ContentHash::of(homr::active(f.root.path()).revision.as_bytes());
     f.engine.hold.store(true, Ordering::Release);
     let local = ConvertArgs {
         musicxml_converter: None,
@@ -198,7 +188,7 @@ async fn queued_conversion_keeps_the_selected_service_configuration() {
                 musicxml_converter: None,
                 midi_notation: None,
                 audio_options: None,
-                model_service: Some("custom".into()),
+                model_service: Some("homr".into()),
                 path: "input.pdf".into(),
                 format: None,
                 verify_render: false,
@@ -210,7 +200,7 @@ async fn queued_conversion_keeps_the_selected_service_configuration() {
         )
         .unwrap();
     assert_eq!(queued.state, JobState::Queued);
-    settings.ossia_omr_url = Some("https://second.example".into());
+    settings.homr_enabled = false;
     preferences::save(f.root.path(), &settings).unwrap();
     f.engine.hold.store(false, Ordering::Release);
     assert_eq!(
@@ -220,12 +210,13 @@ async fn queued_conversion_keeps_the_selected_service_configuration() {
             .state,
         JobState::Done
     );
-    assert!(f
-        .engine
-        .model_contexts
-        .lock()
-        .unwrap()
-        .contains(&(Some("custom".into()), Some(expected))));
+    assert!(
+        f.engine
+            .model_contexts
+            .lock()
+            .unwrap()
+            .contains(&(Some("homr".into()), Some(expected)))
+    );
     f.finish().await;
 }
 
@@ -288,10 +279,12 @@ async fn migration_uses_the_engine_and_keeps_the_original_unpublished() {
     )
     .unwrap();
     assert_eq!(report.input_hash, ContentHash::of(b"old source"));
-    assert!(report
-        .source
-        .unwrap()
-        .contains(ossia_engine::LILYPOND_VERSION));
+    assert!(
+        report
+            .source
+            .unwrap()
+            .contains(ossia_engine::LILYPOND_VERSION)
+    );
     assert_eq!(f.runtime.library.document_count().unwrap(), 1);
     let args = ConvertArgs {
         musicxml_converter: None,
@@ -336,10 +329,12 @@ async fn convert_render_preflight_keeps_the_candidate_source() {
     .unwrap();
     assert_eq!(report.status, ImportStatus::Refused);
     assert_eq!(report.source.as_deref(), Some("BROKEN"));
-    assert!(report
-        .blocking
-        .iter()
-        .any(|reason| reason.starts_with("render: ")));
+    assert!(
+        report
+            .blocking
+            .iter()
+            .any(|reason| reason.starts_with("render: "))
+    );
 
     let report: ImportReport = serde_json::from_value(
         f.runtime

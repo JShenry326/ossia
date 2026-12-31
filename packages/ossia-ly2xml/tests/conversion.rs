@@ -1,4 +1,4 @@
-use ossia_ly2xml::{convert, convert_with_check, ExportOptions};
+use ossia_ly2xml::{ExportOptions, convert, convert_with_check};
 use ossia_types::{AppError, ErrorCode};
 use roxmltree::Document;
 use std::cell::Cell;

@@ -54,9 +54,9 @@
   ],
   "order": 5,
   "import": {
-    "source": "score.ly",
-    "sourceHash": "050b31dab2a5036e4e08df52dfb1ea6f89b156bc1dfc5ca56974eb12f18f748f",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "3f95a63cb4063aecc776373dc193f32356ace4a24d0dee27346f592a0383f244",
+    "bytes": 2056
   },
   "rights": {
     "composition": "public-domain",

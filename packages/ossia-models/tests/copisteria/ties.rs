@@ -149,22 +149,28 @@ fn octave_and_pedal_spanners_cover_their_endpoint_notes() {
     let last = &result[&Location(0, 0, 0, 1)];
     assert_eq!(first.octave_shift, 1);
     assert_eq!(last.octave_shift, 1);
-    assert!(first
-        .before
-        .iter()
-        .any(|d| d.kind == "octave" && d.value == "down/8"));
-    assert!(first
-        .before
-        .iter()
-        .any(|d| d.kind == "pedal" && d.value == "start"));
-    assert!(last
-        .after
-        .iter()
-        .any(|d| d.kind == "octave" && d.value == "stop/8"));
-    assert!(last
-        .after
-        .iter()
-        .any(|d| d.kind == "pedal" && d.value == "stop"));
+    assert!(
+        first
+            .before
+            .iter()
+            .any(|d| d.kind == "octave" && d.value == "down/8")
+    );
+    assert!(
+        first
+            .before
+            .iter()
+            .any(|d| d.kind == "pedal" && d.value == "start")
+    );
+    assert!(
+        last.after
+            .iter()
+            .any(|d| d.kind == "octave" && d.value == "stop/8")
+    );
+    assert!(
+        last.after
+            .iter()
+            .any(|d| d.kind == "pedal" && d.value == "stop")
+    );
     let xml = crate::copisteria::write_musicxml_draft(&input).unwrap();
     assert!(xml.contains("<octave-shift type=\"down\" size=\"8\"/>"));
     assert!(xml.contains("<pedal type=\"start\" line=\"yes\"/>"));

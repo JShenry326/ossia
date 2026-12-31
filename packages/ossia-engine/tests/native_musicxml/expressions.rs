@@ -311,10 +311,12 @@ fn chord_extensions_and_parallel_glissandi_survive_extraction() {
     let doc = Document::parse(std::str::from_utf8(&result.musicxml).unwrap()).unwrap();
     validate_measure_timing(doc.root_element(), "extensions");
     assert_eq!(result.diagnostics.len(), 1);
-    assert!(result.diagnostics[0]
-        .diagnostic
-        .message
-        .contains("prallmordent"));
+    assert!(
+        result.diagnostics[0]
+            .diagnostic
+            .message
+            .contains("prallmordent")
+    );
     assert_eq!(
         result.diagnostics[0]
             .diagnostic
@@ -591,4 +593,53 @@ fn timed_dynamics_in_lyrics_keep_their_staff_and_position() {
             assert_eq!(mark.text(), Some("<"));
         }
     }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn independent_lyrics_and_first_page_credits() {
+    check_export(
+        "credits",
+        r#"\header {
+ title = "春风"
+ composer = \markup \small \right-column { "Music & words" "Engraving" }
+}
+\paper { page-count = #2 oddFooterMarkup = \markup \if \on-first-page \fill-line { \small "First page" } }
+\score { \new PianoStaff <<
+ \new Staff { c'4 d' e' f' \break g'1 }
+ \new Lyrics \lyricmode { 春4 风4 \skip 2 }
+ \new Staff { c1 g1 }
+>> }"#,
+        |root, measures| {
+            assert_eq!(measures.len(), 2);
+            assert_eq!(
+                named(measures[1], "print")[0].attribute("new-page"),
+                Some("yes")
+            );
+            assert_eq!(
+                named(root, "credit").last().unwrap().attribute("page"),
+                Some("1")
+            );
+            let syllables: Vec<_> = root
+                .descendants()
+                .filter(|n| n.has_tag_name("lyric"))
+                .map(|n| {
+                    let note = n.parent().unwrap();
+                    assert_eq!(value(note, "staff"), "1");
+                    (
+                        value(n, "text"),
+                        value(named(note, "pitch")[0], "step"),
+                        value(note, "type"),
+                    )
+                })
+                .collect();
+            assert_eq!(syllables, [("春", "C", "quarter"), ("风", "D", "quarter")]);
+            let words: Vec<_> = root
+                .descendants()
+                .filter(|n| n.has_tag_name("credit-words"))
+                .filter_map(|n| n.text())
+                .collect();
+            assert_eq!(words, ["春风", "Music & words\nEngraving", "First page"]);
+        },
+    );
 }

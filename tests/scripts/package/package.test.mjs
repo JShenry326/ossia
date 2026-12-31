@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { test, vi } from 'vite-plus/test';
+import { test } from 'vite-plus/test';
 
 import {
   assertBuildable,
@@ -25,7 +25,7 @@ test('private resources stay untracked and out of the source archive', () => {
   try {
     const privateFiles = ['.docs/private.md'];
     const publicFiles = [
-      'packages/ossia-api/src/main.rs',
+      'packages/ossia-models/src/lib.rs',
       'website/index.html',
       'packages/ossia-backend/src/lib.rs',
       'scripts/release/cos.mjs',
@@ -117,34 +117,19 @@ test('the package overlay disables the second UI build and keeps browser resourc
   }
 });
 
-test('Windows packages include the engine replacement hook and x64 release runtime', () => {
+test('Windows packages include the engine replacement hook', () => {
   const stage = temporaryRoot();
   try {
-    vi.stubEnv('VCToolsRedistDir', stage);
-    const crt = path.join(stage, 'x64/Microsoft.VC143.CRT');
-    fs.mkdirSync(crt, { recursive: true });
-    const names = ['msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'];
-    const pe = Buffer.alloc(80);
-    pe.write('MZ');
-    pe.writeUInt32LE(64, 0x3c);
-    pe.write('PE\0\0', 64);
-    pe.writeUInt16LE(0x8664, 68);
-    for (const name of [...names, 'concrt140.dll']) fs.writeFileSync(path.join(crt, name), pe);
-    const overlay = () => packageOverlay(stage, 'mingw-x86_64', { version: '9.8.7' });
-    const { bundle } = JSON.parse(fs.readFileSync(overlay().file, 'utf8'));
-    const { nsis } = bundle.windows;
+    const { file } = packageOverlay(stage, 'mingw-x86_64', { version: '9.8.7' });
+    const {
+      resources,
+      windows: { nsis },
+    } = JSON.parse(fs.readFileSync(file, 'utf8')).bundle;
+    assert.equal(resources[path.join(stage, 'crt/msvcp140.dll')], 'msvcp140.dll');
+    assert.equal(resources[path.join(stage, 'engine') + path.sep], 'engine');
     assert.equal(nsis.installerHooks, path.resolve('scripts/package/windows-installer.nsh'));
     assert.ok(fs.statSync(nsis.installerHooks).isFile());
-    for (const name of names) assert.equal(bundle.resources[path.join(crt, name)], name);
-    assert.equal(bundle.resources[path.join(crt, 'concrt140.dll')], undefined);
-
-    pe.writeUInt16LE(0x14c, 68);
-    fs.writeFileSync(path.join(crt, names[0]), pe);
-    assert.throws(overlay, /x64.*msvcp140\.dll/);
-    fs.rmSync(path.join(crt, names[0]));
-    assert.throws(overlay, /msvcp140\.dll/);
   } finally {
-    vi.unstubAllEnvs();
     fs.rmSync(stage, { recursive: true, force: true });
   }
 });

@@ -1,5 +1,5 @@
 use crate::*;
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 use serde::Deserialize;
 use serde_json::json;
 use std::{
@@ -107,7 +107,7 @@ fn manifest() -> Result<Vec<StarterScore>> {
         }
         if entry.format.is_omr() {
             return Err(invalid(format!(
-                "starter score {id} requires remote score transcription"
+                "starter score {id} requires score transcription"
             )));
         }
         if !ids.insert(id.to_owned()) {

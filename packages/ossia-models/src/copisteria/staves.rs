@@ -1,6 +1,6 @@
 //! Staff-line detection adapted from Copisteria and MusicOCR.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use std::collections::HashSet;
 
 /// A horizontal ink line found in an input page.

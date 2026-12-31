@@ -178,10 +178,6 @@
   .github-token-error {
     text-align: start;
   }
-
-  .omr-settings-actions {
-    justify-content: flex-start;
-  }
 }
 
 button.service-badge {

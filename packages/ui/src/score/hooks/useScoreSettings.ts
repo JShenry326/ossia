@@ -1,6 +1,7 @@
+import type { ScoreSettingChange } from '@ossia/viewer/components/ScoreSettingsPanel.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { SampleInstrument, ScoreSettings } from '../../generated/protocol.ts';
+import type { ScoreSettings } from '../../generated/protocol.ts';
 import type { Api } from '../utils/api.ts';
 
 /** Loads and saves the settings shared by a score's versions. */
@@ -46,15 +47,21 @@ export function useScoreSettings(
   }, [api, documentId, onError]);
 
   const save = useCallback(
-    async (partId: string, value: SampleInstrument | null) => {
+    async (change: ScoreSettingChange) => {
       if (!documentId || !current.current) return;
       const run = generation.current;
       const base = current.current;
-      const instruments = { ...base.instruments };
-      if (value === null) delete instruments[partId];
-      else instruments[partId] = value;
+      const next = { ...base };
+      if ('reverb' in change) {
+        if (change.reverb) next.reverb = change.reverb;
+        else delete next.reverb;
+      } else {
+        next.instruments = { ...base.instruments };
+        if (change.value === null) delete next.instruments[change.partId];
+        else next.instruments[change.partId] = change.value;
+      }
       try {
-        const saved = await api.saveScoreSettings(documentId, { ...base, instruments });
+        const saved = await api.saveScoreSettings(documentId, next);
         if (run !== generation.current) return;
         if (current.current && saved.revision < current.current.revision) return;
         current.current = saved;

@@ -1,7 +1,7 @@
 //! Serialize predicted score positions as MusicXML.
 
 use super::{DuetBar, DuetScore, DuetScoreNote};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::fmt::Write;
 
 #[derive(Clone, Copy)]
@@ -152,7 +152,9 @@ pub fn write_musicxml(score: &DuetScore) -> Result<String> {
             key_fifths: last.key_fifths,
         });
     }
-    let mut xml=String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?><score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>Right hand</part-name></score-part><score-part id=\"P2\"><part-name>Left hand</part-name></score-part></part-list>");
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>Right hand</part-name></score-part><score-part id=\"P2\"><part-name>Left hand</part-name></score-part></part-list>",
+    );
     for staff in 0..2 {
         write!(xml, "<part id=\"P{}\">", staff + 1)?;
         let mut notes: Vec<_> = score
@@ -212,22 +214,21 @@ pub fn write_musicxml(score: &DuetScore) -> Result<String> {
                         tie_stop: note.start_tick < bar.start_tick,
                         tie_start: finish > end,
                     };
-                    if !note.grace {
-                        if let Some((first, _)) =
+                    if !note.grace
+                        && let Some((first, _)) =
                             split_unusual_duration(segment.end - segment.start)
-                        {
-                            segments.push(Segment {
-                                end: segment.start + first,
-                                tie_start: true,
-                                ..segment
-                            });
-                            segments.push(Segment {
-                                start: segment.start + first,
-                                tie_stop: true,
-                                ..segment
-                            });
-                            continue;
-                        }
+                    {
+                        segments.push(Segment {
+                            end: segment.start + first,
+                            tie_start: true,
+                            ..segment
+                        });
+                        segments.push(Segment {
+                            start: segment.start + first,
+                            tie_stop: true,
+                            ..segment
+                        });
+                        continue;
                     }
                     segments.push(segment);
                 }
@@ -249,7 +250,15 @@ pub fn write_musicxml(score: &DuetScore) -> Result<String> {
                     || p.numerator != bar.numerator
                     || p.denominator != bar.denominator
             }) {
-                write!(xml,"<attributes><divisions>480</divisions><key><fifths>{}</fifths></key><time><beats>{}</beats><beat-type>{}</beat-type></time><clef><sign>{}</sign><line>{}</line></clef></attributes>",bar.key_fifths,bar.numerator,bar.denominator,if staff==0 {"G"}else{"F"},if staff==0 {2}else{4})?;
+                write!(
+                    xml,
+                    "<attributes><divisions>480</divisions><key><fifths>{}</fifths></key><time><beats>{}</beats><beat-type>{}</beat-type></time><clef><sign>{}</sign><line>{}</line></clef></attributes>",
+                    bar.key_fifths,
+                    bar.numerator,
+                    bar.denominator,
+                    if staff == 0 { "G" } else { "F" },
+                    if staff == 0 { 2 } else { 4 }
+                )?;
             }
             if lanes.is_empty() {
                 write!(
@@ -330,7 +339,10 @@ pub fn write_musicxml(score: &DuetScore) -> Result<String> {
                             xml.push_str("<dot/>");
                         }
                         if let Some((actual, normal)) = value.ratio {
-                            write!(xml, "<time-modification><actual-notes>{actual}</actual-notes><normal-notes>{normal}</normal-notes></time-modification>")?;
+                            write!(
+                                xml,
+                                "<time-modification><actual-notes>{actual}</actual-notes><normal-notes>{normal}</normal-notes></time-modification>"
+                            )?;
                         }
                     }
                     let ratio = written.and_then(|value| value.ratio);

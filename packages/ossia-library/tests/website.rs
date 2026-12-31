@@ -14,24 +14,27 @@ fn website_identity_follows_active_copy_and_recovers_pending_memory() {
         slug: slug.into(),
         revision: ContentHash::of(b"rev1"),
         snapshot: serde_json::json!({"minimap": true}),
-        settings,
+        reverb: None,
     };
     let import = || {
-        library.import_website(
-            &f.engine,
-            ImportRequest {
-                title: "Test",
-                input: b"test",
-                format: InputFormat::Ly,
-                confirmation: None,
-                author: "Website",
-            },
-            &origin,
-            &RunContext::default(),
+        let score = ScorePackage::basic(
+            b"test".to_vec(),
+            "测试".into(),
+            "Test".into(),
+            settings.instruments.clone(),
         )
+        .unwrap();
+        library
+            .import_website_package(score, false, &origin, || Ok(()))
+            .unwrap()
     };
-    let first = import().unwrap().document.unwrap();
-    assert_eq!(import().unwrap_err().code, ErrorCode::Conflict);
+    let first = import();
+    assert!(!first.existing);
+    assert!(import().existing);
+    assert_eq!(
+        library.pending_website_snapshot(first.document_id).unwrap(),
+        Some(origin.snapshot.clone())
+    );
     let lookup = || library.website_document(slug).unwrap();
     assert_eq!(lookup().unwrap().pending.as_ref(), Some(&origin.snapshot));
     assert_eq!(
@@ -39,15 +42,15 @@ fn website_identity_follows_active_copy_and_recovers_pending_memory() {
             .score_settings(first.document_id)
             .unwrap()
             .instruments,
-        origin.settings.instruments
+        settings.instruments
     );
     library.finish_website_import(first.document_id).unwrap();
     assert!(lookup().unwrap().pending.is_none());
     library
-        .trash(first.document_id, &first.source_hash)
+        .trash(first.document_id, &first.workspace_hash)
         .unwrap();
     assert!(lookup().is_none());
-    let second = import().unwrap().document.unwrap();
+    let second = import();
     assert_ne!(second.document_id, first.document_id);
     library.untrash(first.document_id).unwrap();
     assert_eq!(lookup().unwrap().id, second.document_id);

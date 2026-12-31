@@ -23,10 +23,12 @@ fn constant_texture_has_no_periodic_meter_preference() {
     assert!(scores.iter().flatten().all(|v| v.abs() < 1e-12));
     assert!(pulse_features(&[], &notes).is_err());
     assert!(repeated_groups(&[]).is_err());
-    assert!(boundary_strength(&beats, &notes)
-        .unwrap()
-        .iter()
-        .all(|v| v.is_finite()));
+    assert!(
+        boundary_strength(&beats, &notes)
+            .unwrap()
+            .iter()
+            .all(|v| v.is_finite())
+    );
     assert!(boundary_strength(&[], &notes).is_err());
 }
 

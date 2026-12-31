@@ -1,6 +1,6 @@
 //! Keep overlapping voices separate and complete tuplets on one voice.
 
-use super::{triplets, Chord, NotationInstrument, QuantizedNote};
+use super::{Chord, NotationInstrument, QuantizedNote, triplets};
 use ossia_types::AppError;
 
 pub(super) fn allocate(

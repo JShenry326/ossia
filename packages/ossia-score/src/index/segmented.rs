@@ -1,4 +1,4 @@
-use super::{unsupported_token, Measure, StaffVoices, Syntax, VoiceRegion};
+use super::{Measure, StaffVoices, Syntax, VoiceRegion, unsupported_token};
 use crate::{SourceMap, TokenKind};
 use ossia_types::{LocationCapability, SourceSpan};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -183,10 +183,10 @@ pub(super) fn voices(
                 return None;
             }
             let parent = *stack.last()?;
-            if let Some(previous) = context_parent {
-                if parent != previous || t[parent].raw != "<<" {
-                    return None;
-                }
+            if let Some(previous) = context_parent
+                && (parent != previous || t[parent].raw != "<<")
+            {
+                return None;
             }
             context_parent = Some(parent);
             if !used.insert(label.to_owned()) {

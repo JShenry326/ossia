@@ -10,18 +10,17 @@ pub(super) fn install(
     let expected_marketplace = marketplace_root(ctx.shared_root());
     let expected_plugin = plugin_dir(ctx.shared_root());
     if !overwrite {
-        if let Some(marketplace) = marketplace_entry(ctx)? {
-            if !marketplace
+        if let Some(marketplace) = marketplace_entry(ctx)?
+            && !marketplace
                 .get("root")
                 .and_then(Value::as_str)
                 .is_some_and(|path| same_path(path, &expected_marketplace))
-            {
-                plan.conflicts.push(conflict(
-                    "codex:marketplace:ossia-local",
-                    "user-config",
-                    "the local marketplace name belongs to another source",
-                ));
-            }
+        {
+            plan.conflicts.push(conflict(
+                "codex:marketplace:ossia-local",
+                "user-config",
+                "the local marketplace name belongs to another source",
+            ));
         }
         if let Some(plugin) = plugin_entry(ctx)? {
             if !plugin
@@ -121,14 +120,13 @@ pub(super) fn remove(ctx: &AgentContext, record: &ManagedRecord) -> Result<(), A
         }
         run(ctx, &["plugin", "remove", PLUGIN_ID])?;
     }
-    if let Some(marketplace) = marketplace_entry(ctx)? {
-        if marketplace
+    if let Some(marketplace) = marketplace_entry(ctx)?
+        && marketplace
             .get("root")
             .and_then(Value::as_str)
             .is_some_and(|path| same_path(path, &marketplace_root(ctx.shared_root())))
-        {
-            run(ctx, &["plugin", "marketplace", "remove", MARKETPLACE])?;
-        }
+    {
+        run(ctx, &["plugin", "marketplace", "remove", MARKETPLACE])?;
     }
     delete_entries(&record.entries)?;
     cleanup_shared_dir(ctx.shared_root());

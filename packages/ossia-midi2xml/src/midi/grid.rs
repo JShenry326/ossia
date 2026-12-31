@@ -75,7 +75,7 @@ fn build_grid(
         _ => {
             return Err(AppError::invalid(
                 "MIDI grid requires format 0 or 1 with ticks-per-quarter timing",
-            ))
+            ));
         }
     };
     let tempos = super::timing::tempos(midi)?;

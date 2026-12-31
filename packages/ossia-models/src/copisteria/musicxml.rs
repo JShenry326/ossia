@@ -1,10 +1,10 @@
 //! Draft MusicXML serialization for benchmarking score reconstruction.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::beams::Beams;
-use super::ties::{resolve_ties, Location, TieMark};
+use super::ties::{Location, TieMark, resolve_ties};
 use super::xml_direction::{clef, direction};
 use super::{EventKind, MeasureState, NotatedEvent, ScoreAssembly, VoiceItem};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use num_rational::Ratio;
 use std::fmt::Write;
 
@@ -294,11 +294,15 @@ pub fn write_musicxml_draft(score: &ScoreAssembly) -> Result<String> {
         for measure in &part.measures {
             for staff in measure.staves.iter().flatten() {
                 if staff.annotations.multirest {
-                    bail!("Copisteria cannot determine the number of measures in a multi-measure rest; use another recognition service");
+                    bail!(
+                        "Copisteria cannot determine the number of measures in a multi-measure rest; use another recognition service"
+                    );
                 }
                 if !staff.annotations.endings.is_empty() && staff.annotations.ending_span.is_none()
                 {
-                    bail!("Copisteria cannot determine the extent of a repeat ending; use another recognition service");
+                    bail!(
+                        "Copisteria cannot determine the extent of a repeat ending; use another recognition service"
+                    );
                 }
                 for denominator in staff
                     .voices

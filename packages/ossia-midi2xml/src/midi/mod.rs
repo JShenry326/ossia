@@ -6,7 +6,7 @@ pub use grid::{midi_notation_grid, midi_notation_grid_with_meter, quantized_midi
 
 use crate::PerformanceNote;
 use midly::{Format, MetaMessage, MidiMessage, Smf, Timing, TrackEventKind};
-use ossia_types::{is_percussion_channel, AppError, DrumSound, NotationInstrument, PartSelection};
+use ossia_types::{AppError, DrumSound, NotationInstrument, PartSelection, is_percussion_channel};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A MIDI sustain controller event in performance seconds.
@@ -87,7 +87,7 @@ pub fn midi_key_signatures(input: &[u8]) -> Result<MidiKeySignatures, AppError> 
         _ => {
             return Err(AppError::invalid(
                 "MIDI keys require format 0 or 1 with metrical timing",
-            ))
+            ));
         }
     };
     let mut events = BTreeMap::<u64, Option<(i8, bool)>>::new();
@@ -192,7 +192,7 @@ pub fn read_selected_performance_midi(
         _ => {
             return Err(AppError::invalid(
                 "instrument MIDI requires format 0 or 1 and ticks-per-quarter timing",
-            ))
+            ));
         }
     };
     let tempos = timing::tempos(&midi)?;
@@ -302,31 +302,31 @@ pub fn read_selected_performance_midi(
                         });
                 }
                 MidiMessage::NoteOff { key, .. } | MidiMessage::NoteOn { key, .. } => {
-                    if let Some(open) = active.get_mut(&(channel, key.as_int())) {
-                        if let Some(index) = open.iter().position(|note| note.start < tick) {
-                            let ActiveNote {
-                                start,
-                                velocity,
-                                program,
-                                selected: included,
-                            } = open.remove(index);
-                            if !included {
-                                continue;
-                            }
-                            notes.push((
-                                PerformanceNote {
-                                    pitch: key.as_int(),
-                                    velocity,
-                                    start_seconds: seconds(start),
-                                    end_seconds: seconds(tick),
-                                },
-                                PerformanceSource {
-                                    track: track_index,
-                                    channel,
-                                    program,
-                                },
-                            ));
+                    if let Some(open) = active.get_mut(&(channel, key.as_int()))
+                        && let Some(index) = open.iter().position(|note| note.start < tick)
+                    {
+                        let ActiveNote {
+                            start,
+                            velocity,
+                            program,
+                            selected: included,
+                        } = open.remove(index);
+                        if !included {
+                            continue;
                         }
+                        notes.push((
+                            PerformanceNote {
+                                pitch: key.as_int(),
+                                velocity,
+                                start_seconds: seconds(start),
+                                end_seconds: seconds(tick),
+                            },
+                            PerformanceSource {
+                                track: track_index,
+                                channel,
+                                program,
+                            },
+                        ));
                     }
                 }
                 MidiMessage::Controller { controller, value }
@@ -348,17 +348,15 @@ pub fn read_selected_performance_midi(
         .first()
         .and_then(|track| track.first())
         .map(|event| event.kind)
-    {
-        if let Some(count) = std::str::from_utf8(text)
+        && let Some(count) = std::str::from_utf8(text)
             .ok()
             .and_then(|value| value.strip_prefix(ossia_types::MUSCRIPTOR_OMITTED_NOTES))
             .and_then(|count| count.parse::<u32>().ok())
             .filter(|count| *count > 0)
-        {
-            losses.push(format!(
-                "MuScriptor omitted {count} pitched notes without an identifiable instrument"
-            ));
-        }
+    {
+        losses.push(format!(
+            "MuScriptor omitted {count} pitched notes without an identifiable instrument"
+        ));
     }
     if notes.is_empty() && ignored > 0 && unknown_drums.is_empty() {
         return Err(AppError::unsupported(

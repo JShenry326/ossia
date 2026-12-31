@@ -1,30 +1,6 @@
 //! Cross-platform supervision of subprocess trees.
 use std::process::{Child, Command};
 
-/// Identify Windows 10 1809 workstations, excluding Server 2019 on the same build.
-pub fn is_windows_1809_client() -> bool {
-    #[cfg(windows)]
-    {
-        windows_1809_client(
-            windows_version::OsVersion::current(),
-            windows_version::is_server(),
-        )
-    }
-    #[cfg(not(windows))]
-    {
-        false
-    }
-}
-
-#[cfg(windows)]
-fn windows_1809_client(version: windows_version::OsVersion, server: bool) -> bool {
-    !server && version == windows_version::OsVersion::new(10, 0, 0, 17763)
-}
-
-#[cfg(all(test, windows))]
-#[path = "../tests/windows/mod.rs"]
-mod tests;
-
 /// Owns a subprocess and terminates its descendants when dropped.
 pub struct ProcessTree {
     child: Child,
@@ -112,13 +88,13 @@ mod windows_job {
         Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE},
         System::{
             Diagnostics::ToolHelp::{
-                CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD,
-                THREADENTRY32,
+                CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First,
+                Thread32Next,
             },
             JobObjects::{
-                AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-                SetInformationJobObject, TerminateJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-                JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+                SetInformationJobObject, TerminateJobObject,
             },
             Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME},
         },

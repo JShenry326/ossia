@@ -73,13 +73,17 @@ fn plugin_files_point_to_the_absolute_runtime_and_shared_root() {
         .iter()
         .find(|file| file.kind == "skill-metadata")
         .unwrap();
-    assert!(skill_metadata
-        .path
-        .ends_with("skills/ossia/agents/openai.yaml"));
+    assert!(
+        skill_metadata
+            .path
+            .ends_with("skills/ossia/agents/openai.yaml")
+    );
     assert!(String::from_utf8_lossy(&skill_metadata.bytes).contains("./assets/ossia.svg"));
-    assert!(!files
-        .iter()
-        .any(|file| file.path == plugin_dir(integrator.shared_root()).join("plugin.json")));
+    assert!(
+        !files
+            .iter()
+            .any(|file| file.path == plugin_dir(integrator.shared_root()).join("plugin.json"))
+    );
     let mcp = files.iter().find(|file| file.kind == "mcp").unwrap();
     let mcp: Value = serde_json::from_slice(&mcp.bytes).unwrap();
     assert_eq!(
@@ -97,9 +101,11 @@ fn plugin_files_point_to_the_absolute_runtime_and_shared_root() {
         ])
     );
     assert!(!mcp.to_string().contains(r"\\?\"));
-    assert!(files
-        .iter()
-        .any(|file| { file.kind == "skill" && file.path.ends_with("skills/ossia/SKILL.md") }));
+    assert!(
+        files
+            .iter()
+            .any(|file| { file.kind == "skill" && file.path.ends_with("skills/ossia/SKILL.md") })
+    );
     assert_eq!(
         files
             .iter()
@@ -121,9 +127,11 @@ fn plugin_files_point_to_the_absolute_runtime_and_shared_root() {
                     .ends_with(format!("skills/ossia/references/{name}"))
         }));
     }
-    assert!(files
-        .iter()
-        .all(|file| file.path.starts_with(integrator.shared_root())));
+    assert!(
+        files
+            .iter()
+            .all(|file| file.path.starts_with(integrator.shared_root()))
+    );
 }
 
 #[cfg(unix)]

@@ -588,11 +588,7 @@ fn fill_edges(img: &mut [u8], h: usize, w: usize, mut edges: Vec<Edge>, color: u
     const TMP: usize = usize::MAX - 1; // the list head ("tmp" in OpenCV)
     let mut tmp_next: usize = usize::MAX;
     let next_of = |edges: &Vec<Edge>, tmp_next: usize, i: usize| {
-        if i == TMP {
-            tmp_next
-        } else {
-            edges[i].next
-        }
+        if i == TMP { tmp_next } else { edges[i].next }
     };
     let delta = XY_ONE - 1;
     let mut i = 0usize;

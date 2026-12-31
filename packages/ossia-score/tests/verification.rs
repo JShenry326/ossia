@@ -100,11 +100,13 @@ fn expected_chords_sort_by_pitch_and_invalid_conditions_are_rejected() {
     );
     e.tracks[0].notes.as_mut().unwrap()[0].duration.denominator = 0;
     assert!(validate_expectation(&e).is_err());
-    assert!(validate_expectation(&MusicExpectation {
-        note_count: None,
-        tracks: vec![]
-    })
-    .is_err());
+    assert!(
+        validate_expectation(&MusicExpectation {
+            note_count: None,
+            tracks: vec![]
+        })
+        .is_err()
+    );
 }
 
 #[test]
@@ -136,14 +138,18 @@ fn reference_differences_are_multiset_based_and_do_not_cascade() {
     );
     assert_eq!(result.status, VerificationStatus::Failed);
     assert_eq!(result.differences.len(), 2);
-    assert!(result
-        .differences
-        .iter()
-        .any(|difference| difference.kind == VerificationDifferenceKind::Missing));
-    assert!(result
-        .differences
-        .iter()
-        .any(|difference| difference.kind == VerificationDifferenceKind::Extra));
+    assert!(
+        result
+            .differences
+            .iter()
+            .any(|difference| difference.kind == VerificationDifferenceKind::Missing)
+    );
+    assert!(
+        result
+            .differences
+            .iter()
+            .any(|difference| difference.kind == VerificationDifferenceKind::Extra)
+    );
     assert_eq!(result.reference.unwrap().missing, 1);
 }
 

@@ -1,4 +1,4 @@
-use crate::{failure, io_error, RunContext};
+use crate::{RunContext, failure, io_error};
 use fs2::FileExt;
 use ossia_types::{AppError, ArtifactRef, ContentHash, RenderFormat, RenderManifest};
 use std::{
@@ -85,10 +85,12 @@ impl Cache {
         options: &ContentHash,
         format: RenderFormat,
     ) -> String {
-        ContentHash::of(
-            &serde_json::to_vec(&(source, build, options, format)).expect("cache key serializes"),
-        )
-        .to_string()
+        let key = if format == RenderFormat::Pdf {
+            serde_json::to_vec(&(source, build, options, format, "cjk-cairo-v1"))
+        } else {
+            serde_json::to_vec(&(source, build, options, format))
+        };
+        ContentHash::of(&key.expect("cache key serializes")).to_string()
     }
     pub fn lock(&self, key: &str, context: &RunContext) -> Result<File, AppError> {
         let path = confined(&self.root, &format!("locks/{key}.lock"))?;
@@ -104,13 +106,7 @@ impl Cache {
             context.check()?;
             match file.try_lock_exclusive() {
                 Ok(()) => return Ok(file),
-                // On Windows LockFileEx reports ERROR_LOCK_VIOLATION, which
-                // Rust does not classify as WouldBlock. Keep waiting cancellable.
-                Err(e)
-                    if e.kind() == std::io::ErrorKind::WouldBlock
-                        || (cfg!(windows)
-                            && e.raw_os_error() == fs2::lock_contended_error().raw_os_error()) =>
-                {
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                     std::thread::sleep(Duration::from_millis(10))
                 }
                 Err(e) => return Err(io_error(e)),

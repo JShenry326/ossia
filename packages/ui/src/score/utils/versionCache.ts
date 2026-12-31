@@ -14,6 +14,16 @@ export function peekVersionRender(documentId: string | null, versionId: string |
   return versions.get(versionKey(documentId, versionId));
 }
 
+/** A failed page may belong to a render pruned by the backend. Keep newer renders intact. */
+export function forgetVersionRender(
+  documentId: string,
+  versionId: string,
+  render: RenderReference,
+) {
+  const key = versionKey(documentId, versionId);
+  if (versions.peek(key) === render) versions.delete(key);
+}
+
 export function loadVersionRender(api: Api, documentId: string, versionId: string) {
   const key = versionKey(documentId, versionId);
   const cached = versions.get(key);

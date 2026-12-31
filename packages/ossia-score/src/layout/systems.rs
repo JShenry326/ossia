@@ -148,10 +148,10 @@ pub(super) fn systems(
                         .map(|staff| vertical_distance(staff, y))
                         .min_by(f64::total_cmp),
                 };
-                if let Some(distance) = distance {
-                    if closest.is_none_or(|(_, closest_distance)| distance < closest_distance) {
-                        closest = Some((system_index, distance));
-                    }
+                if let Some(distance) = distance
+                    && closest.is_none_or(|(_, closest_distance)| distance < closest_distance)
+                {
+                    closest = Some((system_index, distance));
                 }
             }
             if let Some((system_index, _)) = closest {

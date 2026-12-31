@@ -39,55 +39,23 @@ fn tiff(pages: usize) -> Vec<u8> {
 
 #[test]
 fn accepts_supported_headers() {
-    assert!(validate(
-        OmrSourceFormat::Pdf,
-        Some("a.pdf"),
-        Some("application/pdf"),
-        b"%PDF-1.7\n%%EOF"
-    )
-    .is_ok());
-    assert!(validate(
-        OmrSourceFormat::Png,
-        Some("a.png"),
-        Some("image/png"),
-        &png(10, 10)
-    )
-    .is_ok());
+    assert!(validate(OmrSourceFormat::Pdf, b"%PDF-1.7\n%%EOF").is_ok());
+    assert!(validate(OmrSourceFormat::Png, &png(10, 10)).is_ok());
 }
 
 #[test]
-fn rejects_mime_extension_and_magic_mismatches() {
-    assert!(validate(
-        OmrSourceFormat::Png,
-        Some("a.pdf"),
-        Some("image/png"),
-        &png(1, 1)
-    )
-    .is_err());
-    assert!(validate(
-        OmrSourceFormat::Png,
-        Some("a.png"),
-        Some("image/jpeg"),
-        &png(1, 1)
-    )
-    .is_err());
-    assert!(validate(OmrSourceFormat::Pdf, Some("a.pdf"), None, &png(1, 1)).is_err());
-    assert!(validate(
-        OmrSourceFormat::Pdf,
-        Some("a.pdf"),
-        Some("application/pdf"),
-        b"%PDF-1.7"
-    )
-    .is_err());
+fn rejects_mismatched_and_truncated_inputs() {
+    assert!(validate(OmrSourceFormat::Pdf, &png(1, 1)).is_err());
+    assert!(validate(OmrSourceFormat::Pdf, b"%PDF-1.7").is_err());
 }
 
 #[test]
 fn rejects_oversized_images() {
-    assert!(validate(OmrSourceFormat::Png, None, None, &png(20_001, 1)).is_err());
+    assert!(validate(OmrSourceFormat::Png, &png(20_001, 1)).is_err());
 }
 
 #[test]
 fn tiff_accepts_one_frame_and_rejects_multiple_frames() {
-    assert!(validate(OmrSourceFormat::Tiff, None, None, &tiff(1)).is_ok());
-    assert!(validate(OmrSourceFormat::Tiff, None, None, &tiff(2)).is_err());
+    assert!(validate(OmrSourceFormat::Tiff, &tiff(1)).is_ok());
+    assert!(validate(OmrSourceFormat::Tiff, &tiff(2)).is_err());
 }

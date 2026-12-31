@@ -26,18 +26,29 @@ async function github(path, body) {
 export async function dispatchRelease(env, api = github, sleep = delay) {
   const { GITHUB_SHA: sha, GITHUB_REF_NAME: tag, TAG_OBJECT, DOCS_HASH } = env;
   parseTag(tag);
+  const windows = env.RELEASE_PLATFORM === 'windows';
+  const workflow = windows ? 'windows-release.yml' : 'macos-release.yml';
   if (!/^[a-f0-9]{40}$/.test(TAG_OBJECT) || !/^[a-f0-9]{64}$/.test(DOCS_HASH))
     throw new Error('Missing release identity');
   const binding = createHash('sha256')
     .update(
-      JSON.stringify([env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, sha, tag, TAG_OBJECT, DOCS_HASH]),
+      JSON.stringify([
+        ...(windows ? ['windows'] : []),
+        env.GITHUB_RUN_ID,
+        env.GITHUB_RUN_ATTEMPT,
+        sha,
+        tag,
+        TAG_OBJECT,
+        DOCS_HASH,
+      ]),
     )
     .digest('hex');
-  const { workflow_run_id: id } = await api('/workflows/mini-release.yml/dispatches', {
+  const { workflow_run_id: id } = await api(`/workflows/${workflow}/dispatches`, {
     ref: 'main',
-    inputs: { tag, binding },
+    inputs: { tag, binding, sha, docs: DOCS_HASH },
   });
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error('No controller receipt');
+  console.log('Packaging controller: https://github.com/micooz/ossia/actions/runs/' + id);
   const path = '/runs/' + id;
   const cancel = () => {
     void api(path + '/cancel', {}).finally(() => process.exit(130));
@@ -56,7 +67,7 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
         run.head_branch !== 'main' ||
         run.head_sha !== sha ||
         run.event !== 'workflow_dispatch' ||
-        run.path !== '.github/workflows/mini-release.yml'
+        run.path !== `.github/workflows/${workflow}`
       )
         throw new Error('Controller revision mismatch');
       if (finished) {
@@ -64,7 +75,7 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
           throw new Error('Unverified controller result');
         return { id, binding };
       }
-      if (run.status === 'queued' && Date.now() - start > 120000)
+      if (run.status === 'queued' && !run.run_started_at && Date.now() - start > 120000)
         throw new Error('Controller queue timeout');
       await sleep(15000);
     }
@@ -80,5 +91,5 @@ export async function dispatchRelease(env, api = github, sleep = delay) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { id, binding } = await dispatchRelease(process.env);
-  appendFileSync(process.env.GITHUB_OUTPUT, `id=${id}\nbinding=${binding}\n`);
+  if (id) appendFileSync(process.env.GITHUB_OUTPUT, `id=${id}\nbinding=${binding}\n`);
 }

@@ -1,7 +1,7 @@
 //! Local CPU ONNX inference for SCNet 4-stem music source separation.
 //! See LICENSE.upstream and NOTICE for upstream attribution.
-use crate::stft::{reflect_index, StftPlan};
-use anyhow::{anyhow, bail, ensure, Context, Result};
+use crate::stft::{StftPlan, reflect_index};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use ort::{session::Session, value::Tensor};
 use std::path::Path;
 

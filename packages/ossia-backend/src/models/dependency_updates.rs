@@ -41,10 +41,10 @@ pub fn ocr_version(home: &Path, language: AudiverisLanguage) -> Option<&'static 
         .get_or_init(Default::default)
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if let Some((old, version)) = cache.get(&path) {
-        if *old == current {
-            return *version;
-        }
+    if let Some((old, version)) = cache.get(&path)
+        && *old == current
+    {
+        return *version;
     }
     let version = ocr_data::version_from(home, language, ocr_data::RELEASES);
     cache.insert(path, (current, version));
@@ -81,13 +81,13 @@ pub fn model_error(directory: &Path, files: &[(&str, u64, &str)]) -> Option<Stri
                 .get_or_init(Default::default)
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
-            if let Some((old, error)) = cache.get(&key) {
-                if *old == current {
-                    if error.is_some() {
-                        return error.clone();
-                    }
-                    continue;
+            if let Some((old, error)) = cache.get(&key)
+                && *old == current
+            {
+                if error.is_some() {
+                    return error.clone();
                 }
+                continue;
             }
         }
         let result = crate::model_lease::verify_files(directory, &[(name, size, hash)]);

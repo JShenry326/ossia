@@ -1,16 +1,16 @@
 use super::events::Tick;
 use super::harmony::write_harmony;
 use super::measures::Barline;
-use super::note_xml::{write_note_group, NoteTrack};
+use super::note_xml::{NoteTrack, write_note_group};
 use super::score::{Part, Score};
-use super::{invalid_events, Result};
+use super::{Result, invalid_events};
 use crate::attributes::write_attributes;
-use crate::directions::{write_direction, write_tempo, Direction, Octaves, ScoreMark};
+use crate::directions::{Direction, Octaves, ScoreMark, write_direction, write_tempo};
 use crate::marks::Mark;
-use crate::{failure, io_error, Check};
+use crate::{Check, failure, io_error};
 use ossia_types::AppError;
-use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use quick_xml::Writer;
+use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use std::collections::BTreeSet;
 use std::ops::Bound::{Excluded, Included};
 
@@ -57,6 +57,7 @@ pub(super) fn encode(score: &Score, check: &Check<'_>) -> Result<Vec<u8>> {
         xml.end("miscellaneous")?;
     }
     xml.end("identification")?;
+    crate::credits::write(&mut xml, &score.metadata)?;
 
     xml.start("part-list", &[])?;
     for (i, part) in score.parts.iter().enumerate() {
@@ -388,10 +389,10 @@ fn compact_voice_slots<'a>(
                 for &(num, kind, _) in &note.slurs {
                     if kind == "start" {
                         open_slurs.insert(num, bar);
-                    } else if kind == "stop" {
-                        if let Some(start_bar) = open_slurs.remove(&num) {
-                            bars.extend(start_bar..=bar);
-                        }
+                    } else if kind == "stop"
+                        && let Some(start_bar) = open_slurs.remove(&num)
+                    {
+                        bars.extend(start_bar..=bar);
                     }
                 }
                 for mark in note
@@ -629,10 +630,10 @@ fn multi_measure_rests(part: &Part, score: &Score) -> Vec<usize> {
             from = Some(i);
         }
     }
-    if let Some(start) = from {
-        if measures.len() - start > 1 {
-            counts[start] = measures.len() - start;
-        }
+    if let Some(start) = from
+        && measures.len() - start > 1
+    {
+        counts[start] = measures.len() - start;
     }
     counts
 }

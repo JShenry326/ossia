@@ -103,7 +103,7 @@ fn cross_measure_marks_include_their_interior() {
 
 #[test]
 fn printed_regions_match_a_changed_lower_staff_on_the_second_page() {
-    use ossia_score::{build_layout, selection_geometry, SvgPage};
+    use ossia_score::{SvgPage, build_layout, selection_geometry};
     let source = include_str!("../../../../tests/fixtures/rendered/polyphonic-pages/score.ly");
     let pages = [
         SvgPage {
@@ -127,10 +127,12 @@ fn printed_regions_match_a_changed_lower_staff_on_the_second_page() {
     assert_eq!(d.len(), 1);
     assert_eq!(d[0].left.start, 3);
     assert_eq!(d[0].staves, vec![1]);
-    assert!(geometry.pages[1]
-        .regions
-        .iter()
-        .any(|r| r.locator.staff_index == 1 && r.locator.measure_start == 3));
+    assert!(
+        geometry.pages[1]
+            .regions
+            .iter()
+            .any(|r| r.locator.staff_index == 1 && r.locator.measure_start == 3)
+    );
     let reflow = build_index(&source.replace("\\pageBreak", ""));
     assert!(compare_measures(&index, &reflow).1.is_empty());
 }
@@ -225,11 +227,13 @@ fn inline_voices_inherit_written_durations_across_branch_boundaries() {
     ] {
         assert_eq!(compare(implicit, &changed).len(), 1);
     }
-    assert!(compare(
-        r"c2 << { \tuplet 3/2 { d4 e f } } \\ { <g b> a } >> |",
-        r"c2 << { \tuplet 3/2 { d4 e4 f4 } } \\ { <g b>4 a4 } >> |",
-    )
-    .is_empty());
+    assert!(
+        compare(
+            r"c2 << { \tuplet 3/2 { d4 e f } } \\ { <g b> a } >> |",
+            r"c2 << { \tuplet 3/2 { d4 e4 f4 } } \\ { <g b>4 a4 } >> |",
+        )
+        .is_empty()
+    );
 }
 
 #[test]

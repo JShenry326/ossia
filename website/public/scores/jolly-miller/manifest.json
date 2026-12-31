@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "revision": "09f16ce9a2be01d5c81263f79802689e326f1b268c11ebaf20d89d996f3024d5",
+  "instruments": [
+    "cello",
+    "flute"
+  ],
+  "render": {
+    "renderKey": "b9b2f635db6c5f40c4732b398a7fc625d77c89d3bf4538d336fcb636cfce905d",
+    "manifest": {
+      "sourceHash": "45eb28f0818df80825848b8e22240ac3420f890196cde9ca89d34d9842c8c167",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "04aeb2e5b469d2a728643b621542ae1f3cb4b694434d42643fd7721a81324a24",
+          "bytes": 300190
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "f3f38f9bd7bb500d981381c132e9eaec3055ae30645060e330a9c58c07449daa",
+    "bytes": 1151
+  },
+  "slug": "jolly-miller",
+  "title": {
+    "zh": "快乐的磨坊主",
+    "en": "The Jolly Miller"
+  },
+  "order": 25,
+  "subtitle": {
+    "zh": "长笛与大提琴二重奏",
+    "en": "Flute & cello duet"
+  },
+  "author": {
+    "zh": "传统曲调",
+    "en": "Traditional"
+  },
+  "source": {
+    "zh": "《宝宝的歌剧》· 1877",
+    "en": "The Baby’s Opera (1877)"
+  },
+  "categories": [
+    "ensemble"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "The Baby’s Opera (1877), The Jolly Miller",
+    "sourceUrl": "https://www.gutenberg.org/files/25418/25418-h/images/jollymiller.jpg",
+    "adaptation": {
+      "zh": "长笛演奏 A 小调旋律，大提琴交替使用分解和弦和跳进低音。",
+      "en": "The flute plays the A minor air while the cello alternates broken chords with bass leaps."
+    }
+  }
+}

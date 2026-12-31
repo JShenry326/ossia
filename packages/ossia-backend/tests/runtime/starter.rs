@@ -158,9 +158,11 @@ async fn embedded_starters_populate_a_new_library() {
     let documents = runtime.library.list_documents().unwrap();
     assert_eq!(documents.len(), scores.len());
     for score in &scores {
-        assert!(documents
-            .iter()
-            .any(|document| document.title == score.title));
+        assert!(
+            documents
+                .iter()
+                .any(|document| document.title == score.title)
+        );
     }
     let mut documents = runtime
         .library
@@ -196,12 +198,16 @@ async fn multiple_starter_scores_import_once_and_skip_existing_content() {
     runtime.library.finish_initial_documents().unwrap();
     let documents = runtime.library.list_documents().unwrap();
     assert_eq!(documents.len(), 2);
-    assert!(documents
-        .iter()
-        .any(|document| document.title == "First starter"));
-    assert!(documents
-        .iter()
-        .any(|document| document.title == "Second starter"));
+    assert!(
+        documents
+            .iter()
+            .any(|document| document.title == "First starter")
+    );
+    assert!(
+        documents
+            .iter()
+            .any(|document| document.title == "Second starter")
+    );
 
     import_scores(&runtime, &scores).await.unwrap();
     assert_eq!(runtime.library.list_documents().unwrap().len(), 2);

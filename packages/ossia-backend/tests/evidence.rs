@@ -191,11 +191,12 @@ async fn partial_measures_are_not_given_guessed_performance_numbers() {
         .page
         .unwrap();
     assert_eq!(page.summary.performance_measures, None);
-    assert!(page
-        .summary
-        .measure_reason
-        .as_deref()
-        .is_some_and(|reason| reason.contains("pickup")));
+    assert!(
+        page.summary
+            .measure_reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains("pickup"))
+    );
     f.finish().await;
 }
 

@@ -18,14 +18,14 @@ pub(super) fn status(
             .any(|value| value == PLUGIN);
         let linked =
             dependency(profile).is_some_and(|value| dependency_matches(value, &expected, &base));
-        if let Some(value) = dependency(profile) {
-            if !dependency_matches(value, &expected, &base) {
-                conflicts.push(conflict(
-                    PLUGIN,
-                    "user-config",
-                    "the managed DSH bundle link points to another location",
-                ));
-            }
+        if let Some(value) = dependency(profile)
+            && !dependency_matches(value, &expected, &base)
+        {
+            conflicts.push(conflict(
+                PLUGIN,
+                "user-config",
+                "the managed DSH bundle link points to another location",
+            ));
         }
         (listed, linked)
     } else {

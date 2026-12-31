@@ -31,6 +31,7 @@
   overflow: hidden;
 }
 .export-formats {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -138,6 +139,20 @@
   font-size: 0.82rem;
   font-weight: 600;
 }
+.export-field .hint {
+  font-weight: 400;
+}
+.export-field .settings-select {
+  justify-content: flex-start;
+  color: var(--ink);
+  font-weight: 400;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.export-version-menu.ui-menu-content {
+  inline-size: var(--radix-dropdown-menu-trigger-width);
+  max-block-size: min(22rem, var(--radix-dropdown-menu-content-available-height));
+}
 .export-quality-slider {
   display: flex;
   align-items: center;
@@ -195,6 +210,11 @@
   color: var(--ink);
   font-size: 0.84rem;
   cursor: pointer;
+}
+.export-ink-warning {
+  margin: 0;
+  color: var(--bad);
+  font-size: 0.8125rem;
 }
 .export-repeat-option {
   display: flex;

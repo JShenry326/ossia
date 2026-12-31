@@ -51,7 +51,9 @@ fn failed_check_does_not_report_a_retained_download_as_a_new_result() {
         read(home.path()).unwrap().unwrap().state,
         UpdateState::Error
     );
-    assert!(!std::fs::read_to_string(path(home.path()))
-        .unwrap()
-        .contains("private detail"));
+    assert!(
+        !std::fs::read_to_string(path(home.path()))
+            .unwrap()
+            .contains("private detail")
+    );
 }

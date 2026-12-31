@@ -6,8 +6,8 @@ use ossia_library::{EngineBackend, ImportRequest, Library};
 use std::{
     path::Path,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -202,7 +202,9 @@ impl EngineBackend for Engine {
         }
         context.check()?;
         let objects = if self.interaction.load(Ordering::Acquire) {
-            let mut objects = String::from("<a data-ossia-kind='Clef' data-ossia-staff='0'><rect x='5' y='20' width='3' height='6'/></a>");
+            let mut objects = String::from(
+                "<a data-ossia-kind='Clef' data-ossia-staff='0'><rect x='5' y='20' width='3' height='6'/></a>",
+            );
             for (i, token) in ossia_score::tokenize(snapshot.source())
                 .iter()
                 .filter(|t| t.kind == ossia_score::TokenKind::Note)
@@ -218,12 +220,12 @@ impl EngineBackend for Engine {
                 .filter(|t| t.kind == ossia_score::TokenKind::Note)
                 .collect();
             for tie in tokens.iter().filter(|t| t.raw == "~") {
-                if let Some(left) = notes.iter().rposition(|n| n.byte_end <= tie.byte_start) {
-                    if left + 1 < notes.len() {
-                        let right = left + 1;
-                        for y in [20, 50] {
-                            objects.push_str(&format!("<a data-ossia-kind='Tie' data-ossia-staff='0' data-ossia-id='t{left}-{y}' data-ossia-owners='n{left}-{y},n{right}-{y}' data-ossia-source='{}:{}'><rect x='22' y='{}' width='8' height='1'/></a>", tie.byte_start, tie.byte_end, y + 2));
-                        }
+                if let Some(left) = notes.iter().rposition(|n| n.byte_end <= tie.byte_start)
+                    && left + 1 < notes.len()
+                {
+                    let right = left + 1;
+                    for y in [20, 50] {
+                        objects.push_str(&format!("<a data-ossia-kind='Tie' data-ossia-staff='0' data-ossia-id='t{left}-{y}' data-ossia-owners='n{left}-{y},n{right}-{y}' data-ossia-source='{}:{}'><rect x='22' y='{}' width='8' height='1'/></a>", tie.byte_start, tie.byte_end, y + 2));
                     }
                 }
             }

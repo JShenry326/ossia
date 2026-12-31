@@ -1,9 +1,9 @@
 use crate::{
-    config, preferences, runtime::restart_after_preferences_save, storage, tray, window, Management,
+    Management, config, preferences, runtime::restart_after_preferences_save, storage, tray, window,
 };
 use ossia_backend::{
-    ipc, server, AppError, ErrorCode, ManagementPreferences, ManagementPreferencesChange,
-    OssiaOmrProvider, OssiaOmrSettingsChange, Result, TrayClickAction, UiLanguage, UiPreferences,
+    AppError, ErrorCode, ManagementPreferences, ManagementPreferencesChange, Result,
+    TrayClickAction, UiLanguage, UiPreferences, ipc, server,
 };
 use serde_json::json;
 
@@ -60,15 +60,13 @@ pub(crate) async fn management_preferences_change(
     if change
         .update_source
         .is_some_and(|source| previous.update_source != source)
+        && let Some(service) = &state.update
+        && service.is_in_flight()
     {
-        if let Some(service) = &state.update {
-            if service.is_in_flight() {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "cannot change the update source while an update is in progress",
-                ));
-            }
-        }
+        return Err(AppError::new(
+            ErrorCode::Conflict,
+            "cannot change the update source while an update is in progress",
+        ));
     }
     let next = UiPreferences {
         theme: change.theme.unwrap_or(previous.theme),
@@ -91,7 +89,6 @@ pub(crate) async fn management_preferences_change(
         update_channel: change.update_channel.unwrap_or(previous.update_channel),
         update_source: change.update_source.unwrap_or(previous.update_source),
         github_token: previous.github_token.clone(),
-        ossia_omr_provider: previous.ossia_omr_provider,
         audiveris_enabled: previous.audiveris_enabled,
         copisteria_enabled: previous.copisteria_enabled,
         homr_enabled: previous.homr_enabled,
@@ -109,10 +106,6 @@ pub(crate) async fn management_preferences_change(
         basic_pitch_enabled: previous.basic_pitch_enabled,
         rosvot_enabled: previous.rosvot_enabled,
         audiveris_languages: previous.audiveris_languages.clone(),
-        ossia_omr_enabled: previous.ossia_omr_enabled,
-        ossia_omr_url: previous.ossia_omr_url.clone(),
-        ossia_omr_token: previous.ossia_omr_token.clone(),
-        ossia_omr_custom_token: previous.ossia_omr_custom_token.clone(),
     };
     let lan_changed = previous.lan_access != next.lan_access;
     let was_running = if lan_changed {
@@ -167,86 +160,30 @@ pub(crate) async fn management_preferences_change(
     } else {
         drop(file_guard);
     }
-    if previous.update_channel != next.update_channel
-        || previous.update_source != next.update_source
+    if (previous.update_channel != next.update_channel
+        || previous.update_source != next.update_source)
+        && let Err(error) = ossia_backend::update_status::clear(&config.home)
     {
-        if let Err(error) = ossia_backend::update_status::clear(&config.home) {
-            eprintln!("ossia: cannot clear update status: {error}");
-        }
+        eprintln!("ossia: cannot clear update status: {error}");
     }
-    if previous.update_channel != next.update_channel {
-        if let Some(service) = &state.update {
-            service.set_channel(next.update_channel);
-        }
+    if previous.update_channel != next.update_channel
+        && let Some(service) = &state.update
+    {
+        service.set_channel(next.update_channel);
     }
-    if previous.update_source != next.update_source {
-        if let Some(service) = &state.update {
-            service.set_source(next.update_source);
-        }
+    if previous.update_source != next.update_source
+        && let Some(service) = &state.update
+    {
+        service.set_source(next.update_source);
     }
     drop(runtime_guard);
-    if previous.language != next.language {
-        if let Err(error) = notify_runtime_language(&config, next.language).await {
-            if error.code != ErrorCode::RuntimeUnavailable {
-                eprintln!("ossia: cannot update runtime language: {error}");
-            }
-        }
+    if previous.language != next.language
+        && let Err(error) = notify_runtime_language(&config, next.language).await
+        && error.code != ErrorCode::RuntimeUnavailable
+    {
+        eprintln!("ossia: cannot update runtime language: {error}");
     }
     preferences::snapshot(&app, &next)
-}
-
-#[tauri::command]
-pub(crate) async fn management_ossia_omr_settings_set(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, Management>,
-    change: OssiaOmrSettingsChange,
-) -> Result<ManagementPreferences> {
-    let config = config(&state)?;
-    if change.clear_url && change.url.is_some() {
-        return Err(AppError::new(
-            ErrorCode::InvalidInput,
-            "clearUrl and url are mutually exclusive",
-        ));
-    }
-    if change.clear_token && change.token.is_some() {
-        return Err(AppError::new(
-            ErrorCode::InvalidInput,
-            "clearToken and token are mutually exclusive",
-        ));
-    }
-    let _file_guard = ossia_backend::preferences::lock(&config.home)?;
-    let preferences_lock = state.preferences_lock.clone();
-    let _guard = preferences_lock
-        .lock()
-        .map_err(|_| storage("preferences lock is poisoned"))?;
-    let mut preferences = ossia_backend::preferences::load(&config.home)?;
-    preferences.ossia_omr_enabled = Some(
-        change
-            .enabled
-            .unwrap_or_else(|| preferences.ossia_omr_enabled()),
-    );
-    preferences.ossia_omr_provider = change.provider;
-    if change.provider == OssiaOmrProvider::Custom {
-        if change.clear_url {
-            preferences.ossia_omr_url = None;
-        } else if let Some(url) = change.url {
-            preferences.ossia_omr_url =
-                Some(ossia_backend::preferences::validate_ossia_omr_url(&url)?);
-        }
-    }
-    let token_slot = match change.provider {
-        OssiaOmrProvider::Ossia => &mut preferences.ossia_omr_token,
-        OssiaOmrProvider::Custom => &mut preferences.ossia_omr_custom_token,
-    };
-    if change.clear_token {
-        *token_slot = None;
-    } else if let Some(token) = change.token {
-        *token_slot = Some(ossia_backend::preferences::normalize_ossia_omr_token(
-            &token,
-        )?);
-    }
-    ossia_backend::preferences::save(&config.home, &preferences)?;
-    preferences::snapshot(&app, &preferences)
 }
 
 #[tauri::command]

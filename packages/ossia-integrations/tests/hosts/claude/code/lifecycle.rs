@@ -78,9 +78,9 @@ fn install_status_sync_and_remove_round_trip() {
         .insert("OSSIA_TEST_CLAUDE_VERSION".into(), version.clone());
     let ctx = AgentContext::new(&integrator, &detected);
     let mut entries = ClaudeCode.install(&ctx, None, false).unwrap();
-    assert!(entries.iter().any(
-        |entry| Path::new(&entry.path).ends_with("marketplace/.claude-plugin/marketplace.json")
-    ));
+    assert!(entries.iter().any(|entry| {
+        Path::new(&entry.path).ends_with("marketplace/.claude-plugin/marketplace.json")
+    }));
     let mut previous_record = managed_record(&ctx, entries.clone());
     let installed = ClaudeCode.status(&ctx, Some(&previous_record)).unwrap();
     assert_eq!(installed.state, AgentState::Installed);

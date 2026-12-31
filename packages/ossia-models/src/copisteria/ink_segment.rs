@@ -1,7 +1,7 @@
 //! Find measure boundaries in systems whose staves were detected from ink.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::{ink_run, BoxStaff, InkMask, ModelMetadata, Symbol};
-use anyhow::{bail, Context, Result};
+use super::{BoxStaff, InkMask, ModelMetadata, Symbol, ink_run};
+use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone)]
@@ -170,11 +170,11 @@ pub fn segment_ink_system_with_cuts(
     });
     let mut clusters: Vec<Vec<Candidate>> = Vec::new();
     for candidate in candidates {
-        if let Some(last) = clusters.last_mut() {
-            if candidate.x - last.last().unwrap().x <= spacing {
-                last.push(candidate);
-                continue;
-            }
+        if let Some(last) = clusters.last_mut()
+            && candidate.x - last.last().unwrap().x <= spacing
+        {
+            last.push(candidate);
+            continue;
         }
         clusters.push(vec![candidate]);
     }

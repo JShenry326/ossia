@@ -31,7 +31,7 @@ fn runtime_events_normalize_paths_without_rewriting_content() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn score_drop_requires_local_peer_and_confirmation_for_the_exact_package() {
     use axum::{
-        body::{to_bytes, Body},
+        body::{Body, to_bytes},
         extract::ConnectInfo,
     };
     use std::{io::Write, net::SocketAddr};
@@ -75,12 +75,13 @@ async fn score_drop_requires_local_peer_and_confirmation_for_the_exact_package()
         preview,
         json!({"slug":"memory-check","digest":ContentHash::of(&bytes)})
     );
-    assert!(f
-        .runtime
-        .library
-        .website_document("memory-check")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.runtime
+            .library
+            .website_document("memory-check")
+            .unwrap()
+            .is_none()
+    );
     let imported = data(run(request(local, &query)).await.unwrap()).await;
     assert!(imported["documentId"].is_string());
     let existing = data(run(request(local, "")).await.unwrap()).await;

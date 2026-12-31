@@ -81,18 +81,17 @@ impl Manager {
             let result = install(&home, receiver, shared.clone(), generation).await;
             super::install_finished("beat-this", None, started, &result, *cancelled.borrow());
             let installed = result.is_ok();
-            if result.is_err() && !ossia_backend::beat_this::installed(&home) {
-                if let Ok(_file_guard) = ossia_backend::preferences::lock(&home) {
-                    let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
-                    if state.generation == generation {
-                        if let Ok(mut preferences) = ossia_backend::preferences::load(&home) {
-                            preferences.beat_this_enabled = false;
-                            if let Err(error) =
-                                ossia_backend::preferences::save(&home, &preferences)
-                            {
-                                state.error = Some(error.message);
-                            }
-                        }
+            if result.is_err()
+                && !ossia_backend::beat_this::installed(&home)
+                && let Ok(_file_guard) = ossia_backend::preferences::lock(&home)
+            {
+                let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
+                if state.generation == generation
+                    && let Ok(mut preferences) = ossia_backend::preferences::load(&home)
+                {
+                    preferences.beat_this_enabled = false;
+                    if let Err(error) = ossia_backend::preferences::save(&home, &preferences) {
+                        state.error = Some(error.message);
                     }
                 }
             }

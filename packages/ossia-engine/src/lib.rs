@@ -21,15 +21,13 @@ mod verify;
 pub use audio::{render_sound_preview, render_wav};
 pub use compile::render_options_hash;
 pub use musicxml_direct::run_worker as run_musicxml_worker;
-/// LilyPond version required by the bundled engine.
-pub use ossia_convert_ly::TARGET as LILYPOND_VERSION;
 pub use ossia_ly2xml::ExportResult as MusicXmlExport;
 pub use ossia_notation::synthesize as render_beat_input;
 pub use ossia_types::*;
 pub use pdf::{overlay_pdf_drawing, protect_pdf, select_pdf_pages};
 pub use process::{Cancellation, RunContext};
 
-use process::{executable_path, run, tool_path, Scratch};
+use process::{Scratch, executable_path, run, tool_path};
 use resources::Target;
 use serde::Serialize;
 use std::path::{Path, PathBuf};

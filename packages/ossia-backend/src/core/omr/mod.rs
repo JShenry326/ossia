@@ -1,12 +1,7 @@
-mod client;
-pub(super) mod config;
 mod copisteria;
 mod homr;
 mod local;
 pub(super) use super::model_services as services;
-
-#[cfg(test)]
-pub(crate) use services::{fingerprint, list, select};
 
 use crate::Result;
 use ossia_engine::RunContext;
@@ -26,34 +21,14 @@ pub(crate) fn transcribe(
         .model_service
         .as_deref()
         .ok_or_else(|| crate::invalid("model service was not selected"))?;
-    if service == "audiveris" {
-        return local::transcribe(home, format, input, context);
+    match service {
+        "audiveris" => local::transcribe(home, format, input, context),
+        "copisteria" => copisteria::transcribe(home, format, input, context),
+        "homr" => homr::transcribe(home, format, input, context),
+        _ => Err(crate::invalid(format!(
+            "Unsupported score transcription service '{service}'"
+        ))),
     }
-    if service == "copisteria" {
-        return copisteria::transcribe(home, format, input, context);
-    }
-    if service == "homr" {
-        return homr::transcribe(home, format, input, context);
-    }
-    let preferences = crate::preferences::load(home)?;
-    if services::fingerprint_preferences(&preferences, service)? != context.model_service_config {
-        return Err(crate::AppError::new(
-            crate::ErrorCode::OmrConfigurationInvalid,
-            "Selected model service configuration changed; submit the operation again",
-        ));
-    }
-    let selected = match preferences.ossia_omr_provider {
-        ossia_types::OssiaOmrProvider::Ossia => "ossia",
-        ossia_types::OssiaOmrProvider::Custom => "custom",
-    };
-    if service != selected {
-        return Err(crate::AppError::new(
-            crate::ErrorCode::OmrConfigurationInvalid,
-            "Selected model service is no longer configured",
-        ));
-    }
-    let config = config::OssiaOmrConfig::from_preferences(&preferences)?;
-    client::OssiaOmrClient::new(config)?.transcribe(format, input, context)
 }
 
 pub(crate) fn retain_musicxml(

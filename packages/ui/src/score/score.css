@@ -13,3 +13,4 @@
 @import './styles/comparison.css';
 @import '../focus.css';
 @import '@ossia/viewer/styles/tempo.css';
+@import './styles/export-failure.css';

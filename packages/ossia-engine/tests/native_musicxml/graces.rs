@@ -52,9 +52,11 @@ fn exports_goldberg_aria() {
             assert_eq!(measures.len(), 32);
             let graces = root.descendants().filter(|node| node.has_tag_name("grace"));
             assert_eq!(graces.clone().count(), 27);
-            assert!(graces
-                .into_iter()
-                .all(|g| g.attribute("slash") == Some("no")));
+            assert!(
+                graces
+                    .into_iter()
+                    .all(|g| g.attribute("slash") == Some("no"))
+            );
         },
     );
 }

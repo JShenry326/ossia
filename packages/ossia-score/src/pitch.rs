@@ -1,6 +1,7 @@
 use crate::{
-    index::{unsupported_token, Syntax},
-    tokenize, Mode, SourceMap, Token, TokenKind,
+    Mode, SourceMap, Token, TokenKind,
+    index::{Syntax, unsupported_token},
+    tokenize,
 };
 use ossia_types::{AppError, SourceSpan};
 use serde::{Deserialize, Serialize};
@@ -284,7 +285,7 @@ pub(crate) fn resolve_pitches_with_tokens(
                 branches = ranges;
             }
             "\\\\" if branches.is_empty() => {
-                return Ok(unsupported("voice separator outside simultaneous music"))
+                return Ok(unsupported("voice separator outside simultaneous music"));
             }
             ">>" => branches.clear(),
             _ => {}
@@ -368,14 +369,13 @@ pub(crate) fn resolve_pitches_with_tokens(
             } else {
                 if let Some((_, rel, old_ref, old_transpose, scoped_pitch)) =
                     states.pop_if(|s| s.0 == depth)
+                    && depth > 1
                 {
-                    if depth > 1 {
-                        if scoped_pitch {
-                            relative = rel;
-                            ref_di = old_ref;
-                        }
-                        transpose = old_transpose;
+                    if scoped_pitch {
+                        relative = rel;
+                        ref_di = old_ref;
                     }
+                    transpose = old_transpose;
                 }
                 depth = depth.saturating_sub(1);
             }

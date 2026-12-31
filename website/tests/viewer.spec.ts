@@ -142,6 +142,32 @@ test('audition, loop both staves and restore the practice session on a direct li
   await page.keyboard.press('Escape');
 });
 
+test('published fullscreen restores keyboard focus and only modals lock browser zoom', async ({
+  page,
+}) => {
+  await page.goto(score);
+  const fullscreen = page.getByRole('button', { name: '全屏', exact: true });
+  await expect(fullscreen).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document.documentElement, 'requestFullscreen', { value: undefined });
+  });
+  await fullscreen.click();
+  await page.getByRole('button', { name: '退出全屏', exact: true }).click();
+  await expect(fullscreen).toBeFocused();
+
+  const zoomAllowed = () =>
+    page.evaluate(() =>
+      document.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, cancelable: true })),
+    );
+  expect(await zoomAllowed()).toBe(true);
+  await page.locator('.topbar-export').click();
+  await expect(page.locator('.export-dialog')).toBeVisible();
+  expect(await zoomAllowed()).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.export-dialog')).toBeHidden();
+  expect(await zoomAllowed()).toBe(true);
+});
+
 test('try export settings without submitting or saving a password', async ({ page }) => {
   page.on('download', (download) => invalid.push(download.suggestedFilename()));
   await page.goto(score);
@@ -150,6 +176,7 @@ test('try export settings without submitting or saving a password', async ({ pag
   const choose = (name: string) =>
     dialog.locator('.export-format').filter({ hasText: name }).click();
   const file = dialog.getByLabel('文件名');
+  await choose('PDF');
   await file.click();
   await expect(file).toHaveCSS('outline-style', 'none');
   await expect(file).toHaveCSS('box-shadow', /0px 0px 0px 2px/);
@@ -157,6 +184,13 @@ test('try export settings without submitting or saving a password', async ({ pag
   await file.press('Enter');
   await expect(dialog).toBeVisible();
   const password = dialog.getByLabel('PDF 密码');
+  await expect(password).toHaveJSProperty('form', null);
+  const outline = dialog.getByLabel('增强字体兼容性', { exact: true });
+  await expect(outline).not.toBeChecked();
+  await dialog.getByRole('button', { name: '增强字体兼容性说明' }).hover();
+  await expect(dialog.getByRole('tooltip')).toContainText('文字无法搜索或复制');
+  await outline.click();
+  await expect(outline).toBeChecked();
   await password.fill('preview');
   await dialog.getByRole('button', { name: '显示密码' }).click();
   await expect(password).toHaveAttribute('type', 'text');
@@ -165,10 +199,11 @@ test('try export settings without submitting or saving a password', async ({ pag
   await expect(dialog.getByLabel('结束页')).toHaveValue(
     String(currentScore.render.manifest.pages.length),
   );
-  await dialog.getByLabel('包含绘画').click();
+  await dialog.getByLabel('包含绘图').click();
   await choose('PNG');
+  await expect(outline).toBeHidden();
   await expect(file).toHaveValue('练习曲');
-  await expect(dialog.getByLabel('包含绘画')).not.toBeChecked();
+  await expect(dialog.getByLabel('包含绘图')).not.toBeChecked();
   await dialog.getByLabel('像素宽度').fill('1024');
   const quality = dialog.getByRole('slider');
   await quality.press('ArrowLeft');
@@ -194,6 +229,7 @@ test('try export settings without submitting or saving a password', async ({ pag
   await page.locator('.topbar-export').click();
   await choose('PDF');
   await expect(password).toHaveValue('');
+  await expect(outline).not.toBeChecked();
   await expect(password).toHaveAttribute('type', 'password');
 });
 
@@ -316,7 +352,7 @@ test('retry a grouped annotation after local storage recovers', async ({ page })
   await expect(page.getByRole('button', { name: '2. 双手对齐' })).toHaveCount(2);
 });
 
-test('preview desktop tools without enabling writes or downloads', async ({ page }) => {
+test('preview desktop-only formats without enabling writes or downloads', async ({ page }) => {
   await page.goto(score);
   await page.locator('.score-title-trigger').click();
   await expect(page.getByRole('menuitemradio', { name: title.zh })).toHaveAttribute(
@@ -344,7 +380,7 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
   await expect(dialog).toContainText('在桌面版 Ossia 中可使用完整的导出功能。');
   await expect(dialog.locator('.export-preview-page img').first()).toBeVisible();
   await expect(dialog.getByRole('link')).toHaveAttribute('href', '../../download/');
-  await expect(dialog.locator('.export-format')).toHaveCount(6);
+  await expect(dialog.locator('.export-format')).toHaveCount(7);
   for (const format of ['png', 'midi', 'musicxml', 'wav', 'svg', 'pdf']) {
     await dialog
       .locator('.export-format')
@@ -354,6 +390,11 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
     await expect(dialog.locator('.export-settings :disabled')).toHaveCount(0);
     await expect(dialog.locator('.export-submit')).toBeDisabled();
   }
+  await dialog.locator('.export-format').filter({ hasText: 'WAV' }).click();
+  await expect(dialog.getByLabel('混响').locator('option:checked')).toHaveText(
+    '跟随乐谱（小型音乐厅）',
+  );
+  await dialog.getByLabel('混响').selectOption('off');
   await page.keyboard.press('Escape');
   await page.locator('.topbar-qr').click();
   await expect(page.locator('.score-qr-panel')).toContainText('扫码在移动设备上打开这份乐谱。');
@@ -364,9 +405,11 @@ test('preview desktop tools without enabling writes or downloads', async ({ page
   await expect(dialog).toContainText('仅保存在当前浏览器');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '乐谱设置' }).click();
-  await expect(dialog.locator('select').last()).toBeDisabled();
-  await dialog.getByRole('switch').click();
-  await dialog.locator('select').first().selectOption('en-US');
+  const settings = page.getByRole('dialog', { name: '乐谱设置' });
+  await expect(settings.locator('.score-settings-parts select').first()).toBeDisabled();
+  await expect(settings.getByLabel('混响')).toHaveValue('recitalHall');
+  await settings.getByRole('switch').click();
+  await settings.getByLabel('界面语言').selectOption('en-US');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.reload();
   await expect(page.locator('.score-title-trigger')).toHaveText(title.en);
@@ -477,7 +520,7 @@ test.describe('mobile catalog', () => {
     await expect(page.getByRole('button', { name: 'Export' })).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.overlay.interactive').first()).toBeInViewport({ ratio: 0.99 });
     await page.getByRole('button', { name: 'Export' }).tap();
-    await expect(page.getByRole('dialog').getByRole('button', { name: 'Export' })).toBeDisabled();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Export' })).toBeEnabled();
     await page.getByRole('button', { name: 'Close' }).tap();
     await page.getByRole('link', { name: 'Scores', exact: true }).tap();
     await expect(page).toHaveURL(new URL('/scores/', baseURL!).href);
@@ -513,9 +556,10 @@ test('draw, restore and erase local strokes', async ({ page }) => {
   await expect(layer.locator('polyline')).toHaveAttribute('stroke', '#ff3b30');
   await page.locator('.topbar-export').click();
   const dialog = page.getByRole('dialog');
+  await dialog.locator('.export-format').filter({ hasText: 'PDF' }).click();
   const ink = dialog.locator('.score-freehand-layer polyline');
   await expect(ink).toHaveAttribute('stroke', '#ff3b30');
-  await dialog.getByLabel('包含绘画').click();
+  await dialog.getByLabel('包含绘图').click();
   await expect(ink).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
@@ -698,4 +742,87 @@ test('display one source citation in both languages and distinguish the edition 
   await page.reload();
   await expect(page.locator('.score-playback-toggle')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copyright information' })).toHaveCount(0);
+});
+
+test('published reverb follows each score locally while instrument sounds stay read-only', async ({
+  page,
+}) => {
+  const open = async (path: string) => {
+    await page.goto(path);
+    await page.getByRole('button', { name: '乐谱设置' }).click();
+  };
+  const panel = page.getByRole('dialog', { name: '乐谱设置' });
+  const room = panel.getByLabel('混响');
+  await open(score);
+  await expect(room).toHaveValue('recitalHall');
+  const instrument = panel.locator('.score-settings-parts select').first();
+  const install = panel.getByText(/安装 Ossia 后即可更改/);
+  const hints = panel.getByRole('button', { name: '设置说明' });
+  await expect(instrument).toBeDisabled();
+  await expect(instrument).toHaveAccessibleDescription(/安装 Ossia 后即可更改/);
+  await expect(install).toBeHidden();
+  await expect(room).toHaveAccessibleDescription('当前浏览器会记住这首乐谱的混响。');
+  const rows = panel.locator('.score-appearance-row');
+  const offsets = () =>
+    rows.evaluateAll((items) =>
+      items.map((row) => {
+        const control = row.querySelector('select, [role="switch"]')!;
+        return control.getBoundingClientRect().top - row.getBoundingClientRect().top;
+      }),
+    );
+  const original = await offsets();
+  const first = await room.boundingBox();
+  await hints.click();
+  await expect(install).toBeVisible();
+  await expect(hints).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(hints).toBeFocused();
+  await expect(hints).not.toHaveCSS('box-shadow', 'none');
+  expect(await offsets()).toEqual(original);
+  expect(await room.boundingBox()).toEqual(first);
+  await hints.click();
+  await expect(install).toBeHidden();
+  expect(await offsets()).toEqual(original);
+  await room.selectOption('off');
+  await open('/zh/scores/' + scores[1]!.slug + '/');
+  await expect(room).toHaveValue('recitalHall');
+  await room.selectOption('church');
+  await open(score);
+  await expect(room).toHaveValue('off');
+  await open('/zh/scores/' + scores[1]!.slug + '/');
+  await expect(room).toHaveValue('church');
+  await panel.getByRole('button', { name: '设置说明' }).click();
+});
+
+test('published reverb changes during playback even when storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    const proto = ConvolverNode.prototype;
+    const buffer = Object.getOwnPropertyDescriptor(proto, 'buffer')!;
+    Object.defineProperty(proto, 'buffer', {
+      ...buffer,
+      set(value: AudioBuffer | null) {
+        buffer.set!.call(this, value);
+        if (value) document.body.dataset.room = String(value.duration);
+      },
+    });
+    for (const method of ['getItem', 'setItem'] as const) {
+      const original = Object.getOwnPropertyDescriptor(Storage.prototype, method)!.value;
+      Storage.prototype[method] = function (key: string, ...args: string[]) {
+        if (key.startsWith('ossia:reverb:')) throw new DOMException('Blocked', 'SecurityError');
+        return original.call(this, key, ...args);
+      };
+    }
+  });
+  await page.goto(score);
+  const play = page.locator('.score-playback-toggle');
+  await play.click();
+  const duration = () => page.evaluate(() => Number(document.body.dataset.room));
+  await expect.poll(duration).toBeCloseTo(1.2);
+  await page.getByRole('button', { name: '乐谱设置' }).click();
+  const room = page.getByLabel('混响');
+  await room.selectOption('church');
+  await expect.poll(duration).toBeCloseTo(3.2);
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await expect(room).toHaveValue('church');
 });

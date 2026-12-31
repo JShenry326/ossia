@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -104,39 +105,17 @@ jobs:
   documentation:
     needs: metadata
     if: needs.metadata.outputs.current == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    outputs:
-      hash: ${{ steps.docs.outputs.hash }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: pnpm/setup@v3.1.2
-        with:
-          version: 12.4.1
-          runtime: node@24.22.2
-          cache: true
-          install: false
-      - run: pnpm install --frozen-lockfile
-      - id: docs
-        run: |
-          pnpm generate:docs
-          echo "hash=$(jq -r .contentHash vendor/docs/lilypond/*/manifest.json)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: offline-documentation
-          if-no-files-found: error
-          path: vendor/docs/lilypond
+    uses: ./.github/workflows/release-docs.yml
 
-  mini:
+  native-macos:
+    name: macOS packaging controller
     needs: [metadata, documentation, verify]
-    if: >-
-      github.repository == 'micooz/ossia' && needs.metadata.outputs.current == 'true' &&
-      vars.OSSIA_MINI_RELEASE_MODE == 'prefer'
+    if: github.repository == 'micooz/ossia' && needs.metadata.outputs.current == 'true'
     runs-on: ubuntu-latest
     permissions:
       actions: write
       contents: read
-    timeout-minutes: 53
+    timeout-minutes: 145
     continue-on-error: true
     outputs:
       arm64: ${{ steps.arm64.outcome }}
@@ -155,8 +134,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.dispatch.outputs.id }}
-          name: candidates
-          path: ${{ runner.temp }}
+          pattern: candidates*
+          path: ${{ runner.temp }}/incoming
       - id: accept
         env:
           BINDING: ${{ steps.dispatch.outputs.binding }}
@@ -180,129 +159,87 @@ jobs:
           path: ${{ runner.temp }}/verified/x86_64
 
   hosted-macos:
-    needs: [metadata, documentation, verify, mini]
+    name: macOS · emergency build
+    needs: [metadata, documentation, verify, native-macos]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
       needs.documentation.result == 'success' && needs.verify.result == 'success' &&
-      (needs.mini.outputs.arm64 != 'success' || needs.mini.outputs.intel != 'success')
+      (needs.native-macos.outputs.arm64 != 'success' || needs.native-macos.outputs.intel != 'success')
     strategy:
       fail-fast: false
       matrix:
-        arch: ${{ fromJSON(needs.mini.outputs.arm64 == 'success' && '["x86_64"]' || needs.mini.outputs.intel == 'success' && '["arm64"]' || '["arm64","x86_64"]') }}
-    runs-on: ${{ matrix.arch == 'arm64' && 'macos-latest' || 'macos-15-intel' }}
-    timeout-minutes: 60
-    env:
-      TARGET: ${{ matrix.arch == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@1.92.0
-        with:
-          targets: ${{ env.TARGET }}
-      - uses: pnpm/setup@v3.1.2
-        with:
-          version: 12.4.1
-          runtime: node@24
-          cache: true
-          install: false
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-${{ env.TARGET }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - run: pnpm install --frozen-lockfile
-      - run: node scripts/engine/engine.mjs install --target=darwin-${{ matrix.arch }} --download
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: offline-documentation
-          path: vendor/docs/lilypond
-      - run: pnpm package --target=darwin-${{ matrix.arch }} --release-tag=${{ needs.metadata.outputs.tag }}
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: build-macos-${{ matrix.arch }}
-          overwrite: true
-          if-no-files-found: error
-          path: artifacts/macos-${{ matrix.arch }}
+        arch: ${{ fromJSON(needs.native-macos.outputs.arm64 == 'success' && '["x86_64"]' || needs.native-macos.outputs.intel == 'success' && '["arm64"]' || '["arm64","x86_64"]') }}
+    uses: ./.github/workflows/hosted-package.yml
+    with:
+      target: darwin-${{ matrix.arch }}
+      tag: ${{ needs.metadata.outputs.tag }}
+      docs: ${{ needs.documentation.outputs.hash }}
 
-  windows:
-    needs: [metadata, documentation]
-    if: needs.metadata.outputs.current == 'true'
-    runs-on: windows-2022
-    timeout-minutes: 60
+  native-windows:
+    name: Windows packaging controller
+    needs: [metadata, documentation, verify]
+    if: github.repository == 'micooz/ossia' && needs.metadata.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    timeout-minutes: 145
+    continue-on-error: true
+    outputs:
+      accepted: ${{ steps.promote.outcome }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@1.92.0
-        with:
-          targets: x86_64-pc-windows-msvc
-      - uses: pnpm/setup@v3.1.2
-        with:
-          version: 12.4.1
-          runtime: node@24
-          cache: true
-          install: false
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - run: pnpm install --frozen-lockfile
-      - name: Install locked engine (Windows)
-        run: node scripts/engine/engine.mjs install --target=mingw-x86_64 --download --skip-native
-      - name: Prepare verified NSIS toolchain
+          persist-credentials: false
+      - id: dispatch
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          function Download-Verified($repo, $tag, $name, $digest) {
-            $file = Join-Path $env:RUNNER_TEMP $name
-            for ($attempt = 1; $attempt -le 3; $attempt++) {
-              Remove-Item $file -Force -ErrorAction SilentlyContinue
-              gh release download $tag --repo $repo --pattern $name --output $file
-              if ($LASTEXITCODE -eq 0 -and (Get-FileHash $file -Algorithm SHA256).Hash -eq $digest) {
-                return $file
-              }
-              Write-Warning "Download or checksum failed for $name (attempt $attempt)"
-              Start-Sleep -Seconds 2
-            }
-            throw "Unable to download verified $name"
-          }
-          $archive = Download-Verified 'tauri-apps/binary-releases' 'nsis-3.11' 'nsis-3.11.zip' 'c7d27f780ddb6cffb4730138cd1591e841f4b7edb155856901cdf5f214394fa1'
-          $plugin = Download-Verified 'tauri-apps/nsis-tauri-utils' 'nsis_tauri_utils-v0.5.3' 'nsis_tauri_utils.dll' '5ba143b5db4a87d32d6e7802e033330aae56cbceabe0d1e3ba41948385ad4709'
-          $tools = Join-Path $env:LOCALAPPDATA 'tauri'
-          New-Item -ItemType Directory -Force $tools | Out-Null
-          Expand-Archive -Path $archive -DestinationPath $tools -Force
-          Move-Item (Join-Path $tools 'nsis-3.11') (Join-Path $tools 'NSIS')
-          $plugins = Join-Path $tools 'NSIS/Plugins/x86-unicode/additional'
-          New-Item -ItemType Directory -Force $plugins | Out-Null
-          Copy-Item $plugin (Join-Path $plugins 'nsis_tauri_utils.dll')
+          TAG_OBJECT: ${{ needs.metadata.outputs.object }}
+          DOCS_HASH: ${{ needs.documentation.outputs.hash }}
+          RELEASE_PLATFORM: windows
+        run: node scripts/ci/dispatch-release.mjs
       - uses: actions/download-artifact@v8.0.2
+        if: steps.dispatch.outputs.id != ''
         with:
-          name: offline-documentation
-          path: vendor/docs/lilypond
-
-      - name: Package with offline documentation
-        run: pnpm package --target=mingw-x86_64 --release-tag=${{ needs.metadata.outputs.tag }}
-      - uses: actions/upload-artifact@v7.0.2
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.dispatch.outputs.id }}
+          name: candidates
+          path: ${{ runner.temp }}
+      - name: Verify Windows release identity
+        if: steps.dispatch.outputs.id != ''
+        env:
+          BINDING: ${{ steps.dispatch.outputs.binding }}
+          DOCS_HASH: ${{ needs.documentation.outputs.hash }}
+        run: python3 scripts/ci/accept-windows.py
+      - id: promote
+        if: steps.dispatch.outputs.id != ''
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: build-windows-x86_64
+          path: ${{ runner.temp }}/verified/windows
           if-no-files-found: error
-          path: artifacts/windows-x86_64
+          overwrite: true
 
-  sounds:
-    needs: [metadata, verify, windows, mini, hosted-macos]
+  hosted-windows:
+    name: Windows · emergency build
+    needs: [metadata, documentation, verify, native-windows]
     if: >-
       !cancelled() && needs.metadata.outputs.current == 'true' &&
-      needs.verify.result == 'success' && needs.windows.result == 'success' &&
+      needs.verify.result == 'success' && needs.documentation.result == 'success' && needs.native-windows.outputs.accepted != 'success'
+    uses: ./.github/workflows/hosted-package.yml
+    with:
+      target: mingw-x86_64
+      tag: ${{ needs.metadata.outputs.tag }}
+      docs: ${{ needs.documentation.outputs.hash }}
+
+  sounds:
+    needs: [metadata, verify, hosted-windows, native-windows, native-macos, hosted-macos]
+    if: >-
+      !cancelled() && needs.metadata.outputs.current == 'true' &&
+      needs.verify.result == 'success' &&
+      (needs.hosted-windows.result == 'success' || needs.native-windows.outputs.accepted == 'success') &&
       (needs.hosted-macos.result == 'success' ||
-       (needs.mini.outputs.arm64 == 'success' && needs.mini.outputs.intel == 'success'))
+       (needs.native-macos.outputs.arm64 == 'success' && needs.native-macos.outputs.intel == 'success'))
     uses: ./.github/workflows/publish-mirror.yml
     with:
       sounds_tag: ${{ needs.metadata.outputs.tag }}
@@ -326,7 +263,6 @@ jobs:
           node-version: 24
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false

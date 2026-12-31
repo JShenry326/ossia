@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "revision": "93699f1ad081cef5d30b192c654883323357980feb8007fe91f388dedcd403ef",
+  "instruments": [
+    "flute",
+    "guitar"
+  ],
+  "render": {
+    "renderKey": "003779a6ab8a56ee1f484cf2352619a60b3a19a4b864285cc1812e497587e493",
+    "manifest": {
+      "sourceHash": "2e6fe5d4eab8d3040d1fdbcc7e9f968ee4a7f084fae212fb7f4cdd31663559b8",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "87d17a33837eb7c2bd49f6186211416ae19a1ab0c2c8035838909a7702a4d2e1",
+          "bytes": 166550
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "55a1e6a6e591390c18e272855a87bad6cf050060e78d713ea7b255f0dae8f0de",
+    "bytes": 1153
+  },
+  "slug": "cherry-tree-carol",
+  "title": {
+    "zh": "樱桃树颂歌",
+    "en": "The Cherry Tree Carol"
+  },
+  "order": 24,
+  "subtitle": {
+    "zh": "长笛与吉他 · 和弦与六线谱",
+    "en": "Flute & guitar · Chords and TAB"
+  },
+  "author": {
+    "zh": "传统曲调",
+    "en": "Traditional"
+  },
+  "source": {
+    "zh": "《圣诞颂歌》· 1922",
+    "en": "Christmas Carols (1922)"
+  },
+  "categories": [
+    "guitar"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Christmas Carols (1922), The Cherry Tree Carol",
+    "sourceUrl": "https://www.gutenberg.org/files/72492/72492-h/images/cherrytree.jpg",
+    "adaptation": {
+      "zh": "长笛演奏原谱旋律，吉他以三拍子分解和弦伴奏，附和弦标记。",
+      "en": "The flute carries the printed tune over a new guitar accompaniment in triple time, with chord symbols."
+    }
+  }
+}

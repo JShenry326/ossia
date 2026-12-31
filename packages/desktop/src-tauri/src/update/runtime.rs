@@ -1,13 +1,14 @@
 //! Tauri commands and lifecycle wiring for the desktop updater.
 
 use super::{
+    InstallOutcome, UpdateService,
     schedule::{self, NextCheck},
-    version, InstallOutcome, UpdateService,
+    version,
 };
-use crate::{config, storage, window, Management};
+use crate::{Management, config, storage, window};
 use ossia_backend::{
-    ipc, preferences as preference_store, server, AppError, ErrorCode, ManagementPreferences,
-    Result, UiPreferences, UpdateChannel, UpdateSnapshot, UpdateSource, UpdateState,
+    AppError, ErrorCode, ManagementPreferences, Result, UiPreferences, UpdateChannel,
+    UpdateSnapshot, UpdateSource, UpdateState, ipc, preferences as preference_store, server,
 };
 use tauri::Emitter;
 
@@ -105,20 +106,18 @@ pub(crate) fn start_update_schedule(app: tauri::AppHandle, management: Managemen
     if let Ok(config) = &management.config {
         let saved = ossia_backend::update_status::read(&config.home);
         let preferences = ossia_backend::preferences::load(&config.home);
-        if let (Ok(Some(saved)), Ok(preferences)) = (saved, preferences) {
-            if saved.current != update.snapshot().current
+        if let (Ok(Some(saved)), Ok(preferences)) = (saved, preferences)
+            && (saved.current != update.snapshot().current
                 || saved.source != preferences.update_source
-                || saved.channel != channel(&preferences)
-            {
-                if let Err(error) = ossia_backend::update_status::clear(&config.home) {
-                    eprintln!("ossia: cannot clear update status: {error}");
-                    ossia_backend::diagnostics::event(
-                        "warn",
-                        "update.storage_failed",
-                        serde_json::json!({"phase":"clear-status"}),
-                    );
-                }
-            }
+                || saved.channel != channel(&preferences))
+            && let Err(error) = ossia_backend::update_status::clear(&config.home)
+        {
+            eprintln!("ossia: cannot clear update status: {error}");
+            ossia_backend::diagnostics::event(
+                "warn",
+                "update.storage_failed",
+                serde_json::json!({"phase":"clear-status"}),
+            );
         }
     }
     let handle = app.clone();

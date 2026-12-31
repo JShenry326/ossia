@@ -6,7 +6,6 @@ import type {
   ManagementScorePreview,
   ManagementScoreSummary,
   ManagementSnapshot,
-  OssiaOmrSettingsChange,
   StorageCleanupReport,
   StorageStatus,
   UpdateSnapshot,
@@ -87,7 +86,7 @@ export function installManagementBridge(raw: string, createModels: typeof create
         event?: string;
         handler?: number;
         agentId?: string;
-        change?: AgentsChange | ManagementPreferencesChange | OssiaOmrSettingsChange;
+        change?: AgentsChange | ManagementPreferencesChange;
         args?: {
           limit?: number;
           offset?: number;
@@ -139,28 +138,6 @@ export function installManagementBridge(raw: string, createModels: typeof create
           status.runtime.webBaseUrl = preferences.lanAccess
             ? 'http://192.168.1.20:3212'
             : 'http://127.0.0.1:3212';
-        }
-        return { ...preferences };
-      }
-      if (
-        command === 'management_ossia_omr_settings_set' &&
-        args?.change &&
-        'clearToken' in args.change
-      ) {
-        preferences.ossiaOmrProvider = args.change.provider;
-        if (args.change.enabled != null) preferences.ossiaOmrEnabled = args.change.enabled;
-        if (args.change.clearToken) {
-          if (args.change.provider === 'ossia') preferences.ossiaOmrTokenMasked = null;
-          else preferences.ossiaOmrCustomTokenMasked = null;
-        } else if (args.change.token) {
-          const masked = `••••••••${args.change.token.slice(-4)}`;
-          if (args.change.provider === 'ossia') preferences.ossiaOmrTokenMasked = masked;
-          else preferences.ossiaOmrCustomTokenMasked = masked;
-        }
-        if (args.change.clearUrl) {
-          preferences.ossiaOmrUrl = null;
-        } else if (args.change.url !== null && args.change.url !== undefined) {
-          preferences.ossiaOmrUrl = args.change.url;
         }
         return { ...preferences };
       }

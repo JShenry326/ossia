@@ -1,4 +1,4 @@
-use super::{engraved, groups::NoteGroupBuild, note_groups, seconds_at, system_spans, MeasureTime};
+use super::{MeasureTime, engraved, groups::NoteGroupBuild, note_groups, seconds_at, system_spans};
 use crate::{MidiFile, ScoreIndex, ScoreLayout};
 use ossia_types::{AppError, PlaybackSystemSpan};
 use std::collections::{BTreeMap, HashMap};
@@ -9,7 +9,7 @@ mod order;
 mod practice;
 mod sections;
 pub(super) use folded::{expand, tick_runs};
-pub(super) use practice::practice_grid;
+pub(super) use practice::{metered_grid, practice_grid};
 
 /// Link source offsets to written bars without requiring bar checks in each voice.
 /// Grace events borrow time from the surrounding notes and cannot define a bar.
@@ -110,7 +110,9 @@ impl Visits {
         }
         if !times.is_empty() {
             let measured = Self::measured(index, layout, midi, times, ppqn);
-            if measured.is_some() || !index.source().contains(r"\partial") {
+            let extra_visits = times.len() > index.max_measures as usize
+                && index.voices.iter().any(|v| !v.music_fragments.is_empty());
+            if measured.is_some() || (!extra_visits && !index.source().contains(r"\partial")) {
                 return measured;
             }
         }

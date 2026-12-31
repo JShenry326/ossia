@@ -1,7 +1,7 @@
 use super::*;
 use midly::{
-    num::{u15, u28, u4, u7},
     Header, TrackEvent,
+    num::{u4, u7, u15, u28},
 };
 
 #[test]

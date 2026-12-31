@@ -34,7 +34,13 @@ Stop on unsupported platforms.
 | ----------------------- | ------------- | ----------------------- |
 | macOS 15+ Apple Silicon | darwin-arm64  | ossia-darwin-arm64.dmg  |
 | macOS 12+ Intel         | darwin-amd64  | ossia-darwin-amd64.dmg  |
-| Windows 10/11 x64       | windows-amd64 | ossia-windows-amd64.exe |
+| Windows 10 1809+ x64    | windows-amd64 | ossia-windows-amd64.exe |
+
+Windows requires build 17763 or later. If Microsoft Edge WebView2 Runtime
+is missing, the installer tries to download it. If the download fails,
+install WebView2 offline before retrying. Open scores in a current version
+of Chrome, Edge, Firefox or Safari. Internet Explorer and legacy versions
+of Microsoft Edge are unsupported.
 
 Probe both links in parallel over HTTPS. Use the first redirect from each
 source to identify its versioned installer URL. Choose the newest stable

@@ -19,14 +19,15 @@ concurrency:
 
 jobs:
   route-macos:
+    name: macOS · Self-hosted (${{ vars.OSSIA_MACOS_MODE == 'prefer' && 'preferred' || vars.OSSIA_MACOS_MODE == 'shadow' && 'shadow' || 'disabled' }})
     if: >-
       github.repository == 'micooz/ossia' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && github.ref_protected &&
       github.workflow_ref == 'micooz/ossia/.github/workflows/check.yml@refs/heads/main' &&
-      (vars.OSSIA_MINI_MODE == 'shadow' || vars.OSSIA_MINI_MODE == 'prefer')
+      (vars.OSSIA_MACOS_MODE == 'shadow' || vars.OSSIA_MACOS_MODE == 'prefer')
     continue-on-error: true
     runs-on: ubuntu-latest
-    environment: mini-controller
+    environment: native-controller
     timeout-minutes: 28
     outputs:
       route: ${{ steps.route.outputs.route }}
@@ -36,31 +37,36 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /scripts/ci/mini.mjs
-            /.github/actions/mini-controller/
+            /scripts/ci/native.mjs
+            /.github/actions/native-controller/
       - id: route
-        uses: ./.github/actions/mini-controller
+        uses: ./.github/actions/native-controller
         with:
-          client-id: ${{ vars.MINI_CLIENT_ID }}
-          private-key: ${{ secrets.MINI_PRIVATE_KEY }}
-          revision: ${{ vars.MINI_REVISION }}
-          mode: ${{ vars.OSSIA_MINI_MODE }}
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
+          mode: ${{ vars.OSSIA_MACOS_MODE }}
 
   hosted-macos:
+    name: macOS · GitHub-hosted
     needs: route-macos
     if: >-
       !cancelled() && needs.route-macos.outputs.route != 'passed' &&
       needs.route-macos.outputs.route != 'failed'
     runs-on: macos-latest
     timeout-minutes: 60
+    env:
+      HOSTED_ROLE: ${{ needs.route-macos.result != 'skipped' && vars.OSSIA_MACOS_MODE == 'prefer' && 'fallback' || 'required' }}
     steps:
+      - name: macOS · GitHub-hosted (${{ env.HOSTED_ROLE }})
+        shell: bash
+        run: echo "### macOS · GitHub-hosted ($HOSTED_ROLE)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@1.92.0
         with:
           components: rustfmt, clippy
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -75,15 +81,6 @@ jobs:
           key: check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             check-v1-${{ runner.os }}-aarch64-apple-darwin-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
-      - name: Restore release dependency cache
-        if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-aarch64-apple-darwin-cargo-${{ hashFiles('**/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
       - name: Verify macOS disk image detach and compression
         run: bash scripts/ci/check-macos.sh disk
@@ -150,7 +147,6 @@ jobs:
           components: rustfmt
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -161,6 +157,7 @@ jobs:
       - run: pnpm check:mcp
       - run: pnpm test:scripts:portable
       - run: python3 tests/scripts/ci/test_accept_macos.py
+      - run: python3 tests/scripts/ci/test_accept_windows.py
       - name: Check benchmark evaluators
         run: |
           bench_venv="$RUNNER_TEMP/ossia-bench-venv"
@@ -170,19 +167,58 @@ jobs:
             xargs -0 -r -n 1 "$bench_venv/bin/python" -m unittest -v
       - run: pnpm exec vp test tests/scripts/platform/unix
       - run: cargo fmt --all -- --check
-      - run: cargo test -p ossia-score -p ossia-types -p ossia-api -p ossia-models --lib --bins --tests -- --test-threads=1
+      - run: cargo test -p ossia-score -p ossia-types -p ossia-models --lib --bins --tests -- --test-threads=1
 
-  check-windows:
+  route-windows:
+    name: Windows · Self-hosted (${{ vars.OSSIA_WINDOWS_MODE == 'prefer' && 'preferred' || vars.OSSIA_WINDOWS_MODE == 'shadow' && 'shadow' || 'disabled' }})
+    if: >-
+      github.repository == 'micooz/ossia' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.workflow_ref == 'micooz/ossia/.github/workflows/check.yml@refs/heads/main' &&
+      (vars.OSSIA_WINDOWS_MODE == 'shadow' || vars.OSSIA_WINDOWS_MODE == 'prefer')
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    environment: native-controller
+    timeout-minutes: 48
+    outputs:
+      route: ${{ steps.route.outputs.route }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/ci/native.mjs
+            /.github/actions/native-controller/
+      - id: route
+        uses: ./.github/actions/native-controller
+        with:
+          platform: windows
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
+          mode: ${{ vars.OSSIA_WINDOWS_MODE }}
+
+  hosted-windows:
+    name: Windows · GitHub-hosted
+    needs: route-windows
+    if: >-
+      !cancelled() && needs.route-windows.outputs.route != 'passed' &&
+      needs.route-windows.outputs.route != 'failed'
     runs-on: windows-2022
     timeout-minutes: 60
+    env:
+      HOSTED_ROLE: ${{ needs.route-windows.result != 'skipped' && vars.OSSIA_WINDOWS_MODE == 'prefer' && 'fallback' || 'required' }}
     steps:
+      - name: Windows · GitHub-hosted (${{ env.HOSTED_ROLE }})
+        shell: bash
+        run: echo "### Windows · GitHub-hosted ($HOSTED_ROLE)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@1.92.0
         with:
           components: rustfmt, clippy
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -197,22 +233,56 @@ jobs:
           key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
-      - name: Restore release dependency cache
-        if: steps.check-cache.outputs.cache-hit != 'true' && steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm check:mcp
       - run: pnpm build:ui
       - name: Windows script regression
         run: pnpm exec vp test tests/scripts/platform/windows
+      - name: Install browser test runtime
+        run: pnpm --filter @ossia/ui exec playwright install chrome
+      - name: Platform keyboard regression
+        id: keyboard
+        run: pnpm --filter @ossia/ui exec playwright test --project=browser tests/score/annotation-platform.browser.spec.ts
+      - name: Upload browser failure traces
+        if: failure() && steps.keyboard.outcome == 'failure'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-failures-windows-2022
+          path: packages/ui/test-results/browser/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test Windows workspace
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER: python -S ${{ github.workspace }}/scripts/ci/run-windows-test.py
+        run: cargo test --workspace --lib --bins --tests
+      - name: Save check cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+          key: ${{ steps.check-cache.outputs.cache-primary-key }}
+
+  check-windows:
+    needs: [route-windows, hosted-windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require a successful Windows check
+        env:
+          ROUTE: ${{ needs.route-windows.outputs.route }}
+          HOSTED: ${{ needs.hosted-windows.result }}
+        run: |
+          case "$ROUTE/$HOSTED" in
+            passed/skipped|hosted/success|/success) exit 0 ;;
+            *) echo "Windows checks failed or incomplete"; exit 1 ;;
+          esac
 
   test-browser-audition:
     runs-on: ubuntu-latest
@@ -222,7 +292,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -252,7 +321,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -295,7 +363,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -327,31 +394,6 @@ jobs:
         env:
           OSSIA_TEST_EXECUTABLE: ${{ github.workspace }}/target/debug/ossia-desktop
 
-  test-browser-platform-keyboard:
-    runs-on: windows-2022
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: pnpm/setup@v3.1.2
-        with:
-          version: 12.4.1
-          runtime: node@24
-          cache: true
-          install: false
-      - run: pnpm install --frozen-lockfile
-      - name: Install browser test runtime
-        run: pnpm --filter @ossia/ui exec playwright install chrome
-      - name: Platform keyboard regression
-        run: pnpm --filter @ossia/ui exec playwright test --project=browser tests/score/annotation-platform.browser.spec.ts
-      - name: Upload browser failure traces
-        if: failure()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: browser-failures-windows-2022
-          path: packages/ui/test-results/browser/
-          if-no-files-found: ignore
-          retention-days: 7
-
   test-engine-formats:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -364,7 +406,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false
@@ -378,23 +419,21 @@ jobs:
         run: pnpm verify:jianpu
       - name: Verify MusicXML export
         run: pnpm verify:musicxml
-      - name: Verify LilyPond migration and native score imports
+      - name: Verify LilyPond migration and compilation
         run: |
           cargo test -p ossia-convert-ly --test differential official_rules -- --ignored
-          cargo test -p ossia-engine --test native_engine native_convert_ly -- --ignored
-          cargo test -p ossia-library --test native_library native_import -- --ignored --test-threads=1
-      - name: Verify native compilation, repeats and long-score selection
-        run: |
           cargo test -p ossia-engine --lib compile::tests:: -- --ignored --test-threads=1
-          cargo test -p ossia-engine --test native_engine -- --ignored --exact --test-threads=1 \
-            native_playback_expands_folded_volta_on_the_same_printed_notes \
-            native_ossia_converter_lyrics_render_and_measures_are_locatable
-          cargo test -p ossia-engine --test native_selection -- --ignored --exact \
-            long_score_preserves_dot_and_accidental_owners_across_pages
-      - name: Verify native playback ornaments
-        run: cargo test -p ossia-engine --test native_playback_ornaments -- --ignored --test-threads=1
-      - name: Verify native drums
-        run: cargo test -p ossia-engine --test native_drums -- --ignored --test-threads=1
+      - name: Install fonts for native PDF checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-dejavu-core
+      - name: Verify native engine, selection, playback and library workflows
+        env:
+          OSSIA_TEST_LY_INPUTS: ${{ github.workspace }}/tests/fixtures/inputs/inline-staff.ly
+        run: |
+          cargo test --no-fail-fast -p ossia-engine -p ossia-library \
+            --test native_engine --test native_selection --test native_playback_ornaments \
+            --test native_drums --test native_library -- --include-ignored --test-threads=2
       - name: Verify MusicXML converter corpus
         id: musicxml-corpus
         env:
@@ -421,54 +460,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  test-workspace-windows:
-    runs-on: windows-2022
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: dtolnay/rust-toolchain@1.92.0
-      - uses: pnpm/setup@v3.1.2
-        with:
-          version: 12.4.1
-          runtime: node@24
-          cache: true
-          install: false
-      - name: Restore Rust check cache
-        id: check-cache
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/debug
-          key: check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            check-v1-${{ runner.os }}-x86_64-pc-windows-msvc-rust-1.92.0-${{ hashFiles('**/Cargo.lock') }}-
-      - name: Restore release dependency cache
-        if: steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-x86_64-pc-windows-msvc-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build:ui
-      - name: Test Windows workspace
-        env:
-          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER: python -S ${{ github.workspace }}/scripts/ci/run-windows-test.py
-        run: cargo test --workspace --lib --bins --tests
-      - name: Save check cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check-cache.outputs.cache-matched-key == ''
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/debug
-          key: ${{ steps.check-cache.outputs.cache-primary-key }}
-
   # Score verification needs the linux-x86_64 entry in vendor/ENGINE.lock.
   verify-score-fixtures:
     runs-on: ubuntu-latest
@@ -478,7 +469,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.92.0
       - uses: pnpm/setup@v3.1.2
         with:
-          version: 12.4.1
           runtime: node@24
           cache: true
           install: false

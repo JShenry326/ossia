@@ -57,7 +57,9 @@ fn worker_rejects_incomplete_arguments() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("invalid Copisteria worker arguments"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("invalid Copisteria worker arguments")
+    );
 }
 
 #[test]

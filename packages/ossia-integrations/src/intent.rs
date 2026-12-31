@@ -1,6 +1,6 @@
 //! Resolve connection intent from the existing store, independently of host
 //! availability, plugin enablement and inspection errors.
-use crate::{record::ManagedStore, AgentAdapter, ClientPolicy, ManagedRecord};
+use crate::{AgentAdapter, ClientPolicy, ManagedRecord, record::ManagedStore};
 
 #[cfg(test)]
 #[path = "../tests/intent.rs"]

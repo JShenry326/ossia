@@ -1,4 +1,4 @@
-use super::{compile_playback, MidiFile};
+use super::{MidiFile, compile_playback};
 
 fn original_velocity(midi: &MidiFile, pitch: u8) -> u8 {
     midi.tracks
@@ -154,7 +154,7 @@ fn shared_levels_follow_the_engines_dynamic_scale() {
 
 #[test]
 #[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
-fn inferred_pedal_respects_the_keyboard_and_written_pedal() {
+fn unmarked_piano_chords_release_at_the_written_time() {
     let source = r#"\version "2.27.6"
 \score {
   \new PianoStaff <<
@@ -168,23 +168,7 @@ fn inferred_pedal_respects_the_keyboard_and_written_pedal() {
     assert!(midi.sustain.is_empty());
     let bass = playback.notes.iter().find(|n| n.pitch == 36).unwrap();
     assert_eq!(bass.duration_seconds, 0.5);
-    assert!(bass.sounding_duration_seconds() > 0.7);
-    assert!(bass.sounding_duration_seconds() <= 1.);
-    let mut override_note = bass.clone();
-    override_note.instrument = ossia_types::SampleInstrument::Guitar;
-    assert_eq!(override_note.sounding_duration_seconds(), 0.5);
-    assert!(playback
-        .notes
-        .iter()
-        .filter(|n| n.pitch == 43)
-        .all(|n| n.piano_sustain_seconds.is_none()));
-    let explicit = source.replace("d'' e''", r"d''\sustainOn e''\sustainOff");
-    let (_, midi, playback, _) = compile_playback(&explicit);
-    assert!(!midi.sustain.is_empty());
-    assert!(playback
-        .notes
-        .iter()
-        .all(|n| n.piano_sustain_seconds.is_none()));
+    assert_eq!(bass.sounding_duration_seconds(), 0.5);
 }
 
 #[test]

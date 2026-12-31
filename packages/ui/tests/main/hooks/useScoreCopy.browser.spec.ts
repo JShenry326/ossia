@@ -69,7 +69,7 @@ test('plain text stays editable and a score ticket with an HTML preview still co
       ticket: '00000000-0000-4000-8000-000000000002',
       origin: 'http://192.168.1.20:3211',
     };
-    dataTransfer.setData('text/plain', 'ossia-score-v1 ' + JSON.stringify(offer));
+    dataTransfer.setData('text/plain', 'ossia-score-v2 ' + JSON.stringify(offer));
     dataTransfer.setData('text/html', '<span data-ossia-preview=""></span>');
     document.body.dispatchEvent(
       new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer }),

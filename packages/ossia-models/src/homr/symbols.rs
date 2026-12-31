@@ -4,9 +4,9 @@
 
 use crate::homr::contours::find_contours;
 use crate::homr::ellipse::fit_ellipse;
-use crate::homr::geom::{box_points_f32, min_area_rect_raw, RBox, NO_FRAGMENT};
+use crate::homr::geom::{NO_FRAGMENT, RBox, box_points_f32, min_area_rect_raw};
 use crate::homr::polygon::{ellipse2poly, polygons_overlap};
-use crate::homr::staff::{estimate_unit_size_from_clefs, Fragments};
+use crate::homr::staff::{Fragments, estimate_unit_size_from_clefs};
 
 /// homr's RotatedBoundingBox / BoundingEllipse: the box as OpenCV gave it
 /// (`raw`), normalised (angle in [-45, 45]), its polygon and its contour.
@@ -192,15 +192,15 @@ pub fn rotated_boxes(
             continue;
         }
         let b = Shape::rect(raw, c);
-        if let Some((a, bb)) = min_size {
-            if b.w < a || b.h < bb {
-                continue;
-            }
+        if let Some((a, bb)) = min_size
+            && (b.w < a || b.h < bb)
+        {
+            continue;
         }
-        if let Some((a, bb)) = max_size {
-            if (a > 0.0 && b.w > a) || (bb > 0.0 && b.h > bb) {
-                continue;
-            }
+        if let Some((a, bb)) = max_size
+            && ((a > 0.0 && b.w > a) || (bb > 0.0 && b.h > bb))
+        {
+            continue;
         }
         boxes.push(b);
     }

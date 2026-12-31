@@ -1,6 +1,6 @@
 //! Source-neutral release feed model.
 
-use super::{github, ossia, target::Target, Error, Result};
+use super::{Error, Result, github, ossia, target::Target};
 use ossia_types::{UpdateChannel, UpdateSource};
 use serde::Deserialize;
 use std::sync::Arc;

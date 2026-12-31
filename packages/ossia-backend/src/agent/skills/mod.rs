@@ -1,11 +1,11 @@
 //! Local skill storage shared by the desktop window and agent guide.
 use crate::{
-    invalid, storage, AgentSkillChange, AgentSkillDetail, AgentSkillFilter, AgentSkillSummary,
-    AppError, BuiltinSkillGroup, ContentHash, CustomSkill, ErrorCode, Result, SkillsChange,
-    SkillsSnapshot,
+    AgentSkillChange, AgentSkillDetail, AgentSkillFilter, AgentSkillSummary, AppError,
+    BuiltinSkillGroup, ContentHash, CustomSkill, ErrorCode, Result, SkillsChange, SkillsSnapshot,
+    invalid, storage,
 };
 use fs2::FileExt;
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 use serde::Deserialize;
 use std::{
     fs,
@@ -185,10 +185,10 @@ fn real_directory(path: &Path) -> Result<()> {
 fn roots(home: &Path) -> Result<(PathBuf, PathBuf, fs::File)> {
     fs::create_dir_all(home).map_err(storage)?;
     let lock_path = home.join("skills.lock");
-    if let Ok(meta) = fs::symlink_metadata(&lock_path) {
-        if !meta.is_file() || meta.file_type().is_symlink() {
-            return Err(invalid("Skill lock must be a regular file"));
-        }
+    if let Ok(meta) = fs::symlink_metadata(&lock_path)
+        && (!meta.is_file() || meta.file_type().is_symlink())
+    {
+        return Err(invalid("Skill lock must be a regular file"));
     }
     let mut options = fs::OpenOptions::new();
     options.create(true).truncate(false).write(true);

@@ -1,6 +1,6 @@
 use midly::{
-    num::{u15, u24, u28, u4, u7},
     Format, Header, MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind,
+    num::{u4, u7, u15, u24, u28},
 };
 use ossia_engine::*;
 use std::{fs, path::PathBuf};
@@ -126,10 +126,12 @@ fn melody_instruments_convert_render_and_preserve_notes() {
             )
             .unwrap();
         assert_eq!(report.status, ImportStatus::NeedsConfirmation);
-        assert!(report
-            .losses
-            .iter()
-            .any(|loss| loss.contains("inferred written durations for 2 melody notes")));
+        assert!(
+            report
+                .losses
+                .iter()
+                .any(|loss| loss.contains("inferred written durations for 2 melody notes"))
+        );
         let source = report.source.unwrap();
         assert!(
             ossia_score::build_index(&source).measure_count().is_ok(),

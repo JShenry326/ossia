@@ -1,5 +1,5 @@
 //! Run the upstream CLI on temporary copies only. No Scheme is evaluated.
-use ossia_convert_ly::{migrate, TARGET};
+use ossia_convert_ly::{TARGET, migrate};
 use std::{
     env, fs,
     path::{Path, PathBuf},

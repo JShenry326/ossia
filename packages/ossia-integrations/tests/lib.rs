@@ -240,9 +240,11 @@ fn manual_integration_uses_instance_configuration_and_rendered_skill() {
     let skill = std::fs::read_to_string(&manual.skill_path).unwrap();
     assert!(!skill.contains("{{OSSIA_CLI_GUIDE}}"));
     assert!(skill.contains(&path_text(&home)));
-    assert!(std::path::Path::new(&manual.skill_path)
-        .parent()
-        .unwrap()
-        .join("references/piano.ly")
-        .is_file());
+    assert!(
+        std::path::Path::new(&manual.skill_path)
+            .parent()
+            .unwrap()
+            .join("references/piano.ly")
+            .is_file()
+    );
 }

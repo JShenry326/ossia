@@ -100,9 +100,11 @@ fn trailing_graces_keep_order_without_stealing_a_guessed_duration() {
     let doc = Document::parse(std::str::from_utf8(&result.musicxml).unwrap()).unwrap();
     assert_eq!(texts(doc.root(), "step"), ["C", "D", "D"]);
     assert_eq!(nodes(doc.root(), "grace").len(), 2);
-    assert!(nodes(doc.root(), "grace")
-        .iter()
-        .all(|n| n.attribute("steal-time-previous").is_none()));
+    assert!(
+        nodes(doc.root(), "grace")
+            .iter()
+            .all(|n| n.attribute("steal-time-previous").is_none())
+    );
     assert_eq!(nodes(doc.root(), "forward").len(), 1);
     assert_eq!(result.warnings.len(), 1);
     assert_eq!(

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "revision": "1451c0cf320f428ae305743ce891c199be0daee8b9df2f8f50eda359d202bfd4",
+  "instruments": [
+    "flute"
+  ],
+  "render": {
+    "renderKey": "d66228be17b7c45ba8cd504fba09f31f33284095c0c6fce59e349e5e4ab21a19",
+    "manifest": {
+      "sourceHash": "716dcae76885a63bbbef86d31e5c07a69d5fe6efe5531068070adfb2a6da5bea",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "a9025f4bc84b6f8e584199672308205bfb07735ee28c693dc7f243746d1bd4d0",
+          "bytes": 108185
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "a3467613b547f545c2029d85ec48dc0af64cabb77fbb4c9b012e9e2ec1304fea",
+    "bytes": 1005
+  },
+  "slug": "over-the-hills",
+  "title": {
+    "zh": "越过山丘去远方",
+    "en": "Over the Hills and Far Away"
+  },
+  "order": 21,
+  "subtitle": {
+    "zh": "长笛独奏 · 简谱",
+    "en": "Flute solo · Jianpu"
+  },
+  "author": {
+    "zh": "传统曲调",
+    "en": "Traditional"
+  },
+  "source": {
+    "zh": "《宝宝的歌剧》· 1877",
+    "en": "The Baby’s Opera (1877)"
+  },
+  "categories": [
+    "jianpu"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "The Baby’s Opera (1877), Over the Hills and Far Away",
+    "sourceUrl": "https://www.gutenberg.org/files/25418/25418-h/images/overthehills.jpg",
+    "adaptation": {
+      "zh": "将原谱的歌唱旋律改写为长笛简谱，保留 G 大调和结尾的副歌。",
+      "en": "The vocal line and refrain are set in Jianpu for solo flute in the original G major."
+    }
+  }
+}

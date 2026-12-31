@@ -56,26 +56,29 @@ async fn agent_drawing_paging_edits_and_file_migration() {
         change: DrawingChange::Edit { edits },
     };
     let before = r.library.drawing(id).unwrap();
-    assert!(r
-        .write_drawing(edit(
+    assert!(
+        r.write_drawing(edit(
             1,
             vec![
                 DrawingEdit::Delete { index: 0 },
                 DrawingEdit::Delete { index: 0 }
             ]
         ))
-        .is_err());
-    assert!(r
-        .write_drawing(edit(1, vec![DrawingEdit::Delete { index: 9 }]))
-        .is_err());
-    assert!(r
-        .write_drawing(edit(
+        .is_err()
+    );
+    assert!(
+        r.write_drawing(edit(1, vec![DrawingEdit::Delete { index: 9 }]))
+            .is_err()
+    );
+    assert!(
+        r.write_drawing(edit(
             1,
             vec![DrawingEdit::Add {
                 stroke: stroke(0, 0.1)
             }]
         ))
-        .is_err());
+        .is_err()
+    );
     assert_eq!(r.library.drawing(id).unwrap(), before);
     let result = r
         .write_drawing(edit(
@@ -148,17 +151,19 @@ async fn drawing_file_limits_and_oversized_stroke_are_explicit() {
         expected_revision: 0,
         change: DrawingChange::Import { input_path: path },
     };
-    assert!(f
-        .runtime
-        .write_drawing(import(bad.to_string_lossy().into()))
-        .is_err());
+    assert!(
+        f.runtime
+            .write_drawing(import(bad.to_string_lossy().into()))
+            .is_err()
+    );
     let huge = f.root.path().join("huge.json");
     let file = std::fs::File::create(&huge).unwrap();
     file.set_len(32 * 1024 * 1024 + 1).unwrap();
-    assert!(f
-        .runtime
-        .write_drawing(import(huge.to_string_lossy().into()))
-        .is_err());
+    assert!(
+        f.runtime
+            .write_drawing(import(huge.to_string_lossy().into()))
+            .is_err()
+    );
     assert_eq!(f.runtime.library.drawing(id).unwrap().revision, 0);
     let mut long = stroke(1, 0.1);
     long.points = vec![
@@ -177,10 +182,11 @@ async fn drawing_file_limits_and_oversized_stroke_are_explicit() {
             },
         })
         .unwrap();
-    assert!(f
-        .runtime
-        .read_drawing(read(id))
-        .unwrap_err()
-        .message
-        .contains("export"));
+    assert!(
+        f.runtime
+            .read_drawing(read(id))
+            .unwrap_err()
+            .message
+            .contains("export")
+    );
 }

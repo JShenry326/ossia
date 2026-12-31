@@ -22,8 +22,8 @@ fn invalid_midi_is_rejected_without_a_model() {
 #[test]
 fn notation_without_model_uses_midi_grid_and_reports_uncertainty() {
     use midly::{
-        num::{u15, u28, u4, u7},
         Format, Header, MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind,
+        num::{u4, u7, u15, u28},
     };
     let track = vec![
         TrackEvent {
@@ -71,10 +71,12 @@ fn notation_without_model_uses_midi_grid_and_reports_uncertainty() {
     assert!(xml.contains("<beats>4</beats>"));
     assert!(xml.contains("<work-title>A &amp; B</work-title>"));
     assert!(xml.contains("<sound tempo=\"120\"/>"));
-    assert!(result
-        .losses
-        .iter()
-        .any(|loss| loss.contains("may not match")));
+    assert!(
+        result
+            .losses
+            .iter()
+            .any(|loss| loss.contains("may not match"))
+    );
 
     context.midi_notation = Some(crate::MidiNotation {
         engine: crate::MidiNotationEngine::Ossia,
@@ -93,10 +95,12 @@ fn notation_without_model_uses_midi_grid_and_reports_uncertainty() {
     let xml = String::from_utf8(explicit.xml).unwrap();
     assert!(xml.contains("<beats>3</beats>"));
     assert!(xml.contains("implicit=\"yes\""));
-    assert!(explicit
-        .losses
-        .iter()
-        .any(|loss| loss.contains("fixed time signature")));
+    assert!(
+        explicit
+            .losses
+            .iter()
+            .any(|loss| loss.contains("fixed time signature"))
+    );
     context.midi_notation.as_mut().unwrap().beat_source = Some(crate::MidiBeatSource::BeatThis);
     context.beat_this_model_dir = None;
     assert_eq!(
@@ -125,8 +129,8 @@ fn notation_without_model_uses_midi_grid_and_reports_uncertainty() {
 #[test]
 fn notation_preserves_midi_key_signature_and_flat_spelling() {
     use midly::{
-        num::{u15, u28, u4, u7},
         Format, Header, MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind,
+        num::{u4, u7, u15, u28},
     };
     let event = |delta, kind| TrackEvent {
         delta: u28::new(delta),
@@ -180,8 +184,8 @@ fn notation_preserves_midi_key_signature_and_flat_spelling() {
 #[test]
 fn notation_preserves_bar_aligned_midi_key_changes() {
     use midly::{
-        num::{u15, u28, u4, u7},
         Format, Header, MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind,
+        num::{u4, u7, u15, u28},
     };
     let event = |delta, kind| TrackEvent {
         delta: u28::new(delta),
@@ -251,17 +255,19 @@ fn notation_preserves_bar_aligned_midi_key_changes() {
         .collect();
     assert_eq!(fifths, ["0", "-1"]);
     assert!(xml.contains("<step>B</step><alter>-1</alter>"));
-    assert!(!result
-        .losses
-        .iter()
-        .any(|loss| loss.contains("key signatures")));
+    assert!(
+        !result
+            .losses
+            .iter()
+            .any(|loss| loss.contains("key signatures"))
+    );
 }
 
 #[test]
 fn named_piano_hands_share_one_part_even_when_ranges_overlap() {
     use midly::{
-        num::{u15, u28, u4, u7},
         Format, Header, MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind,
+        num::{u4, u7, u15, u28},
     };
     let event = |delta, kind| TrackEvent {
         delta: u28::new(delta),
@@ -371,10 +377,12 @@ fn midi_grid_preserves_regular_piano_rests() {
     let dir = tempfile::tempdir().unwrap();
     let scratch = Scratch::new(dir.path()).unwrap();
     let result = convert(&midi, None, None, &scratch, &RunContext::default()).unwrap();
-    assert!(!result
-        .losses
-        .iter()
-        .any(|loss| loss.contains("piano note endings")));
+    assert!(
+        !result
+            .losses
+            .iter()
+            .any(|loss| loss.contains("piano note endings"))
+    );
     let xml = String::from_utf8(result.xml).unwrap();
     let doc = roxmltree::Document::parse(&xml).unwrap();
     let durations: Vec<_> = doc
@@ -876,14 +884,18 @@ fn unrecorded_keys_keep_their_notation_and_report_missing_samples() {
     let midi = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x10\0\x99\x24\x50\x60\x99\x27\x50\x60\x99\x3a\x50\0\xff\x2f\0";
     let result = convert(midi, None, Some(root), &scratch, &context).unwrap();
     assert!(result.models_used.is_empty());
-    assert!(result
-        .losses
-        .iter()
-        .any(|loss| loss.contains("notation uses MIDI tempo")));
-    assert!(!result
-        .losses
-        .iter()
-        .any(|loss| loss.contains("no sample for MIDI key 36")));
+    assert!(
+        result
+            .losses
+            .iter()
+            .any(|loss| loss.contains("notation uses MIDI tempo"))
+    );
+    assert!(
+        !result
+            .losses
+            .iter()
+            .any(|loss| loss.contains("no sample for MIDI key 36"))
+    );
     let xml = String::from_utf8(result.xml).unwrap();
     assert_eq!(xml.matches("<unpitched>").count(), 3);
     for key in [39, 58] {
@@ -928,10 +940,12 @@ fn unavailable_guitar_changes_only_synthesized_auto_beat_detection() {
     )]));
     let notation = convert(midi, None, None, &scratch, &context).unwrap();
     assert!(notation.models_used.is_empty());
-    assert!(notation
-        .losses
-        .iter()
-        .any(|s| s.contains("download guitar")));
+    assert!(
+        notation
+            .losses
+            .iter()
+            .any(|s| s.contains("download guitar"))
+    );
     context.midi_notation = Some(crate::MidiNotation {
         beat_source: Some(MidiBeatSource::BeatThis),
         ..Default::default()
@@ -960,9 +974,11 @@ fn automatic_timing_preserves_score_midi_without_overriding_a_recording_or_model
     context.beat_this_model_dir = Some(dir.path().join("missing-model"));
     let result = convert(&midi, None, None, &scratch, &context).unwrap();
     assert!(result.models_used.is_empty());
-    assert!(String::from_utf8(result.xml)
-        .unwrap()
-        .contains("<beats>3</beats>"));
+    assert!(
+        String::from_utf8(result.xml)
+            .unwrap()
+            .contains("<beats>3</beats>")
+    );
     assert!(!result.losses.iter().any(|s| s.contains("unavailable")));
     assert!(
         matches!(convert(&midi,Some(b"audio"),None,&scratch,&context),Err(e) if e.code==ErrorCode::RuntimeUnavailable)

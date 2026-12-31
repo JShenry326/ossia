@@ -1,6 +1,6 @@
 use super::*;
 use crate::hosts::mcp;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{fs, io::ErrorKind};
 
 const MCP: &str = "mcpServers.ossia";
@@ -50,11 +50,7 @@ impl Target {
     }
 
     fn id(&self) -> &'static str {
-        if self.settings.is_some() {
-            MCP
-        } else {
-            SKILL
-        }
+        if self.settings.is_some() { MCP } else { SKILL }
     }
 
     fn hash(&self) -> Option<ContentHash> {

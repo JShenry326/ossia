@@ -47,9 +47,9 @@
     "guitar"
   ],
   "import": {
-    "source": "score.ly",
-    "sourceHash": "5f2f408635f171ab796b48512c679a1c5196194ffad97da381651e78f560b598",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "ee0a6dd14e9d386898d52d75e9b0d3c80635124165e6285cd8293e6c8e7cce4d",
+    "bytes": 1491
   },
   "rights": {
     "composition": "public-domain",

@@ -37,6 +37,12 @@ fn git_output<const N: usize>(args: [&str; N]) -> Option<String> {
 }
 
 fn main() {
+    // The Windows ORT archive includes DirectML even for CPU sessions.
+    // Resolve it only on first use so older Windows can start every role.
+    if std::env::var("TARGET").as_deref() == Ok("x86_64-pc-windows-msvc") {
+        println!("cargo:rustc-link-arg-bin=ossia-desktop=/DELAYLOAD:DirectML.dll");
+        println!("cargo:rustc-link-arg-bin=ossia-desktop=delayimp.lib");
+    }
     println!("cargo:rerun-if-env-changed=OSSIA_BUILD_STAMP");
     println!("cargo:rerun-if-changed=icons/icon.icns");
     println!("cargo:rerun-if-changed=icons/32x32.png");
@@ -45,12 +51,6 @@ fn main() {
         println!("cargo:rerun-if-changed={}", git.join(file).display());
     }
     println!("cargo:rustc-env=OSSIA_BUILD_STAMP={}", build_stamp());
-    if std::env::var("TARGET").as_deref() == Ok("x86_64-pc-windows-msvc") {
-        // ort-sys links DirectML even for CPU inference. Windows 10 1809 lacks
-        // DMLCreateDevice1 (ordinal 2), so an eager import fails before main.
-        println!("cargo:rustc-link-arg-bin=ossia-desktop=/DELAYLOAD:DirectML.dll");
-        println!("cargo:rustc-link-arg-bin=ossia-desktop=delayimp.lib");
-    }
     #[cfg(feature = "gui")]
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
@@ -71,7 +71,6 @@ fn main() {
             "management_agents_forget",
             "management_preferences",
             "management_preferences_change",
-            "management_ossia_omr_settings_set",
             "management_muscriptor_status",
             "management_realesrgan_status",
             "management_realesrgan_set_enabled",

@@ -110,10 +110,10 @@ fn ofs(i: usize, eps: f32) -> [f32; 2] {
 
 /// (cx, cy, w, h, angle) as OpenCV returns them (float32), for a contour of >= 5 points.
 pub fn fit_ellipse(points: &[[i32; 2]]) -> (f32, f32, f32, f32, f32) {
-    if points.len() == 5 {
-        if let Some(r) = fit_direct(points) {
-            return r;
-        }
+    if points.len() == 5
+        && let Some(r) = fit_direct(points)
+    {
+        return r;
     }
     fit_no_direct(points)
 }
@@ -345,11 +345,7 @@ fn fit_direct(points: &[[i32; 2]]) -> Option<(f32, f32, f32, f32, f32)> {
         let ev = eigvecs3(&m)?;
         let cond: Vec<f64> = ev.iter().map(|e| 4.0 * e[0] * e[2] - e[1] * e[1]).collect();
         let i = if cond[0] < cond[1] {
-            if cond[1] < cond[2] {
-                2
-            } else {
-                1
-            }
+            if cond[1] < cond[2] { 2 } else { 1 }
         } else if cond[0] < cond[2] {
             2
         } else {
@@ -381,11 +377,7 @@ fn fit_direct(points: &[[i32; 2]]) -> Option<(f32, f32, f32, f32, f32)> {
         let b = 2f64.sqrt() * (-((u1 - 4.0 * u2) / ((l1 + l2) * l3))).sqrt() / scale;
         let pi = std::f64::consts::PI;
         let theta = if pv[1] == 0.0 {
-            if pv[0] < pv[2] {
-                0.0
-            } else {
-                pi / 2.0
-            }
+            if pv[0] < pv[2] { 0.0 } else { pi / 2.0 }
         } else {
             pi / 2.0 + 0.5 * libm::atan2(pv[1], pv[0] - pv[2])
         };

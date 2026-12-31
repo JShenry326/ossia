@@ -1,5 +1,5 @@
 // Adapted from LilyPond convertrules.py. See NOTICE.
-use super::{rewrite, Result, Step};
+use super::{Result, Step, rewrite};
 use std::collections::BTreeSet;
 
 fn normal_factor(value: &str) -> bool {

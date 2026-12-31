@@ -1,6 +1,6 @@
 //! GitHub Releases feed used by the desktop updater.
 
-use super::{feed, fetch, Error, Result};
+use super::{Error, Result, feed, fetch};
 use ossia_types::UpdateChannel;
 use serde::Deserialize;
 use std::{io::Read, time::Duration};
@@ -190,7 +190,9 @@ pub fn describe_failure(status: u16, headers: &reqwest::header::HeaderMap, body:
             || "later".to_string(),
             |seconds| format!("in about {} minute(s)", seconds.div_ceil(60).max(1)),
         );
-        return format!("GitHub rate limit reached. Retry {wait}, configure a GitHub token or switch to the Ossia source.");
+        return format!(
+            "GitHub rate limit reached. Retry {wait}, configure a GitHub token or switch to the Ossia source."
+        );
     }
     match (status, message) {
         (401 | 403 | 404, _) => format!(

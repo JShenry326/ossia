@@ -1,11 +1,11 @@
 use crate::{AppError, SourceMap};
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 mod geometry;
-use geometry::{numbers, transform, Matrix};
-pub use geometry::{path_bbox, BBox};
+pub use geometry::{BBox, path_bbox};
+use geometry::{Matrix, numbers, transform};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -207,7 +207,7 @@ fn element_geometry(
         _ => {
             return Err(AppError::unsupported(format!(
                 "unsupported SVG element: {tag}"
-            )))
+            )));
         }
     };
     Ok(ElementGeometry {
@@ -303,84 +303,84 @@ pub(super) fn read_svg(svg: &str, map: &SourceMap<'_>) -> Result<ParsedPage, App
                     Err(error) => return Err(error),
                 };
                 objects.extend(object);
-                if !frame.hidden {
-                    if let Some(bbox) = bbox {
-                        if tag == "text" && !empty {
-                            frame.text = Some(printed.runs.len());
-                            // Font sizes may be CSS lengths. Only use numeric SVG units for estimates.
-                            let size = attrs
-                                .get("font-size")
-                                .and_then(|v| v.parse::<f64>().ok())
-                                .filter(|v| v.is_finite())
-                                .unwrap_or(2.);
-                            let (x, y) = frame.matrix.point(0., size);
-                            let (a, b) = frame.matrix.point(0., 0.);
-                            printed.runs.push(TextRun {
-                                graphic: frame.graphic.clone(),
-                                text: String::new(),
-                                origin: bbox,
-                                size: (x - a).hypot(y - b),
-                            });
-                        }
-                        if let Some(id) = &frame.graphic {
-                            if tag == "text" {
-                                graphic_text.insert(id.clone());
-                            } else {
-                                if let Some(path) = attrs.get("d") {
-                                    use std::hash::{DefaultHasher, Hash, Hasher};
-                                    let mut hash = DefaultHasher::new();
-                                    path.hash(&mut hash);
-                                    printed
-                                        .glyphs
-                                        .entry(id.clone())
-                                        .or_default()
-                                        .push(hash.finish());
-                                }
-                                graphic_boxes
-                                    .entry(id.clone())
-                                    .and_modify(|current| {
-                                        current.x0 = current.x0.min(bbox.x0);
-                                        current.y0 = current.y0.min(bbox.y0);
-                                        current.x1 = current.x1.max(bbox.x1);
-                                        current.y1 = current.y1.max(bbox.y1);
-                                    })
-                                    .or_insert(bbox);
-                            }
-                        }
-                        if let Some(object) = &frame.object {
-                            if tag == "rect" {
-                                if let Some(local) = link_local {
-                                    link_boxes.push((
-                                        objects.len(),
-                                        frame.matrix.bbox(BBox {
-                                            x0: local.x0,
-                                            y0: -local.y1,
-                                            x1: local.x1,
-                                            y1: -local.y0,
-                                        })?,
-                                    ));
-                                }
-                                objects.push(SvgObject {
-                                    note: object.note.clone(),
-                                    timing: object.timing,
-                                    ornament: object.ornament.clone(),
-                                    kind: object.kind.clone(),
-                                    bbox,
-                                    span: object.span,
-                                    staff_index: object.staff_index,
-                                    hit_only: object.hit_only,
-                                    graphic_id: object.graphic_id.clone(),
-                                    owners: object.owners.clone(),
-                                    related: object.related.clone(),
-                                });
-                            }
+                if !frame.hidden
+                    && let Some(bbox) = bbox
+                {
+                    if tag == "text" && !empty {
+                        frame.text = Some(printed.runs.len());
+                        // Font sizes may be CSS lengths. Only use numeric SVG units for estimates.
+                        let size = attrs
+                            .get("font-size")
+                            .and_then(|v| v.parse::<f64>().ok())
+                            .filter(|v| v.is_finite())
+                            .unwrap_or(2.);
+                        let (x, y) = frame.matrix.point(0., size);
+                        let (a, b) = frame.matrix.point(0., 0.);
+                        printed.runs.push(TextRun {
+                            graphic: frame.graphic.clone(),
+                            text: String::new(),
+                            origin: bbox,
+                            size: (x - a).hypot(y - b),
+                        });
+                    }
+                    if let Some(id) = &frame.graphic {
+                        if tag == "text" {
+                            graphic_text.insert(id.clone());
                         } else {
-                            elements.push(SvgElement {
-                                kind: tag.clone(),
+                            if let Some(path) = attrs.get("d") {
+                                use std::hash::{DefaultHasher, Hash, Hasher};
+                                let mut hash = DefaultHasher::new();
+                                path.hash(&mut hash);
+                                printed
+                                    .glyphs
+                                    .entry(id.clone())
+                                    .or_default()
+                                    .push(hash.finish());
+                            }
+                            graphic_boxes
+                                .entry(id.clone())
+                                .and_modify(|current| {
+                                    current.x0 = current.x0.min(bbox.x0);
+                                    current.y0 = current.y0.min(bbox.y0);
+                                    current.x1 = current.x1.max(bbox.x1);
+                                    current.y1 = current.y1.max(bbox.y1);
+                                })
+                                .or_insert(bbox);
+                        }
+                    }
+                    if let Some(object) = &frame.object {
+                        if tag == "rect" {
+                            if let Some(local) = link_local {
+                                link_boxes.push((
+                                    objects.len(),
+                                    frame.matrix.bbox(BBox {
+                                        x0: local.x0,
+                                        y0: -local.y1,
+                                        x1: local.x1,
+                                        y1: -local.y0,
+                                    })?,
+                                ));
+                            }
+                            objects.push(SvgObject {
+                                note: object.note.clone(),
+                                timing: object.timing,
+                                ornament: object.ornament.clone(),
+                                kind: object.kind.clone(),
                                 bbox,
-                                anchor: frame.anchor.clone(),
+                                span: object.span,
+                                staff_index: object.staff_index,
+                                hit_only: object.hit_only,
+                                graphic_id: object.graphic_id.clone(),
+                                owners: object.owners.clone(),
+                                related: object.related.clone(),
                             });
                         }
+                    } else {
+                        elements.push(SvgElement {
+                            kind: tag.clone(),
+                            bbox,
+                            anchor: frame.anchor.clone(),
+                        });
                     }
                 }
                 if !empty {

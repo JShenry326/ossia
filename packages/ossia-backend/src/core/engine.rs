@@ -1,5 +1,5 @@
 use super::omr;
-use crate::{invalid, Result};
+use crate::{Result, invalid};
 use ossia_engine::{CompileOptions, ConvertOptions, Engine, RunContext};
 use ossia_library::EngineBackend;
 use ossia_types::*;
@@ -80,13 +80,13 @@ impl RuntimeEngine {
         } else {
             None
         };
-        if let Some(supplied) = confirmation {
-            if token.as_ref() != Some(supplied) {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "import confirmation does not match this input and loss report",
-                ));
-            }
+        if let Some(supplied) = confirmation
+            && token.as_ref() != Some(supplied)
+        {
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                "import confirmation does not match this input and loss report",
+            ));
         }
         report.confirmed = token.is_some() && confirmation == token.as_ref();
         report.confirmation = token;
@@ -116,6 +116,10 @@ impl RuntimeEngine {
 }
 
 impl EngineBackend for RuntimeEngine {
+    fn outline_pdf(&self, bytes: &[u8], context: &RunContext) -> Result<Vec<u8>> {
+        self.engine.outline_pdf(bytes, context)
+    }
+
     fn render_musicxml(
         &self,
         snapshot: &SourceSnapshot,
@@ -203,55 +207,56 @@ impl EngineBackend for RuntimeEngine {
         };
         let _sounds;
         let mut automatic_context;
-        let context =
-            if format == InputFormat::Midi || format.is_audio() {
-                automatic_context = context.clone();
-                if duet_selected {
-                    if !crate::preferences::load(&self.home)?.duet_enabled
-                        || !crate::duet::installed_release(&self.home).is_some_and(|release| {
-                            crate::dependency_updates::duet_error(&self.home, release).is_none()
-                        })
-                    {
-                        return Err(AppError::new(
-                            ErrorCode::RuntimeUnavailable,
-                            "DuET must be enabled and downloaded before use",
-                        ));
-                    }
-                    automatic_context.duet_model_dir = Some(crate::duet::model_dir(&self.home));
+        let context = if format == InputFormat::Midi || format.is_audio() {
+            automatic_context = context.clone();
+            if duet_selected {
+                if !crate::preferences::load(&self.home)?.duet_enabled
+                    || !crate::duet::installed_release(&self.home).is_some_and(|release| {
+                        crate::dependency_updates::duet_error(&self.home, release).is_none()
+                    })
+                {
+                    return Err(AppError::new(
+                        ErrorCode::RuntimeUnavailable,
+                        "DuET must be enabled and downloaded before use",
+                    ));
                 }
-                let source = context
-                    .midi_notation
-                    .as_ref()
-                    .and_then(|n| n.beat_source)
-                    .unwrap_or_default();
-                let available = !duet_selected
-                    && source != MidiBeatSource::Midi
-                    && crate::preferences::load(&self.home)?.beat_this_enabled
-                    && crate::beat_this::installed_release(&self.home).is_some_and(|release| {
-                        crate::dependency_updates::beat_this_error(&self.home, release).is_none()
-                    });
-                if available {
-                    if format == InputFormat::Midi {
-                        _sounds = crate::sounds::attach(
-                            &self.home,
-                            &mut automatic_context,
-                            SampleInstrument::ALL.iter().copied(),
-                            false,
-                        )?;
-                    }
-                    automatic_context.beat_this_model_dir =
-                        Some(crate::beat_this::model_dir(&self.home));
-                } else {
-                    automatic_context.beat_this_model_dir = None;
-                    if !duet_selected && source == MidiBeatSource::BeatThis {
-                        return Err(AppError::new(ErrorCode::RuntimeUnavailable,
-                        "Beat This! must be enabled and downloaded for the selected beat source"));
-                    }
+                automatic_context.duet_model_dir = Some(crate::duet::model_dir(&self.home));
+            }
+            let source = context
+                .midi_notation
+                .as_ref()
+                .and_then(|n| n.beat_source)
+                .unwrap_or_default();
+            let available = !duet_selected
+                && source != MidiBeatSource::Midi
+                && crate::preferences::load(&self.home)?.beat_this_enabled
+                && crate::beat_this::installed_release(&self.home).is_some_and(|release| {
+                    crate::dependency_updates::beat_this_error(&self.home, release).is_none()
+                });
+            if available {
+                if format == InputFormat::Midi {
+                    _sounds = crate::sounds::attach(
+                        &self.home,
+                        &mut automatic_context,
+                        SampleInstrument::ALL.iter().copied(),
+                        false,
+                    )?;
                 }
-                &automatic_context
+                automatic_context.beat_this_model_dir =
+                    Some(crate::beat_this::model_dir(&self.home));
             } else {
-                context
-            };
+                automatic_context.beat_this_model_dir = None;
+                if !duet_selected && source == MidiBeatSource::BeatThis {
+                    return Err(AppError::new(
+                        ErrorCode::RuntimeUnavailable,
+                        "Beat This! must be enabled and downloaded for the selected beat source",
+                    ));
+                }
+            }
+            &automatic_context
+        } else {
+            context
+        };
         if format.is_audio() {
             let started = std::time::Instant::now();
             let output = super::audio::transcribe(&self.home, input, format, confirmation, context);

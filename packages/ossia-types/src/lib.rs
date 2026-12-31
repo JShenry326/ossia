@@ -7,6 +7,9 @@ use uuid::Uuid;
 mod score_copy;
 pub use score_copy::*;
 
+/// LilyPond syntax emitted by converters and required by the bundled engine.
+pub const LILYPOND_VERSION: &str = "2.27.6";
+
 pub const PROTOCOL_VERSION: u32 = 17;
 /// Version of interactive SVG metadata and derived render caches.
 pub const INTERACTION_VERSION: u32 = 18;
@@ -48,8 +51,13 @@ pub struct ContentHash(String);
 
 impl ContentHash {
     pub fn of(bytes: &[u8]) -> Self {
+        Self::from_digest(Sha256::digest(bytes).into())
+    }
+
+    /// Construct a content hash from a completed streaming SHA-256 digest.
+    pub fn from_digest(digest: [u8; 32]) -> Self {
         let mut hash = String::with_capacity(64);
-        for byte in Sha256::digest(bytes) {
+        for byte in digest {
             write!(&mut hash, "{byte:02x}").expect("writing to a string cannot fail");
         }
         Self(hash)

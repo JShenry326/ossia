@@ -660,3 +660,37 @@ test('remote loop changes apply only on reopening the score', async ({ context }
   await expect(play).toHaveAttribute('aria-pressed', 'true');
   await expect(play).toHaveAttribute('aria-pressed', 'false', { timeout: 4000 });
 });
+
+test('a loop starts with the selected room and switches rooms without pausing', async ({
+  context,
+}) => {
+  await context.addInitScript(() => {
+    const proto = ConvolverNode.prototype;
+    const buffer = Object.getOwnPropertyDescriptor(proto, 'buffer')!;
+    Object.defineProperty(proto, 'buffer', {
+      ...buffer,
+      set(value: AudioBuffer | null) {
+        buffer.set!.call(this, value);
+        if (value) document.body.dataset.room = String(value.duration);
+      },
+    });
+  });
+  const { page } = await pageWithPlayback(context, score());
+  const gear = page.getByRole('button', { name: '乐谱设置' });
+  await gear.click();
+  const room = page.getByLabel('混响');
+  await room.selectOption('practiceRoom');
+  await expect(room).toHaveValue('practiceRoom');
+  await page.keyboard.press('Escape');
+  await page.locator('.score-loop-toggle').click();
+  const a = await point(page, 31);
+  await page.mouse.click(a.x, a.y);
+  await page.locator('.score-playback-toggle').click();
+  const duration = () => page.evaluate(() => Number(document.body.dataset.room));
+  await expect.poll(duration).toBeCloseTo(0.55);
+  await gear.click();
+  await room.selectOption('church');
+  await expect.poll(duration).toBeCloseTo(3.2);
+  await expect(page.locator('.score-playback-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.score-loop-toggle')).toHaveAttribute('aria-pressed', 'true');
+});

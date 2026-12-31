@@ -80,3 +80,29 @@ test('browser library confirms only new files and locates an existing score', as
   expect(requests).toEqual(['', '', '?confirm=abc', '']);
   expect(prompts).toBe(2);
 });
+
+for (const [reason, text] of [
+  ['packageTooNew', '请更新 Ossia 后重新打开文件'],
+  ['packageTooOld', '请使用支持该格式的旧版 Ossia'],
+  ['packageInvalid', '文件可能已损坏'],
+] as const) {
+  test(`browser library explains ${reason} before confirmation`, async ({ page }) => {
+    await page.route('**/api/v1/library/instance', (route) =>
+      route.fulfill({ json: { instanceId: 'local' } }),
+    );
+    await page.route('**/api/v1/library/scores?*', (route) =>
+      route.fulfill({ json: { items: [], total: 0, offset: 0, nextOffset: null } }),
+    );
+    await page.route('**/api/v1/library/score-package*', (route) =>
+      route.fulfill({
+        status: 400,
+        json: { error: { message: 'diagnostic', detail: { reason } } },
+      }),
+    );
+    await page.goto('/');
+    await expect(page.getByPlaceholder('搜索乐谱')).toBeVisible();
+    await drag(page);
+    await expect(page.getByRole('alert')).toContainText(text);
+    await expect(page.getByRole('alert')).not.toContainText('diagnostic');
+  });
+}

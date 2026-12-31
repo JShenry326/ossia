@@ -326,17 +326,29 @@ score or MIDI evidence and add a focused regression test before fixing them.
 
 ## Native integration tests
 
-CI runs the MusicXML export and playback ornament Rust tests with the locked
-engine. The `@ci-native` browser tests exercise the real backend, Jianpu
-playback, score editing, drawing, history and exports.
+CI runs MusicXML export checks and the full engine, selection, playback
+ornament, drum and library integration targets with the locked LilyPond
+distribution. The Linux runner installs Noto CJK and DejaVu fonts for PDF
+export. Run the five integration targets locally from the repository root
+with the engine installed.
+
+```sh
+export OSSIA_TEST_LILYPOND_ROOT="$(node scripts/engine/engine.mjs path)"
+export OSSIA_TEST_LY_INPUTS="$PWD/tests/fixtures/inputs/inline-staff.ly"
+cargo test --no-fail-fast -p ossia-engine -p ossia-library \
+  --test native_engine --test native_selection --test native_playback_ornaments \
+  --test native_drums --test native_library -- --include-ignored --test-threads=2
+```
+
+The `@ci-native` browser tests exercise the real backend, Jianpu playback,
+score editing, drawing, history and exports.
 
 The native browser tests use the installed engine for the current platform and
 the built backend by default. `OSSIA_TEST_LILYPOND_ROOT` and
 `OSSIA_TEST_EXECUTABLE` select other builds; `OSSIA_TEST_SELECTION_SOURCE` can
 replace the included score for the audition test.
 
-Other ignored Rust tests cover native engine selection and conversion, library
-recovery and outputs, backend CLI/MCP lifecycle, and installed Agent hosts.
+Other ignored Rust tests cover backend CLI/MCP lifecycle and installed Agent hosts.
 Their prerequisites are stated on each test; run selected targets with
 `cargo test -p <crate> --test <target> -- --ignored` after setting the required
 paths. External-score and host tests also require the corresponding input or
@@ -359,21 +371,26 @@ Windows-specific tests on Windows. Put native script tests under
 Use an isolated library and a self-contained test score cleared for source
 distribution. Follow [the publisher instructions](publishing-website-scores.md#publish-editable-source).
 The native tests use `tests/fixtures/contracts/website-import.json` for direct
-opens and `tests/fixtures/contracts/website-score.json` for the decoded offline payload.
+opens with a static v2 package and `tests/fixtures/contracts/website-score.json` for the legacy offline payload.
 Both compile the same two-bar score and reopen a temporary library. The
-offline case fails on any attempt to fetch a publication. The desktop tests
+offline case reads the local file without a website lookup. The desktop tests
 wrap the offline payload in gzip and check that raw JSON is rejected.
 
 ```sh
 pnpm test:website
 cargo test -p ossia-desktop website
-OSSIA_TEST_LILYPOND_ROOT=/path/to/locked/distribution cargo test -p ossia-backend --lib website -- --include-ignored
+OSSIA_TEST_LILYPOND_ROOT=/path/to/locked/distribution cargo test -p ossia-backend --lib -- website offline score_copy score_drop --include-ignored
 ```
 
 Before release, test the installed macOS and Windows builds with a reviewed
 publication on the official origin. Check cold start and an already running
 app, then block loopback access and open the downloaded package. Verify that
-the library selects one copy and retains its local edits on subsequent opens.
+opening the same package twice selects one copy. Restore loopback access,
+open the same score from the website and verify that the local copy retains
+its settings. Edit its source and open the website score and file again. Check that the original and edited workspaces both exist.
+Export a draft with invalid syntax, then import it in another library and
+correct it. Check that history stops at the chosen version and that each
+revision retains its own annotations and drawing after reopening the library.
 Move that copy to the trash, disconnect from the network, cancel the file trust prompt, then reopen the file and confirm. Verify that both copies remain
 recoverable. Try an older installation and a machine without Ossia. Both
 should offer installation or update without a minimum version number.

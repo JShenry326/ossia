@@ -12,11 +12,11 @@ import {
   BUILD_STAMP,
   ROOT,
   STARTER_MANIFEST,
-  WINDOWS_CRT_FILES,
   run,
   specFor,
 } from './common.mjs';
 import { windowsInstallerArgs, withWindowsInstallState } from './windows-install-state.mjs';
+import { verifyWindowsImports, verifyWindowsRuntime } from './windows-runtime.mjs';
 
 async function freePort() {
   const server = net.createServer();
@@ -67,7 +67,7 @@ async function waitFor(check, timeout = 30000) {
 export async function waitForStarterPreviews(
   baseUrl,
   starters,
-  { fetcher = fetch, now = Date.now, pause = wait, timeout = 150_000 } = {},
+  { fetcher = fetch, now = Date.now, pause = wait, timeout = 150_000, startupLog } = {},
 ) {
   const imported = new Set();
   const ready = new Set();
@@ -133,8 +133,11 @@ export async function waitForStarterPreviews(
       : now() - lastProgress >= timeout;
     if (stalled) {
       const missing = starters.filter(({ title }) => !ready.has(title)).map(({ title }) => title);
+      const startup =
+        startupLog && fs.existsSync(startupLog) ? fs.readFileSync(startupLog, 'utf8').trim() : '';
       throw new Error(
-        `timed out waiting for starter previews: ${missing.join(', ')}; import job: ${importJob ?? 'none'}`,
+        `timed out waiting for starter previews: ${missing.join(', ')}; import job: ${importJob ?? 'none'}` +
+          (startup ? `\n${startup}` : ''),
       );
     }
     await pause(200);
@@ -142,14 +145,6 @@ export async function waitForStarterPreviews(
 }
 
 const EXECUTABLE_NAMES = new Set(['ossia', 'ossia.exe', 'ossia-desktop', 'ossia-desktop.exe']);
-
-function verifyWindowsRuntime(directory) {
-  for (const name of WINDOWS_CRT_FILES) {
-    const dll = path.join(directory, name);
-    if (!fs.statSync(dll, { throwIfNoEntry: false })?.isFile())
-      throw new Error(`packaged Windows runtime is missing: ${dll}`);
-  }
-}
 
 export function inspectPayload(root) {
   let executable;
@@ -177,9 +172,6 @@ export function inspectPayload(root) {
   }
   if (!executable) throw new Error(`packaged executable not found under ${root}`);
   if (!resources) throw new Error(`packaged resources not found under ${root}`);
-  if (executable.toLowerCase().endsWith('.exe')) {
-    verifyWindowsRuntime(path.dirname(executable));
-  }
   for (const relative of [
     'engine/resources.json',
     'ui/index.html',
@@ -336,6 +328,7 @@ export function verifyAudioBanks(resources) {
 
 async function verifyPayload(root, label, entry) {
   const { executable, resources } = inspectPayload(root);
+  if (process.platform === 'win32') verifyWindowsImports(executable);
   verifyAudioBanks(resources);
   verifyMaterials(resources, entry, run('git', ['rev-parse', 'HEAD']).trim());
   const version = run(executable, ['--version']).trim();
@@ -355,10 +348,15 @@ async function verifyPayload(root, label, entry) {
       throw new Error(`${label} doctor failed: ${JSON.stringify(doctor.engine)}`);
     }
     const port = await freePort();
-    const child = spawn(executable, ['--home', home, '--port', String(port), 'serve'], {
-      stdio: 'ignore',
-      windowsHide: true,
-    });
+    const startupLog = path.join(home, 'startup.log');
+    const child = spawn(
+      executable,
+      ['--home', home, '--port', String(port), '--startup-log', startupLog, 'serve'],
+      {
+        stdio: ['ignore', 'ignore', 'inherit'],
+        windowsHide: true,
+      },
+    );
     try {
       try {
         await waitFor(async () => {
@@ -371,19 +369,19 @@ async function verifyPayload(root, label, entry) {
         }
         throw error;
       }
+      if (process.platform === 'win32') {
+        const launcher = path.join(home, 'ossia.exe');
+        verifyWindowsImports(launcher, { launcher: true });
+        const report = JSON.parse(
+          run(launcher, ['--home', home, 'doctor'], { cwd: home, shell: false }),
+        );
+        if (!report.engine?.ok)
+          throw new Error(`${label} CLI launcher could not locate the engine`);
+      }
       const status = JSON.parse(run(executable, ['--home', home, 'status']));
       if (!status.runtime?.webBaseUrl) throw new Error(`${label} status has no webBaseUrl`);
-      if (process.platform === 'win32') {
-        // A system-wide redistributable on CI can mask a broken Agent CLI copy.
-        verifyWindowsRuntime(home);
-        const copy = run(path.join(home, 'ossia.exe'), ['--home', home, 'doctor'], {
-          cwd: home,
-          shell: false,
-        });
-        if (!JSON.parse(copy).engine?.ok) throw new Error(`${label} Agent CLI engine check failed`);
-      }
       const starters = JSON.parse(fs.readFileSync(STARTER_MANIFEST, 'utf8')).scores;
-      await waitForStarterPreviews(`http://127.0.0.1:${port}`, starters);
+      await waitForStarterPreviews(`http://127.0.0.1:${port}`, starters, { startupLog });
     } finally {
       try {
         run(executable, ['--home', home, 'stop']);
@@ -430,6 +428,7 @@ export function verifyMaterials(resources, entry, commit) {
     }
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(licenses, 'SOURCE-MANIFEST.json'), 'utf8'));
+  if (entry.target === 'mingw-x86_64') verifyWindowsRuntime(resources, manifest.windowsRuntime);
   const build = JSON.parse(fs.readFileSync(path.join(licenses, 'BUILD-INFO.json'), 'utf8'));
   if (
     build.commit !== commit ||
@@ -542,16 +541,28 @@ export async function verifyArtifacts(target, artifactDir, files, entry) {
     }
     await withWindowsInstallState({ productName, manufacturer, websiteImport: true }, async () => {
       try {
-        // Simulate an overlay install with files absent from the new engine inventory.
+        // Simulate an overlay install over an older LilyPond distribution.
         const engine = path.join(root, 'engine');
         fs.mkdirSync(path.join(engine, 'bin'), { recursive: true });
         fs.writeFileSync(path.join(engine, 'resources.json'), '{}');
         fs.writeFileSync(path.join(engine, 'bin/lilypond.exe'), '');
-        const obsolete = path.join(engine, 'share/lilypond/old/obsolete.ly');
-        fs.mkdirSync(path.dirname(obsolete), { recursive: true });
-        fs.writeFileSync(obsolete, '');
+        const obsolete = [
+          'engine/share/lilypond/old/obsolete.ly',
+          'docs/lilypond/old/index.sqlite',
+          'licenses/engine/lilypond-old.COPYING',
+          'licenses/engine/ossia-patches/obsolete.patch',
+        ];
+        for (const relative of obsolete) {
+          const file = path.join(root, relative);
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, '');
+        }
         await installWindows(installer, root);
-        if (fs.existsSync(obsolete)) throw new Error('Windows installer left stale engine files');
+        for (const relative of obsolete) {
+          if (fs.existsSync(path.join(root, relative))) {
+            throw new Error(`Windows installer left a stale file: ${relative}`);
+          }
+        }
         await verifyPayload(root, 'Windows installer', entry);
       } finally {
         await uninstallWindows(root);

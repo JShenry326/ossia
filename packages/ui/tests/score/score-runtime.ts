@@ -392,11 +392,19 @@ export async function mockScoreRuntime(
       return reply({ ...prefs, ...memory });
     }
     if (parts[2] === 'settings') {
-      const current = scoreSettings.get(documentId) ?? { revision: 0, instruments: {} };
+      const current = scoreSettings.get(documentId) ?? {
+        revision: 0,
+        instruments: {},
+        reverb: 'recitalHall',
+      };
       if (req.method() === 'GET') return reply(current);
       if (payload.revision !== current.revision)
         return reply({ error: { code: 'conflict', message: 'settings changed' } }, 409);
-      const next = { revision: current.revision + 1, instruments: payload.instruments };
+      const next = {
+        revision: current.revision + 1,
+        instruments: payload.instruments,
+        reverb: payload.reverb,
+      };
       scoreSettings.set(documentId, next);
       emit('score-settings-changed', documentId, { revision: next.revision });
       return reply(next);

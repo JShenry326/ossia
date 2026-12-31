@@ -57,11 +57,12 @@ test('drawings persist, follow zoom, erase locally, and appear in export preview
   await expect.poll(() => runtime.drawings.get(firstId)?.strokes.length).toBe(2);
   await page.getByRole('button', { name: '导出', exact: true }).click();
   const dialog = page.locator('.export-dialog');
-  await expect(dialog.getByLabel('包含绘画')).toBeChecked();
+  await dialog.getByRole('button', { name: /PDF/ }).click();
+  await expect(dialog.getByLabel('包含绘图')).toBeChecked();
   await expect(dialog.locator('.export-preview-page .score-freehand-layer polyline')).toHaveCount(
     2,
   );
-  await dialog.getByLabel('包含绘画').uncheck();
+  await dialog.getByLabel('包含绘图').uncheck();
   await expect(dialog.locator('.export-preview-page .score-freehand-layer')).toHaveCount(0);
 });
 
@@ -91,7 +92,7 @@ test('drawing shortcuts leave editable fields and open dialogs alone', async ({
   await expect(pen).toBeVisible();
   await page.getByRole('button', { name: '导出', exact: true }).click();
   const file = page.locator('#export-file-name');
-  await expect(file).toHaveValue('合成钢琴练习');
+  await expect(file).toHaveValue('合成钢琴练习 - v2');
   await file.fill('');
   await file.pressSequentially('dr');
   await expect(file).toHaveValue('dr');

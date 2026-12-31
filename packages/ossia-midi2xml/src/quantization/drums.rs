@@ -1,7 +1,7 @@
 //! Percussion gates do not describe written durations. Group attacks by
 //! limb and beat before choosing a subdivision and filling rhythmic slots.
 use super::{
-    ordered_notes, NotationGrid, PerformanceNote, QuantizedNote, QuantizedNotes, SIXTEENTH,
+    NotationGrid, PerformanceNote, QuantizedNote, QuantizedNotes, SIXTEENTH, ordered_notes,
 };
 use crate::TimeSignature;
 use ossia_types::{AppError, DrumSound};

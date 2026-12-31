@@ -1,7 +1,8 @@
 use crate::{
-    diagnostics, duet_notation, io_error, musicxml_direct, musicxml_overlap, mxl, ossia_notation,
+    ConvertOptions, Engine, RunContext, diagnostics, duet_notation, io_error, musicxml_direct,
+    musicxml_overlap, mxl, ossia_notation,
     process::{self, Scratch},
-    source, ConvertOptions, Engine, RunContext,
+    source,
 };
 use ossia_types::*;
 use std::fs;
@@ -173,8 +174,8 @@ impl Engine {
                         || !matches!(midi.division, ossia_score::MidiDivision::Ppqn { .. })
                     {
                         return Err(AppError::invalid(
-                                    "automatic notation requires format 0 or 1 MIDI with ticks-per-quarter timing",
-                                ));
+                            "automatic notation requires format 0 or 1 MIDI with ticks-per-quarter timing",
+                        ));
                     }
                     let engine = context
                         .midi_notation
@@ -343,12 +344,12 @@ impl Engine {
                         } else {
                             text
                         };
-                        let text = if let Some(tempos) = notation_tempos.as_deref() {
+
+                        if let Some(tempos) = notation_tempos.as_deref() {
                             ossia_notation::set_playback_tempos(text, tempos, lead_in_ms)?
                         } else {
                             text
-                        };
-                        text
+                        }
                     }
                     Err(_) if !output.success => String::new(),
                     Err(_) => {
@@ -363,7 +364,7 @@ impl Engine {
             | InputFormat::Jpeg
             | InputFormat::Tiff => {
                 return Err(AppError::unsupported(
-                    "PDF and image imports require the remote OMR engine backend",
+                    "PDF and image imports require a local score recognition model",
                 ));
             }
         };
@@ -381,6 +382,19 @@ impl Engine {
         }
         losses.sort();
         losses.dedup();
+        // Append timing warnings in score order, so measure 10 follows measure 2.
+        if blocking.is_empty() {
+            for issue in index.staff_mismatches() {
+                let message = format!("Staff timing mismatch in {issue}");
+                losses.push(message.clone());
+                diagnostics.push(Diagnostic {
+                    severity: Severity::Warning,
+                    message,
+                    raw_position: None,
+                    position: Some(issue.span.start),
+                });
+            }
+        }
         blocking.sort();
         blocking.dedup();
         let status = if !blocking.is_empty() {

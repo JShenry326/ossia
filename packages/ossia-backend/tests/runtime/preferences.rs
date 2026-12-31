@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    OssiaOmrProvider, StartupAction, StorageCacheLimit, TrayClickAction, UiLanguage, UiTheme,
+    StartupAction, StorageCacheLimit, TrayClickAction, UiLanguage, UiTheme,
     UpdateChannelPreference, UpdateSource,
 };
 
@@ -9,8 +9,6 @@ fn missing_file_uses_defaults() {
     let root = tempfile::tempdir().unwrap();
     let preferences = load(root.path()).unwrap();
     assert_eq!(preferences, UiPreferences::default());
-    assert_eq!(preferences.ossia_omr_provider, OssiaOmrProvider::Custom);
-    assert!(!preferences.ossia_omr_enabled());
     assert!(preferences.muscriptor_models().is_empty());
 }
 
@@ -69,7 +67,7 @@ fn existing_muscriptor_selections_are_preserved() {
 }
 
 #[test]
-fn migrates_unversioned_preferences_and_preserves_legacy_fields() {
+fn migrates_unversioned_preferences_and_preserves_legacy_model() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(
         path(root.path()),
@@ -89,47 +87,46 @@ fn migrates_unversioned_preferences_and_preserves_legacy_fields() {
     assert_eq!(saved["schemaVersion"], SCHEMA_VERSION);
     assert_eq!(saved["muscriptorModels"], serde_json::json!(["small-fp32"]));
     assert_eq!(saved["storageCacheLimit"], "gib3");
-    assert_eq!(saved["ossiaOmrUrl"], "https://example.com");
-    assert_eq!(saved["ossiaOmrToken"], "secret");
     assert_eq!(saved["muscriptorModel"], "small-fp32");
-    assert_eq!(saved["omrService"], "custom");
+    assert!(saved.get("omrService").is_none());
     migrate(root.path()).unwrap();
     assert_eq!(std::fs::read(path(root.path())).unwrap(), bytes);
 }
 
 #[test]
-fn existing_legacy_omr_fields_follow_updates_and_secret_removal() {
-    let root = tempfile::tempdir().unwrap();
-    std::fs::write(path(root.path()), br#"{"theme":"dark","language":null,"trayClickAction":"window","omrService":"custom","omrToken":"old-secret","omrUrl":"https://old.example"}"#).unwrap();
-    migrate(root.path()).unwrap();
-    let mut preferences = load(root.path()).unwrap();
-    preferences.ossia_omr_provider = OssiaOmrProvider::Ossia;
-    preferences.ossia_omr_token = None;
-    preferences.ossia_omr_url = Some("https://new.example".into());
-    save(root.path(), &preferences).unwrap();
-    let value: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(path(root.path())).unwrap()).unwrap();
-    assert_eq!(value["omrService"], "ossia");
-    assert!(value["omrToken"].is_null());
-    assert_eq!(value["omrUrl"], "https://new.example");
-    assert_eq!(
-        load(root.path()).unwrap().ossia_omr_provider,
-        OssiaOmrProvider::Ossia
-    );
-}
-
-#[test]
-fn current_omr_fields_take_precedence_over_legacy_fields() {
-    let root = tempfile::tempdir().unwrap();
-    std::fs::write(path(root.path()), br#"{"theme":"dark","language":null,"trayClickAction":"window","omrService":"ossia","ossiaOmrProvider":"custom"}"#).unwrap();
-    migrate(root.path()).unwrap();
-    let value: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(path(root.path())).unwrap()).unwrap();
-    assert_eq!(value["omrService"], "custom");
-    assert_eq!(
-        load(root.path()).unwrap().ossia_omr_provider,
-        OssiaOmrProvider::Custom
-    );
+fn upgrade_removes_both_generations_of_remote_credentials_only_once() {
+    for version in [0, 1] {
+        let root = tempfile::tempdir().unwrap();
+        let file = path(root.path());
+        let mut value = serde_json::json!({
+            "theme":"dark", "language":null, "trayClickAction":"menu",
+            "audiverisEnabled":true, "githubToken":"keep", "futureSetting":42,
+            "omrService":"custom", "omrEnabled":true, "omrUrl":"https://example.org",
+            "omrToken":"old", "omrCustomToken":"old-custom",
+            "ossiaOmrProvider":"ossia", "ossiaOmrEnabled":true, "ossiaOmrUrl":"https://example.net",
+            "ossiaOmrToken":"new", "ossiaOmrCustomToken":"new-custom"
+        });
+        if version == 1 {
+            value["schemaVersion"] = version.into();
+        }
+        std::fs::write(&file, serde_json::to_vec(&value).unwrap()).unwrap();
+        migrate(root.path()).unwrap();
+        let bytes = std::fs::read(&file).unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(saved["schemaVersion"], 2);
+        assert_eq!(saved["githubToken"], "keep");
+        assert_eq!(saved["futureSetting"], 42);
+        assert_eq!(saved["audiverisEnabled"], true);
+        assert!(
+            saved
+                .as_object()
+                .unwrap()
+                .keys()
+                .all(|k| !k.starts_with("omr") && !k.starts_with("ossiaOmr"))
+        );
+        migrate(root.path()).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), bytes);
+    }
 }
 
 #[test]
@@ -168,7 +165,7 @@ fn rejects_invalid_versions_without_rewriting() {
 
 #[test]
 fn preserves_unknown_fields_and_newer_version_when_saving() {
-    for version in [None, Some(1), Some(2)] {
+    for version in [None, Some(1), Some(2), Some(3)] {
         let root = tempfile::tempdir().unwrap();
         let mut value = serde_json::json!({
             "theme":"dark", "language":null, "trayClickAction":"menu",
@@ -185,7 +182,10 @@ fn preserves_unknown_fields_and_newer_version_when_saving() {
         let saved: serde_json::Value =
             serde_json::from_slice(&std::fs::read(path(root.path())).unwrap()).unwrap();
         assert_eq!(saved["futureFeature"], value["futureFeature"]);
-        assert_eq!(saved["schemaVersion"], version.unwrap_or(SCHEMA_VERSION));
+        assert_eq!(
+            saved["schemaVersion"],
+            version.unwrap_or_default().max(SCHEMA_VERSION)
+        );
         assert_eq!(saved["theme"], "light");
     }
 }
@@ -193,7 +193,7 @@ fn preserves_unknown_fields_and_newer_version_when_saving() {
 #[test]
 fn incompatible_known_field_in_newer_version_is_not_overwritten() {
     let root = tempfile::tempdir().unwrap();
-    let bytes = br#"{"schemaVersion":2,"theme":"future-theme","language":null,"trayClickAction":"menu","futureFeature":true}"#;
+    let bytes = br#"{"schemaVersion":3,"theme":"future-theme","language":null,"trayClickAction":"menu","futureFeature":true}"#;
     std::fs::write(path(root.path()), bytes).unwrap();
     assert!(load(root.path()).is_err());
     assert!(migrate(root.path()).is_err());
@@ -207,32 +207,28 @@ fn migrates_representative_released_preferences() {
         // v0.1.0-beta.20 through v0.1.13
         (
             r#"{"theme":"dark","language":"zh-CN","trayClickAction":"menu","startupAction":"tray","storageCacheLimit":"gib3","storageAutoCleanup":true,"lanAccess":true,"autoDownload":true,"updateSource":"ossia","updateChannel":"auto","githubToken":null,"omrService":"custom","omrUrl":"https://example.com","omrToken":null,"omrCustomToken":"secret"}"#,
-            true,
             vec![],
         ),
         // v0.1.14 through v0.2.4
         (
             r#"{"theme":"dark","language":"zh-CN","trayClickAction":"menu","omrService":"custom","omrEnabled":false}"#,
-            false,
             vec![],
         ),
         // v0.2.5
         (
             r#"{"theme":"dark","language":"zh-CN","trayClickAction":"menu","ossiaOmrProvider":"custom","ossiaOmrEnabled":true,"audiverisEnabled":true,"audiverisLanguages":["eng"]}"#,
-            true,
             vec![],
         ),
         // v0.2.6 and v0.2.7
         (
             r#"{"theme":"dark","language":"zh-CN","trayClickAction":"menu","ossiaOmrProvider":"custom","ossiaOmrEnabled":true,"muscriptorEnabled":true,"muscriptorModel":"medium-int4","muscriptorModels":["small-fp32","medium-fp16"]}"#,
-            true,
             vec![
                 ossia_types::MuscriptorVariant::SmallFp32,
                 ossia_types::MuscriptorVariant::MediumFp16,
             ],
         ),
     ];
-    for (json, omr_enabled, models) in cases {
+    for (json, models) in cases {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(path(root.path()), json).unwrap();
         migrate(root.path()).unwrap();
@@ -240,7 +236,6 @@ fn migrates_representative_released_preferences() {
         assert_eq!(preferences.theme, UiTheme::Dark);
         assert_eq!(preferences.language, Some(UiLanguage::ZhCn));
         assert_eq!(preferences.tray_click_action, TrayClickAction::Menu);
-        assert_eq!(preferences.ossia_omr_enabled(), omr_enabled);
         assert_eq!(preferences.muscriptor_models(), models);
     }
 }
@@ -268,7 +263,6 @@ fn legacy_preferences_use_the_default_storage_limit() {
             update_source: UpdateSource::Ossia,
             update_channel: UpdateChannelPreference::Auto,
             github_token: None,
-            ossia_omr_provider: OssiaOmrProvider::Ossia,
             audiveris_enabled: false,
             copisteria_enabled: false,
             homr_enabled: false,
@@ -286,10 +280,6 @@ fn legacy_preferences_use_the_default_storage_limit() {
             basic_pitch_enabled: false,
             rosvot_enabled: false,
             audiveris_languages: Vec::new(),
-            ossia_omr_enabled: None,
-            ossia_omr_url: None,
-            ossia_omr_token: None,
-            ossia_omr_custom_token: None,
         }
     );
 }
@@ -324,7 +314,6 @@ fn round_trips_all_preferences() {
         update_source: UpdateSource::Github,
         update_channel: UpdateChannelPreference::Beta,
         github_token: Some("github_pat_secret".into()),
-        ossia_omr_provider: OssiaOmrProvider::Custom,
         audiveris_enabled: true,
         copisteria_enabled: true,
         homr_enabled: true,
@@ -345,56 +334,9 @@ fn round_trips_all_preferences() {
         basic_pitch_enabled: true,
         rosvot_enabled: true,
         audiveris_languages: vec![crate::AudiverisLanguage::Eng],
-        ossia_omr_enabled: None,
-        ossia_omr_url: Some("https://omr.example.com".into()),
-        ossia_omr_token: Some("secret".into()),
-        ossia_omr_custom_token: Some("custom-secret".into()),
     };
     save(root.path(), &expected).unwrap();
     assert_eq!(load(root.path()).unwrap(), expected);
-}
-
-#[test]
-fn migrates_legacy_ossia_omr_preferences_and_preserves_behavior() {
-    for (provider, enabled, official_token, expected_enabled) in [
-        ("ossia", None, Some("official-secret"), true),
-        ("ossia", None, None, false),
-        ("custom", None, None, true),
-        ("custom", Some(false), Some("official-secret"), false),
-    ] {
-        let root = tempfile::tempdir().unwrap();
-        let mut value = serde_json::json!({
-            "theme": "dark", "language": null, "trayClickAction": "menu",
-            "omrService": provider, "omrUrl": "https://example.com/omr",
-            "omrToken": official_token, "omrCustomToken": "custom-secret"
-        });
-        if let Some(enabled) = enabled {
-            value["omrEnabled"] = enabled.into();
-        }
-        std::fs::write(path(root.path()), serde_json::to_vec(&value).unwrap()).unwrap();
-        migrate(root.path()).unwrap();
-        let preferences = load(root.path()).unwrap();
-        assert_eq!(preferences.ossia_omr_enabled(), expected_enabled);
-        assert_eq!(
-            preferences.ossia_omr_url.as_deref(),
-            Some("https://example.com/omr")
-        );
-        assert_eq!(
-            preferences.ossia_omr_custom_token.as_deref(),
-            Some("custom-secret")
-        );
-        let saved: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(path(root.path())).unwrap()).unwrap();
-        assert_eq!(saved["ossiaOmrProvider"], provider);
-        assert_eq!(saved["ossiaOmrToken"], value["omrToken"]);
-        assert_eq!(saved["ossiaOmrCustomToken"], "custom-secret");
-        assert_eq!(saved["ossiaOmrUrl"], "https://example.com/omr");
-        assert_eq!(saved["omrService"], provider);
-        let bytes = std::fs::read(path(root.path())).unwrap();
-        migrate(root.path()).unwrap();
-        assert_eq!(std::fs::read(path(root.path())).unwrap(), bytes);
-        assert_eq!(load(root.path()).unwrap(), preferences);
-    }
 }
 
 #[test]
@@ -403,8 +345,9 @@ fn migration_leaves_missing_and_invalid_files_untouched() {
     migrate(root.path()).unwrap();
     assert!(!path(root.path()).exists());
     for bytes in [
-        br#"{"theme":"dark","language":null,"trayClickAction":"menu","omrService":"invalid"}"#.as_slice(),
-        br#"{"theme":"dark","language":null,"trayClickAction":"menu","omrService":"ossia","ossiaOmrProvider":"invalid"}"#.as_slice(),
+        b"{".as_slice(),
+        br#"{"theme":"invalid","language":null,"trayClickAction":"menu","omrToken":"secret"}"#
+            .as_slice(),
     ] {
         std::fs::write(path(root.path()), bytes).unwrap();
         assert!(migrate(root.path()).is_err());
@@ -417,33 +360,6 @@ fn rejects_invalid_preferences() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(path(root.path()), br#"{"theme":"midnight"}"#).unwrap();
     assert!(load(root.path()).is_err());
-}
-
-#[test]
-fn omr_url_accepts_a_path_prefix_with_loopback_http_exception() {
-    assert_eq!(
-        validate_ossia_omr_url(" https://omr.example.com ").unwrap(),
-        "https://omr.example.com"
-    );
-    assert!(validate_ossia_omr_url("http://127.0.0.1:3212").is_ok());
-    assert!(validate_ossia_omr_url("http://localhost:3212").is_ok());
-    assert!(validate_ossia_omr_url("http://omr.example.com").is_err());
-    assert!(validate_ossia_omr_url("https://omr.example.com/").is_err());
-    assert_eq!(
-        validate_ossia_omr_url("https://omr.example.com/api").unwrap(),
-        "https://omr.example.com/api"
-    );
-    assert!(validate_ossia_omr_url("https://omr.example.com/api/").is_err());
-    assert!(validate_ossia_omr_url("https://omr.example.com//api").is_err());
-    assert!(validate_ossia_omr_url("https://omr.example.com?x=1").is_err());
-    assert!(validate_ossia_omr_url("http://127.0.0.1:3212/omr").is_ok());
-}
-
-#[test]
-fn omr_token_rejects_whitespace_and_empty_values() {
-    assert_eq!(normalize_ossia_omr_token(" secret ").unwrap(), "secret");
-    assert!(normalize_ossia_omr_token("two words").is_err());
-    assert!(normalize_ossia_omr_token("").is_err());
 }
 
 #[test]

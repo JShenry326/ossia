@@ -1,8 +1,8 @@
 //! Reconcile measures across staves linked into a system.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    correct_system_links, decode_system_links, ink_run, ink_segment::segment_ink_system_with_cuts,
-    system_link_probabilities, BoxStaff, InkMask, ModelMetadata, Symbol,
+    BoxStaff, InkMask, ModelMetadata, Symbol, correct_system_links, decode_system_links, ink_run,
+    ink_segment::segment_ink_system_with_cuts, system_link_probabilities,
 };
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashSet};
@@ -180,11 +180,11 @@ fn joint_bars(
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     let mut groups: Vec<Vec<(f64, usize)>> = Vec::new();
     for c in candidates {
-        if let Some(last) = groups.last_mut() {
-            if c.0 - last.last().unwrap().0 <= spacing {
-                last.push(c);
-                continue;
-            }
+        if let Some(last) = groups.last_mut()
+            && c.0 - last.last().unwrap().0 <= spacing
+        {
+            last.push(c);
+            continue;
         }
         groups.push(vec![c]);
     }

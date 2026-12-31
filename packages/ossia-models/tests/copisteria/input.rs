@@ -27,7 +27,9 @@ fn repeat_endings_span_two_measures_in_recognized_musicxml() {
             .find(&format!("<measure number=\"{measure}\">"))
             .unwrap();
         let end = xml[start..].find("</measure>").unwrap() + start;
-        assert!(xml[start..end].contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>")));
+        assert!(
+            xml[start..end].contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>"))
+        );
     }
 }
 
@@ -50,7 +52,9 @@ fn repeat_ending_crosses_a_system_break() {
             .find(&format!("<measure number=\"{measure}\">"))
             .unwrap();
         let end = xml[start..].find("</measure>").unwrap() + start;
-        assert!(xml[start..end].contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>")));
+        assert!(
+            xml[start..end].contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>"))
+        );
     }
 }
 
@@ -74,7 +78,9 @@ fn repeat_ending_crosses_a_page_break() {
             .find(&format!("<measure number=\"{measure}\">"))
             .unwrap();
         let end = xml[start..].find("</measure>").unwrap() + start;
-        assert!(xml[start..end].contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>")));
+        assert!(
+            xml[start..end].contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>"))
+        );
     }
 }
 
@@ -130,8 +136,10 @@ fn repeat_endings_are_written_for_both_recognized_parts() {
                 .find(&format!("<measure number=\"{measure}\">"))
                 .unwrap();
             let finish = part[begin..].find("</measure>").unwrap() + begin;
-            assert!(part[begin..finish]
-                .contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>")));
+            assert!(
+                part[begin..finish]
+                    .contains(&format!("<ending number=\"{number}\" type=\"{kind}\"/>"))
+            );
         }
         assert!(part.contains("<repeat direction=\"backward\"/>"));
     }

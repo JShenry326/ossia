@@ -1,15 +1,15 @@
 //! Local backend discovery, startup, migration and coordinated desktop shutdown.
 
-use crate::{storage, update, window, Management};
+use crate::{Management, storage, update, window};
 use ossia_backend::{
-    ipc, normalize_outbound_error, path_text, server, AppError, ErrorCode, ManagementSnapshot,
-    Result,
+    AppError, ErrorCode, ManagementSnapshot, Result, ipc, normalize_outbound_error, path_text,
+    server,
 };
 use serde_json::json;
 use std::{
     sync::{
-        atomic::{AtomicU8, Ordering},
         Arc,
+        atomic::{AtomicU8, Ordering},
     },
     time::Duration,
 };
@@ -94,13 +94,13 @@ pub(crate) async fn stop_runtime(config: &server::Config) -> Result<()> {
     ipc::call(&discovery.endpoint, "stop", json!({})).await?;
     let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
     loop {
-        if let Ok(current) = ipc::connect(&config.home).await {
-            if current.runtime.instance_id != discovery.runtime.instance_id {
-                return Err(AppError::new(
-                    ErrorCode::Conflict,
-                    "another Ossia backend started during shutdown",
-                ));
-            }
+        if let Ok(current) = ipc::connect(&config.home).await
+            && current.runtime.instance_id != discovery.runtime.instance_id
+        {
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                "another Ossia backend started during shutdown",
+            ));
         }
         if ossia_backend::model_paths::library_lock_available(&config.home)? {
             return Ok(());
@@ -150,8 +150,10 @@ async fn prepare_model_migration_with_timeout(
                     }
                 }
                 if tokio::time::Instant::now() >= deadline {
-                    return Err(AppError::new(ErrorCode::LibraryBusy,
-                        "Model migration is waiting for the existing Ossia backend to finish its work; retry after it stops"));
+                    return Err(AppError::new(
+                        ErrorCode::LibraryBusy,
+                        "Model migration is waiting for the existing Ossia backend to finish its work; retry after it stops",
+                    ));
                 }
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }

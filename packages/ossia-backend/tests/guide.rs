@@ -114,11 +114,6 @@ fn guide_points_to_schema_lookup_and_skill_scaffolds() {
 }
 
 #[test]
-fn guide_documents_opt_in_convert_source() {
-    assert!(all_guide_text().contains("includeSource: true"));
-}
-
-#[test]
 fn guide_lists_import_inputs() {
     for required in [
         "`.musicxml`, `.xml`",
@@ -132,30 +127,13 @@ fn guide_lists_import_inputs() {
 }
 
 #[test]
-fn guide_part_selection_example_keeps_bass_and_percussion_except_the_guide_track() {
-    let home = tempfile::tempdir().unwrap();
-    let document = crate::guide::document(home.path(), Some("guide/import.md")).unwrap();
-    let example = document.text.split_once("```json\n").unwrap().1;
-    let notation: MidiNotation =
-        serde_json::from_str(example.split_once("```").unwrap().0).unwrap();
-    notation.validate().unwrap();
-    let selection = notation.part_selection.unwrap().into_filter();
-    assert!(selection.includes(0, 0, Some(32)));
-    assert!(selection.includes(1, GM_PERCUSSION_CHANNEL, None));
-    assert!(!selection.includes(2, 1, None));
-    assert!(!selection.includes(3, 0, Some(32)));
-    assert!(!selection.includes(3, GM_PERCUSSION_CHANNEL, None));
-}
-
-#[test]
 fn guide_documents_model_service_selection() {
     for required in [
         "ossia_model_services",
         "model-services",
-        "modelService",
-        "before uploading the original to a remote service",
+        "local `score_transcription` model",
         "omr-not-configured",
-        "Do not probe the endpoint with a guessed key",
+        "To download or enable a model",
     ] {
         assert!(all_guide_text().contains(required), "{required}");
     }

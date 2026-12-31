@@ -74,29 +74,27 @@ pub(super) fn associate(
                     .extend(owners.iter().map(|b| (*b).clone()));
             }
         }
-        if matches!(object.kind.as_str(), "NoteHead" | "TabNoteHead") {
-            if let Some(own) = object.graphic_id.as_deref().and_then(|id| notes.get(id)) {
-                attachments.entry(own.clone()).or_default().extend(
-                    object
-                        .related
-                        .iter()
-                        .filter_map(|id| notes.get(id.as_str()).cloned()),
-                );
-            }
+        if matches!(object.kind.as_str(), "NoteHead" | "TabNoteHead")
+            && let Some(own) = object.graphic_id.as_deref().and_then(|id| notes.get(id))
+        {
+            attachments.entry(own.clone()).or_default().extend(
+                object
+                    .related
+                    .iter()
+                    .filter_map(|id| notes.get(id.as_str()).cloned()),
+            );
         }
         if matches!(
             object.kind.as_str(),
             "Tie" | "Script" | "Fingering" | "TextScript"
-        ) {
-            if let Some(region) = object.graphic_id.as_deref().and_then(|id| by_id.get(id)) {
-                if !region.spans.is_empty() {
-                    for owner in owners {
-                        attachments
-                            .entry(owner.clone())
-                            .or_default()
-                            .insert(key(&region.target));
-                    }
-                }
+        ) && let Some(region) = object.graphic_id.as_deref().and_then(|id| by_id.get(id))
+            && !region.spans.is_empty()
+        {
+            for owner in owners {
+                attachments
+                    .entry(owner.clone())
+                    .or_default()
+                    .insert(key(&region.target));
             }
         }
     }
@@ -134,20 +132,19 @@ pub(super) fn associate(
             for (_, object) in objects.iter().filter(|(p, _)| p.page == page.page) {
                 if let (Some(object_staff), Some(element_staff)) =
                     (object.staff_index, element.region.staff_index)
+                    && object_staff != element_staff
                 {
-                    if object_staff != element_staff {
-                        continue;
-                    }
+                    continue;
                 }
                 if object
                     .owners
                     .iter()
                     .any(|id| notes.get(id.as_str()) == Some(&own))
                 {
-                    if let Some(id) = &object.graphic_id {
-                        if !element.graphic_ids.contains(id) {
-                            element.graphic_ids.push(id.clone());
-                        }
+                    if let Some(id) = &object.graphic_id
+                        && !element.graphic_ids.contains(id)
+                    {
+                        element.graphic_ids.push(id.clone());
                     }
                     if is_note
                         && matches!(
@@ -167,10 +164,14 @@ pub(super) fn associate(
                     }
                 }
             }
-            if is_note && element.region.reason.is_none() {
-                if let Some(kinds) = unmapped.get(&own) {
-                    element.region.reason = Some(format!("Some associated objects have no reliable source mapping or complete endpoints: {}", kinds.iter().cloned().collect::<Vec<_>>().join(", ")));
-                }
+            if is_note
+                && element.region.reason.is_none()
+                && let Some(kinds) = unmapped.get(&own)
+            {
+                element.region.reason = Some(format!(
+                    "Some associated objects have no reliable source mapping or complete endpoints: {}",
+                    kinds.iter().cloned().collect::<Vec<_>>().join(", ")
+                ));
             }
             if is_note && element.graphic_ids.is_empty() && element.region.reason.is_none() {
                 element.region.reason =

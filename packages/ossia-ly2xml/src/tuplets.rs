@@ -1,7 +1,7 @@
-use crate::events::{ticks, Event, Fraction, RawTuplet, Tick};
+use crate::events::{Event, Fraction, RawTuplet, Tick, ticks};
 use crate::notes::Voice;
 use crate::write::Xml;
-use crate::{invalid_events, Result};
+use crate::{Result, invalid_events};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 

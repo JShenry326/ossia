@@ -6,7 +6,7 @@ mod midi;
 mod small;
 mod tokenizer;
 mod unified;
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use ort::{
     memory::{AllocationDevice, Allocator, AllocatorType, MemoryInfo, MemoryType},
     session::Session,

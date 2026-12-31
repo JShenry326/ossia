@@ -1,17 +1,17 @@
 # History and deletion
 
-For exported files, see [Rendering and output](output.md).
+## Choose the score state
 
-## History and restoration
+Check `ossia_context` when the user means the current score. A draft may
+differ from the saved head. For unsaved changes, use a check job matching
+the workspace source hash. After a write, inspect the new check job.
 
-Use `ossia_history` to choose a version and `ossia_restore` to make it the
-current base. Wait for restoration to finish before editing. See
-[Operations](operations.md) for jobs.
-To inspect or compare a version without restoring it, see
-[Evidence and checks](evidence.md).
+Use `ossia_history` to [inspect or compare a saved version](evidence.md)
+or [export it](output.md) directly. Restore only to make it the editing
+base, then wait for restoration to finish before editing.
 
-## Trash and permanent deletion
+## Trash
 
-Set `force:true` only when the user accepts ending active edits and cancelling
-jobs. Retry after resolving any returned conflict. Restoring a trashed score
+Only force a move to trash if the user accepts cancelling jobs and ending
+active edits. Resolve conflicts before retrying. Restoring a trashed score
 does not reactivate its edit.

@@ -66,8 +66,9 @@ An activation creates a two-minute session at
 the official HTTPS origin and closes when idle. Debug builds also allow local
 development origins. The usual configurable library port and LAN permissions
 remain independent. The website checks the session UUID and supported protocol
-in the GET response before sending any practice data. Existing library scores
-are selected on GET. A new score consumes one JSON POST, limited to 32 MiB.
+in the GET response before sending any practice data. Each launch consumes
+one JSON POST, limited to 32 MiB. The backend compares the verified publication
+with current workspaces before applying the snapshot to a new score.
 The [loopback envelope](../../tests/fixtures/contracts/website-import.json)
 uses version 1 and rejects embedded source.
 
@@ -77,16 +78,25 @@ decoder, existing-score lookup, native trust prompt and library selection.
 The [browser library](../ossia-backend/README.md#website-imports) accepts
 the same files on the computer running Ossia.
 
-An `.ossia` file contains exactly one gzip member with a UTF-8
-[version 1 JSON payload](../../tests/fixtures/contracts/website-score.json).
-It embeds LilyPond source, localized titles and instrument overrides alongside
-the snapshot. The reader rejects plain JSON, invalid checksums, additional
-members and trailing bytes. Files are limited to 57 MiB compressed and 56 MiB
-decoded to leave room for IPC framing. The app selects an existing copy without compiling. For a
-new copy, it asks the user to trust the source before offline compilation.
-Renaming an online reference cannot turn it into an offline file.
+The Ossia export option writes a [version 2 ZIP package](../ossia-library/README.md)
+with `manifest.json` and `score.ly`. It works for uncompiled drafts and saved
+versions. Annotations, drawings and version history are independent opt-ins.
+History stops at the selected version and retains the requested marks for
+each revision. Cross-library drags include all three categories and always
+create a new copy. Original input files stay in the source library.
 
-The private backend IPC methods `website.lookup` and `website.import` resolve
-active scores and import [official publications](../../docs/publishing-website-scores.md).
+Opening a file checks active workspaces for the same LilyPond source and any
+attachments included in the package. A match opens the local score with its
+own title and instrument settings. Otherwise the app asks for trust before
+compilation. The backend checks the file digest again, saves the workspace
+and runs a check. Invalid music remains editable even when the check fails.
+
+The reader also accepts a single gzip member with the
+[version 1 payload](../../tests/fixtures/contracts/website-score.json).
+Only a new document receives its practice snapshot. Legacy limits are
+57 MiB compressed and 56 MiB decoded. The v2 upload limit is 2 GiB.
+
+The private backend IPC method `website.import` resolves active scores and
+imports [official publications](../../docs/publishing-website-scores.md).
 The management window consumes the pending document ID after subscribing to
 `website-score-ready`, including when an import completes during startup.

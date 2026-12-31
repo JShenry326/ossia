@@ -54,11 +54,13 @@ async fn skill_operations_share_state_across_ipc_and_desktop() {
     let f = Fixture::new(false).await;
     let home = f.runtime.library.home();
     let catalog = ipc::dispatch(&f.runtime, "skills_list", json!({"filter":"all"})).unwrap();
-    assert!(catalog
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|item| item["id"] == "create-score"));
+    assert!(
+        catalog
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["id"] == "create-score")
+    );
     let created = ipc::dispatch(
         &f.runtime,
         "skills_change",
@@ -79,9 +81,11 @@ async fn skill_operations_share_state_across_ipc_and_desktop() {
     )
     .unwrap_err();
     assert_eq!(stale.code, ErrorCode::Conflict);
-    assert!(skills::state(home).unwrap().custom[0]
-        .content
-        .contains("新的步骤"));
+    assert!(
+        skills::state(home).unwrap().custom[0]
+            .content
+            .contains("新的步骤")
+    );
     f.finish().await;
 }
 
@@ -151,9 +155,11 @@ async fn compact_status_and_context_exclude_history_and_render_duplication() {
     assert_eq!(compact["document"]["sourceBytes"], json!(SOURCE.len()));
     assert!(compact["render"].get("manifest").is_none());
     assert!(compact["document"]["lastCheck"]["music"]["performedNotes"].is_number());
-    assert!(compact["document"]["lastCheck"]["music"]
-        .get("performance")
-        .is_none());
+    assert!(
+        compact["document"]["lastCheck"]["music"]
+            .get("performance")
+            .is_none()
+    );
     ipc::dispatch(&f.runtime, "status", json!({"detail":"full"})).unwrap_err();
     f.finish().await;
 }
@@ -356,16 +362,17 @@ async fn analysis_pages_are_bounded_and_legacy_evidence_is_explicit() {
             }
         }
     }
-    assert!(f
-        .runtime
-        .analysis(&args(
-            source,
-            AnalysisSection::Diagnostics,
-            0,
-            Some(1),
-            Some(MeasureRange { start: 1, end: 1 })
-        ))
-        .is_err());
+    assert!(
+        f.runtime
+            .analysis(&args(
+                source,
+                AnalysisSection::Diagnostics,
+                0,
+                Some(1),
+                Some(MeasureRange { start: 1, end: 1 })
+            ))
+            .is_err()
+    );
     let filtered = f
         .runtime
         .analysis(&args(
@@ -378,16 +385,17 @@ async fn analysis_pages_are_bounded_and_legacy_evidence_is_explicit() {
         .unwrap();
     assert_eq!(filtered.total, 1);
     assert_eq!(filtered.items[0]["measure"], json!(2));
-    assert!(f
-        .runtime
-        .analysis(&args(
-            source,
-            AnalysisSection::Performance,
-            0,
-            Some(513),
-            None
-        ))
-        .is_err());
+    assert!(
+        f.runtime
+            .analysis(&args(
+                source,
+                AnalysisSection::Performance,
+                0,
+                Some(513),
+                None
+            ))
+            .is_err()
+    );
     let legacy = f
         .runtime
         .library
@@ -789,22 +797,24 @@ async fn layout_reports_page_structure_from_a_completed_job() {
     assert_eq!(empty.page_count, 1);
     assert!(empty.pages.is_empty());
     assert_eq!(empty.next_offset, None);
-    assert!(f
-        .runtime
-        .layout(LayoutArgs {
-            job_id: job.job_id,
-            offset: 2,
-            limit: Some(1)
-        })
-        .is_err());
-    assert!(f
-        .runtime
-        .layout(LayoutArgs {
-            job_id: job.job_id,
-            offset: 0,
-            limit: Some(0)
-        })
-        .is_err());
+    assert!(
+        f.runtime
+            .layout(LayoutArgs {
+                job_id: job.job_id,
+                offset: 2,
+                limit: Some(1)
+            })
+            .is_err()
+    );
+    assert!(
+        f.runtime
+            .layout(LayoutArgs {
+                job_id: job.job_id,
+                offset: 0,
+                limit: Some(0)
+            })
+            .is_err()
+    );
     assert_eq!(layout.source_hash, ContentHash::of(SOURCE));
     assert!(!matches!(
         layout.pages[0].capability,
@@ -821,9 +831,7 @@ async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
         .store(false, std::sync::atomic::Ordering::Release);
     let preferences = UiPreferences {
         audiveris_enabled: true,
-        ossia_omr_enabled: Some(true),
-        ossia_omr_provider: OssiaOmrProvider::Ossia,
-        ossia_omr_token: Some("test-token".into()),
+        homr_enabled: true,
         ..UiPreferences::default()
     };
     preferences::save(f.root.path(), &preferences).unwrap();
@@ -847,7 +855,7 @@ async fn model_service_is_required_and_playback_confirmation_is_bound_to_it() {
         musicxml_converter: None,
         midi_notation: None,
         audio_options: None,
-        model_service: Some("ossia".into()),
+        model_service: Some("homr".into()),
         title: None,
         format: None,
         path: input.into_owned(),
@@ -902,11 +910,13 @@ async fn utils_enhance_image_requires_enabled_model_and_rejects_corrupt_weights(
     preferences.realesrgan_models = vec![RealEsrganVariant::Fp32];
     preferences::save(home, &preferences).unwrap();
     let ready_services = ipc::dispatch(&f.runtime, "model_services", json!({})).unwrap();
-    assert!(ready_services
-        .as_array()
-        .unwrap()
-        .iter()
-        .all(|service| service["id"] != "realesrgan-x2-fp32"));
+    assert!(
+        ready_services
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|service| service["id"] != "realesrgan-x2-fp32")
+    );
     let services = ipc::dispatch(
         &f.runtime,
         "model_services",

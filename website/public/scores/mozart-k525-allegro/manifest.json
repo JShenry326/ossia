@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "revision": "2ebaa5e8e8a8e7d74a1a2c022beac94a36e8bd64992963052ba88008c2218bf3",
+  "instruments": [
+    "cello",
+    "viola",
+    "violin"
+  ],
+  "render": {
+    "renderKey": "03bd178734fe5bb69615c8cd6abe39ca6f99c73e25e765d65fc511a9c6229158",
+    "manifest": {
+      "sourceHash": "f042fb84f928ede4fba568faeb3bc36e7953ecd77c672a5f313d4c4001425b4f",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "0142eed6337fa27ba80b74ff5a4cbad7923847908ec073a6b084b0d0c0c457e2",
+          "bytes": 989598
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "9c66ad9179390afb64d58fa36ed4ef47bb7d830b9926f3de6f5dbf14b7098797",
+          "bytes": 1378308
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "6bb7159e7b43c9ffadc2b341caf4ce19a1f11bc7f94cb1d9121134f3c7997f09",
+          "bytes": 1201315
+        },
+        {
+          "page": 4,
+          "path": "pages/4.svg",
+          "sha256": "051535a38d6c45b5ef00fd2a8d4678bb690485e297bb66b74df9accb46b4f391",
+          "bytes": 1469234
+        },
+        {
+          "page": 5,
+          "path": "pages/5.svg",
+          "sha256": "55ce7b1bff555afe34dce36a48fbc2ec5a5354620de224058056e583d9c481ed",
+          "bytes": 1223318
+        },
+        {
+          "page": 6,
+          "path": "pages/6.svg",
+          "sha256": "75578ccd15ed80ed56eafdd681b0e862ddb946d7e5a99f58a313fe8b953d26fd",
+          "bytes": 1290565
+        },
+        {
+          "page": 7,
+          "path": "pages/7.svg",
+          "sha256": "0c6357c684fbbc937b9faafced6d8a633cae962f0014662ba6df3e9f0585ca8d",
+          "bytes": 1453939
+        },
+        {
+          "page": 8,
+          "path": "pages/8.svg",
+          "sha256": "770e7ffc5819e07e8f6a99c6d165e2a33aeb32f9a3883c0025168ad610c36d78",
+          "bytes": 1239656
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "mozart-k525-allegro",
+  "title": {
+    "zh": "G 大调弦乐小夜曲（K. 525）",
+    "en": "Eine kleine Nachtmusik (K. 525)"
+  },
+  "order": 28,
+  "subtitle": {
+    "zh": "第一乐章 · 快板 · 弦乐四重奏",
+    "en": "I. Allegro · String quartet"
+  },
+  "author": {
+    "zh": "沃尔夫冈·阿马德乌斯·莫扎特",
+    "en": "Wolfgang Amadeus Mozart"
+  },
+  "categories": [
+    "ensemble"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Mutopia No. 900, anonymous engraving (2007, public domain)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=900",
+    "adaptation": {
+      "zh": "将四份分谱合为总谱，原谱中大提琴与低音提琴共用的声部由大提琴演奏。呈示部的反复在谱面上完整写出。",
+      "en": "The four parts are combined in a full score. Cello takes the shared cello and double bass part. The exposition repeat is written out in full."
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "8f8317f6a926b4e62c1cdde46374cb43f495c83b8b78df7de1032fc072301819",
+    "bytes": 3927
+  }
+}

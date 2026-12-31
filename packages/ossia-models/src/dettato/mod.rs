@@ -6,7 +6,7 @@ mod maps;
 mod output;
 mod repair;
 mod tuning;
-use anyhow::{anyhow, ensure, Context, Result};
+use anyhow::{Context, Result, anyhow, ensure};
 use ort::{session::Session, value::Tensor};
 use serde::Deserialize;
 use std::path::Path;

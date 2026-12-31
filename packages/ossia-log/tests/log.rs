@@ -83,12 +83,16 @@ fn tracing_events_are_written_with_request_context() {
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert!(records
-        .iter()
-        .any(|r| r["event"] == "http.response" && r["requestId"] == "request-example"));
-    assert!(records
-        .iter()
-        .any(|r| r["event"] == "http.response" && r["requestId"] == "request-second"));
+    assert!(
+        records
+            .iter()
+            .any(|r| r["event"] == "http.response" && r["requestId"] == "request-example")
+    );
+    assert!(
+        records
+            .iter()
+            .any(|r| r["event"] == "http.response" && r["requestId"] == "request-second")
+    );
     assert!(!data.contains("do-not-log"));
     assert!(data.contains("poll-a"));
     assert!(!data.contains("poll-b"));
@@ -173,12 +177,14 @@ fn reports_write_failures_on_flush_after_recovery() {
         "{}::reports_write_failures_on_flush_after_recovery",
         module_path!().split_once("::").unwrap().1
     );
-    assert!(std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", &name])
-        .env(VARIABLE, home.path())
-        .status()
-        .unwrap()
-        .success());
+    assert!(
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &name])
+            .env(VARIABLE, home.path())
+            .status()
+            .unwrap()
+            .success()
+    );
 }
 
 #[cfg(unix)]

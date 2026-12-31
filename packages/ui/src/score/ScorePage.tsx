@@ -2,11 +2,10 @@ import { ScoreFeatureToolbar } from '@ossia/viewer/components/ScoreFeatureToolba
 import { TooltipProvider } from '@ossia/viewer/components/ui/tooltip.tsx';
 import { describe } from '@ossia/viewer/errors.ts';
 import { ScoreAppearance } from '@ossia/viewer/hooks/ScoreAppearance.tsx';
-import { useDrawingTools } from '@ossia/viewer/hooks/useDrawingTools.ts';
 import { useModalGestureLock } from '@ossia/viewer/hooks/useModalGestureLock.ts';
 import { useScoreFullscreen } from '@ossia/viewer/hooks/useScoreFullscreen.ts';
+import { useScoreInteraction } from '@ossia/viewer/hooks/useScoreInteraction.ts';
 import { useScorePlayback } from '@ossia/viewer/hooks/useScorePlayback.ts';
-import { useScoreShortcuts } from '@ossia/viewer/hooks/useScoreShortcuts.ts';
 import { useScoreViewMemory } from '@ossia/viewer/hooks/useScoreViewMemory.ts';
 import { loadScorePlayback } from '@ossia/viewer/utils/renderCache.ts';
 import { focusScorePage } from '@ossia/viewer/utils/scoreFocus.ts';
@@ -16,13 +15,17 @@ import { ToastRegion, useToasts } from '../components/Toast.tsx';
 import type {
   DocumentState,
   Job,
-  PlaybackPart,
+  ScorePlayback,
   UiLanguage,
   Version,
 } from '../generated/protocol.ts';
 import { I18nProvider, useI18n } from '../i18n.tsx';
 import { registerDialogFallback } from '../polyfills.ts';
-import { RestoreDialog, ScorePageHeader, ScoreWorkspace } from './components/ScorePageSections.tsx';
+import {
+  RestoreDialog,
+  ScorePageHeader,
+  EditorWorkspace,
+} from './components/ScorePageSections.tsx';
 import { useComparisonSession } from './hooks/useComparison.ts';
 import { useDrawing } from './hooks/useDrawing.ts';
 import { useLibraryMemory } from './hooks/useLibraryMemory.ts';
@@ -91,7 +94,6 @@ function ScoreApp({
   const lifetime = useMemo(() => new AbortController(), []);
   const api = useMemo(() => makeApi(() => languageRef.current, lifetime.signal), [lifetime]);
   const fullscreen = useScoreFullscreen();
-  const fullscreenButton = useRef<HTMLButtonElement>(null);
   const documentIdRef = useRef(documentIdFromLocation());
   const debugFlags = useMemo(scoreDebugFlagsFromLocation, []);
   const showHitBoxes = debugFlags.has('hitboxes');
@@ -305,7 +307,7 @@ function ScoreApp({
   const versionRender = useVersionRender(api, documentId ?? null, comparisonHistory);
   const historyRender = historyVersion ? versionRender.render : null;
   const targetRender = historyVersion ? historyRender : (render ?? null);
-  const drawing = useDrawing(api, documentId, targetRender?.renderKey);
+  const drawing = useDrawing(api, documentId, targetRender?.renderKey, historyVersion);
   drawingDirty.current = drawing.dirty;
   const nextMemory = useLibraryMemory(
     api,
@@ -363,11 +365,6 @@ function ScoreApp({
     !compareVersion &&
     !working &&
     drawing.ready;
-  const tools = useDrawingTools(drawingAvailable, setAnnotationMode);
-  const { setDrawingMode, setShowStylusOnly } = tools;
-  useEffect(() => {
-    if (annotationMode) setDrawingMode(null);
-  }, [annotationMode]);
   const annotationAvailable =
     connected &&
     !agentEditing &&
@@ -383,8 +380,6 @@ function ScoreApp({
     !working &&
     !compareVersion &&
     (historyVersion ? !!historyRender : annotationAvailable);
-  const annotationActive = annotationMode && annotationAvailable;
-  const activeDrawingMode = tools.options.drawingMode;
   const selectedMeasure = historyVersion
     ? undefined
     : selection.selected.findLast((target) => target.kind === 'measure')?.locator.measureStart;
@@ -400,61 +395,41 @@ function ScoreApp({
     undefined,
     memory?.store,
   );
-  const [loadedParts, setLoadedParts] = useState<{ key: string; parts: PlaybackPart[] } | null>(
-    null,
-  );
+  const [loadedPlayback, setLoadedPlayback] = useState<{
+    key: string;
+    timeline: Pick<ScorePlayback, 'parts' | 'notes'>;
+  } | null>(null);
   const settingsRenderKey = playback.render?.renderKey;
-  const settingsParts = settingsRenderKey
-    ? loadedParts?.key === settingsRenderKey
-      ? loadedParts.parts
+  const settingsPlayback = settingsRenderKey
+    ? loadedPlayback?.key === settingsRenderKey
+      ? loadedPlayback.timeline
       : null
-    : [];
+    : { parts: [], notes: [] };
   useEffect(() => {
     let live = true;
-    setLoadedParts(null);
+    setLoadedPlayback(null);
     if (settingsRenderKey) {
       void loadScorePlayback(api, settingsRenderKey)
         .then((timeline) => {
-          if (live) setLoadedParts({ key: settingsRenderKey, parts: timeline.parts });
+          if (live) setLoadedPlayback({ key: settingsRenderKey, timeline });
         })
         .catch(() => {
-          if (live) setLoadedParts({ key: settingsRenderKey, parts: [] });
+          if (live)
+            setLoadedPlayback({ key: settingsRenderKey, timeline: { parts: [], notes: [] } });
         });
     }
     return () => {
       live = false;
     };
   }, [api, settingsRenderKey]);
-  const loop = playback.loop;
-  function toggleLoop() {
-    if (!loop.enabled) return;
-    if (!loop.active) {
-      setAnnotationMode(false);
-      setDrawingMode(null);
-    }
-    loop.toggle();
-  }
-  useEffect(() => {
-    if (annotationActive || activeDrawingMode) {
-      if (loop.range) loop.cancel();
-      else if (loop.active) loop.toggle();
-    }
-  }, [annotationActive, activeDrawingMode]);
-  useScoreShortcuts({
-    toggleLoop,
-    escapeLoop: loop.active && !annotationActive && !activeDrawingMode ? loop.escape : undefined,
-    annotationAvailable,
-    annotationMode: annotationActive,
-    drawingMode: activeDrawingMode,
+  const tools = useScoreInteraction({
+    playback,
     playbackEnabled,
-    playbackPhase: playback.phase,
+    fullscreen,
+    drawingAvailable,
+    annotationAvailable,
+    annotationMode,
     setAnnotationMode,
-    setDrawingMode,
-    toggleMetronome: playback.tempo.toggleClick,
-    togglePlayback: playback.toggle,
-    clearPlaybackHighlight: playback.clearAuditionHighlight,
-    seekMeasure: playback.seekMeasure,
-    auditionAdjacent: playback.auditionAdjacent,
   });
   const exportVersionId = historyVersion ?? doc?.headVersionId ?? null;
   const viewingVersion =
@@ -469,12 +444,6 @@ function ScoreApp({
         t,
       })
     : '';
-  const toggleFullscreen = useCallback(() => {
-    fullscreen.toggle();
-    if (fullscreen.active) {
-      requestAnimationFrame(() => fullscreenButton.current?.focus());
-    }
-  }, [fullscreen.active, fullscreen.toggle]);
   const showFeatureToolbar =
     agentEditing ||
     annotationAvailable ||
@@ -483,23 +452,9 @@ function ScoreApp({
   const featureToolbar =
     !compareVersion && showFeatureToolbar ? (
       <ScoreFeatureToolbar
-        loop={loop}
-        onToggleLoop={toggleLoop}
-        tempo={playback.tempo}
-        editing={agentEditing}
-        annotationEnabled={annotationActive}
-        annotationAvailable={annotationAvailable}
-        onToggleAnnotation={() => setAnnotationMode(!annotationActive)}
-        playbackPhase={playback.phase}
-        playbackAvailable={playback.available}
-        playbackUnavailableReason={playback.unavailableReason}
-        onTogglePlayback={() => void playback.toggle()}
-        onRestoreVersion={viewingVersion ? () => requestRestore(viewingVersion) : undefined}
-        fullscreen={fullscreen.active}
-        onToggleFullscreen={toggleFullscreen}
-        fullscreenButtonRef={fullscreenButton}
-        floating={fullscreen.active}
         {...tools.toolbar}
+        editing={agentEditing}
+        onRestoreVersion={viewingVersion ? () => requestRestore(viewingVersion) : undefined}
         onStylusOnly={(enabled) => {
           tools.toolbar.onStylusOnly(enabled);
           toast.show(enabled ? t('drawingStylusEnabled') : t('drawingTouchEnabled'));
@@ -511,9 +466,7 @@ function ScoreApp({
       <main
         className={`app score-app${fullscreen.active ? ' is-fullscreen' : ''}`}
         tabIndex={-1}
-        onPointerDownCapture={({ pointerType }) => {
-          if (pointerType === 'touch' || pointerType === 'pen') setShowStylusOnly(true);
-        }}
+        onPointerDownCapture={tools.onPointerDownCapture}
       >
         <ScorePageHeader
           api={api}
@@ -535,11 +488,11 @@ function ScoreApp({
           drawing={drawing}
           webBaseUrl={state.status?.runtime.webBaseUrl ?? null}
           scoreSettings={scoreSettings}
-          playbackParts={settingsParts}
+          settingsPlayback={settingsPlayback}
           onError={onError}
           onRefreshVersions={refresh}
         />
-        <ScoreWorkspace
+        <EditorWorkspace
           draftHint={documentHint}
           api={api}
           doc={doc}
@@ -554,9 +507,9 @@ function ScoreApp({
           agentEditing={agentEditing}
           editFocus={agentEditing ? state.context?.editActivity?.focus : undefined}
           layout={layout}
-          onLayout={setLayout}
+          onLayoutChange={setLayout}
           zoom={zoom}
-          onZoom={setZoom}
+          onZoomChange={setZoom}
           selection={
             historyVersion
               ? { ...selection, annotations: memory?.memory.annotations ?? [] }
@@ -564,7 +517,7 @@ function ScoreApp({
           }
           playback={playback}
           versionRender={versionRender}
-          annotationMode={annotationActive}
+          annotationMode={tools.annotationActive}
           onAnnotationMode={setAnnotationMode}
           viewKey={viewKey}
           initialPan={
@@ -572,7 +525,7 @@ function ScoreApp({
               ? panAt(memory.pendingPosition, { layout, zoom })
               : initialPan
           }
-          onPan={savePan}
+          onPanChange={savePan}
           showHitBoxes={showHitBoxes}
           debugAgentRing={debugFlags.has('ring')}
           featureToolbar={fullscreen.active ? featureToolbar : null}

@@ -1,9 +1,10 @@
 //! Evidence spanning several bars on either side of a proposed change.
 use super::{
+    METERS, MeterEvidence,
     joint::accents,
-    path::{solve_to_boundary, MeterBar},
+    path::{MeterBar, solve_to_boundary},
     scale::near,
-    solve_meter_path, MeterEvidence, METERS,
+    solve_meter_path,
 };
 use crate::{PerformanceNote, PulseCandidates};
 

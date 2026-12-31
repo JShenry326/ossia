@@ -1,28 +1,17 @@
-import { PlaybackIndicators } from '@ossia/viewer/components/PlaybackIndicators.tsx';
-import { ScoreAnnotationBadge } from '@ossia/viewer/components/ScoreAnnotationBadge.tsx';
-import { ScoreHeaderActions } from '@ossia/viewer/components/ScoreHeaderActions.tsx';
-import { ScoreHelpDialog } from '@ossia/viewer/components/ScoreHelpDialog.tsx';
+import { ScoreHeader } from '@ossia/viewer/components/ScoreHeader.tsx';
 import { ScoreLoading } from '@ossia/viewer/components/ScoreLoading.tsx';
-import { ScoreQrCode } from '@ossia/viewer/components/ScoreQrCode.tsx';
-import { ScoreSettingsDialog } from '@ossia/viewer/components/ScoreSettingsDialog.tsx';
-import { ScoreView } from '@ossia/viewer/components/ScoreView.tsx';
+import { ScoreWorkspace } from '@ossia/viewer/components/ScoreWorkspace.tsx';
 import { Button } from '@ossia/viewer/components/ui/button.tsx';
 import { TooltipHint } from '@ossia/viewer/components/ui/tooltip.tsx';
-import type { DrawingMode } from '@ossia/viewer/hooks/useDrawingInput.ts';
-import type { useScorePlayback } from '@ossia/viewer/hooks/useScorePlayback.ts';
-import type { ScoreViewPan } from '@ossia/viewer/hooks/useScoreViewMemory.ts';
-import type { ScoreLayout } from '@ossia/viewer/utils/scoreLayout.ts';
 import { FileMusic, X } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import type { ComponentProps, ReactNode, RefObject } from 'react';
 
 import { lanScoreUrl } from '../../components/ScoreQrPanel.tsx';
 import type {
   DocumentState,
   EditFocus,
-  DrawingColor,
   RenderReference,
-  PlaybackPart,
+  ScorePlayback,
   Version,
 } from '../../generated/protocol.ts';
 import { useI18n } from '../../i18n.tsx';
@@ -33,12 +22,11 @@ import type { useSelection } from '../hooks/useSelection.ts';
 import type { useVersionRender } from '../hooks/useVersionRender.ts';
 import type { Api } from '../utils/api.ts';
 import { ComparisonNavigation, CompareView } from './CompareView.tsx';
+import { EditorExport } from './EditorExport.tsx';
 import { ScoreNotFound } from './ScoreNotFound.tsx';
 import { ScoreTitleMenu } from './ScoreTitleMenu.tsx';
-import { ScoreToolbar } from './ScoreToolbar.tsx';
 import { ScoreVersionMenu } from './ScoreVersionMenu.tsx';
 
-type PlaybackController = ReturnType<typeof useScorePlayback>;
 type SelectionController = ReturnType<typeof useSelection>;
 type VersionRenderController = ReturnType<typeof useVersionRender>;
 
@@ -62,7 +50,7 @@ interface ScorePageHeaderProps {
   webBaseUrl: string | null;
   drawing: DrawingController;
   scoreSettings: ReturnType<typeof useScoreSettings>;
-  playbackParts: PlaybackPart[] | null;
+  settingsPlayback: Pick<ScorePlayback, 'parts' | 'notes'> | null;
   onError: (error: unknown) => void;
   onRefreshVersions: () => Promise<unknown>;
 }
@@ -87,20 +75,11 @@ export function ScorePageHeader({
   webBaseUrl,
   drawing,
   scoreSettings,
-  playbackParts,
+  settingsPlayback,
   onError,
   onRefreshVersions,
 }: ScorePageHeaderProps) {
   const { t } = useI18n();
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
-  const qrUrl = lanScoreUrl(
-    webBaseUrl,
-    doc && !notFound && !compareVersion ? doc.documentId : null,
-  );
-  useLayoutEffect(() => {
-    if (!qrUrl) setQrOpen(false);
-  }, [qrUrl]);
   const versionControl = doc && !notFound && (
     <ScoreVersionMenu
       api={api}
@@ -112,7 +91,6 @@ export function ScorePageHeader({
       editing={doc.editState === 'active'}
       viewingVersionId={historyVersion}
       onCompare={(id) => {
-        setOverflowOpen(false);
         onCompare(id);
         onClearNotice();
       }}
@@ -124,35 +102,11 @@ export function ScorePageHeader({
       documentHint={documentHint}
     />
   );
-  const actions =
-    doc && !notFound
-      ? [
-          <ScoreToolbar
-            key="export"
-            api={api}
-            versions={versions}
-            viewingVersionId={historyVersion}
-            documentTitle={doc.title}
-            currentRender={render}
-            exportVersionId={exportVersionId}
-            drawing={drawing}
-            documentId={doc.documentId}
-          />,
-          <ScoreQrCode key="qr" url={qrUrl} open={qrOpen} onOpenChange={setQrOpen} />,
-          <ScoreSettingsDialog
-            key="settings"
-            onLanguageChange={api.setLanguage}
-            settings={scoreSettings}
-            parts={playbackParts}
-            onError={onError}
-          />,
-          <ScoreHelpDialog key="help" />,
-        ]
-      : [<ScoreHelpDialog key="help" />];
   return (
-    <header className="bar score-topbar" data-comparing={compareVersion ? true : undefined}>
-      <div className="score-document-controls">
-        {doc && !notFound ? (
+    <ScoreHeader
+      mode="editor"
+      documentControls={
+        doc && !notFound ? (
           <ScoreTitleMenu
             api={api}
             documentId={doc.documentId}
@@ -163,47 +117,90 @@ export function ScorePageHeader({
           <span className="topbar-title topbar-title-static">
             {notFound ? t('scoreNotFoundTitle') : (doc?.title ?? '')}
           </span>
-        )}
-      </div>
-      <div className="score-feature-slot">
-        {compareVersion ? <ComparisonNavigation session={comparison} /> : featureToolbar}
-      </div>
-      {compareVersion ? (
-        <div className="topbar-right">
-          {comparison.data?.partial && comparison.count > 0 && (
-            <TooltipHint label={t('partialComparison')} side="bottom">
-              <span role="status" className="comparison-partial">
-                {t('partialComparison')}
-              </span>
+        )
+      }
+      versionControl={versionControl}
+      actions={
+        doc && !notFound && !compareVersion
+          ? {
+              qrUrl: lanScoreUrl(webBaseUrl, doc.documentId),
+              settings: {
+                onLanguageChange: api.setLanguage,
+                settings: { ...scoreSettings, notes: settingsPlayback?.notes },
+                parts: settingsPlayback?.parts ?? null,
+                onError,
+              },
+              exportDisabled: false,
+              renderExport: ({ open, onClose }) => (
+                <EditorExport
+                  api={api}
+                  open={open}
+                  onClose={onClose}
+                  scoreReverb={scoreSettings.settings ? scoreSettings.settings.reverb : null}
+                  documentTitle={doc.title}
+                  documentHint={documentHint}
+                  editing={doc.editState === 'active'}
+                  viewingVersion={
+                    versions.find((item) => item.versionId === historyVersion) ?? null
+                  }
+                  versions={versions}
+                  draftAvailable={draftAvailable}
+                  currentRender={render?.manifest.sourceHash === doc.sourceHash ? render : null}
+                  exportVersionId={exportVersionId}
+                  drawing={drawing}
+                  documentId={doc.documentId}
+                />
+              ),
+            }
+          : undefined
+      }
+      comparisonActions={
+        compareVersion && (
+          <>
+            {comparison.data?.partial && comparison.count > 0 && (
+              <TooltipHint label={t('partialComparison')} side="bottom">
+                <span role="status" className="comparison-partial">
+                  {t('partialComparison')}
+                </span>
+              </TooltipHint>
+            )}
+            <TooltipHint label={t('exitCompare')} side="bottom">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="exit-comparison"
+                aria-label={t('exitCompare')}
+                onClick={() => onCompare(null)}
+              >
+                <X size={16} />
+                <span>{t('exitCompare')}</span>
+              </Button>
             </TooltipHint>
-          )}
-          <TooltipHint label={t('exitCompare')} side="bottom">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="exit-comparison"
-              aria-label={t('exitCompare')}
-              onClick={() => onCompare(null)}
-            >
-              <X size={16} />
-              <span>{t('exitCompare')}</span>
-            </Button>
-          </TooltipHint>
-        </div>
-      ) : (
-        <ScoreHeaderActions
-          versionControl={versionControl}
-          actions={actions}
-          qrOpen={qrOpen}
-          overflowOpen={overflowOpen}
-          setOverflowOpen={setOverflowOpen}
-        />
-      )}
-    </header>
+          </>
+        )
+      }
+    >
+      {compareVersion ? <ComparisonNavigation session={comparison} /> : featureToolbar}
+    </ScoreHeader>
   );
 }
 
-interface ScoreWorkspaceProps {
+interface EditorWorkspaceProps extends Pick<
+  ComponentProps<typeof ScoreWorkspace>,
+  | 'layout'
+  | 'onLayoutChange'
+  | 'zoom'
+  | 'onZoomChange'
+  | 'playback'
+  | 'viewKey'
+  | 'initialPan'
+  | 'onPanChange'
+  | 'drawingMode'
+  | 'stylusOnly'
+  | 'penSize'
+  | 'eraserSize'
+  | 'penColor'
+> {
   draftHint: string;
   api: Api;
   doc: DocumentState | undefined;
@@ -217,30 +214,18 @@ interface ScoreWorkspaceProps {
   renderPending: boolean;
   agentEditing: boolean;
   editFocus?: EditFocus;
-  layout: ScoreLayout;
-  onLayout: (layout: ScoreLayout) => void;
-  zoom: number | null;
-  onZoom: (zoom: number) => void;
   selection: SelectionController;
-  playback: PlaybackController;
   versionRender: VersionRenderController;
   annotationMode: boolean;
   onAnnotationMode: (mode: boolean) => void;
-  viewKey: string;
-  initialPan: ScoreViewPan;
-  onPan: (x: number, y: number) => void;
   showHitBoxes: boolean;
   debugAgentRing: boolean;
   featureToolbar: ReactNode;
   drawing: DrawingController;
-  drawingMode: DrawingMode;
-  stylusOnly: boolean;
-  penSize: number;
-  eraserSize: number;
-  penColor: DrawingColor;
 }
 
-export function ScoreWorkspace({
+/** Keep version selection, comparison and draft-only editing in the editor. */
+export function EditorWorkspace({
   draftHint,
   api,
   doc,
@@ -255,29 +240,18 @@ export function ScoreWorkspace({
   agentEditing,
   editFocus,
   layout,
-  onLayout,
-  zoom,
-  onZoom,
   selection,
   playback,
   versionRender,
   annotationMode,
   onAnnotationMode,
-  viewKey,
-  initialPan,
-  onPan,
   showHitBoxes,
   debugAgentRing,
   featureToolbar,
   drawing,
-  drawingMode,
-  stylusOnly,
-  penSize,
-  eraserSize,
-  penColor,
-}: ScoreWorkspaceProps) {
+  ...view
+}: EditorWorkspaceProps) {
   const { t } = useI18n();
-  const draftRender = playback.render;
   if (notFound) return <ScoreNotFound />;
   if (!doc) {
     return (
@@ -297,100 +271,45 @@ export function ScoreWorkspace({
         layout={layout}
       />
     );
+  const historyError = historyVersion && versionRender.error;
+  const engraving = historyError ? null : playback.render;
   return (
-    <>
-      <div className="score-workspace">
-        {featureToolbar}
-        <PlaybackIndicators
-          playback={playback}
-          hideSounds={annotationMode || !!selection.annotations.length}
-        />
-        {drawing.error && (
+    <ScoreWorkspace
+      toolbar={featureToolbar}
+      api={api}
+      documentTitle={doc.title}
+      playback={playback}
+      render={engraving}
+      layout={layout}
+      drawing={drawing}
+      {...view}
+      annotations={selection.annotations}
+      canAudition={!!historyVersion || (!!render && !stale)}
+      onClearAnnotations={render && !historyVersion ? selection.clear : undefined}
+      {...(!historyVersion && {
+        selected: selection.selected,
+        agentEditing,
+        editFocus,
+        debugAgentRing,
+        annotate: annotationMode && !!render && !stale,
+        onAnnotationClose: () => onAnnotationMode(false),
+        onAnnotationsChange: selection.setAnnotations,
+        showHitBoxes,
+      })}
+      notice={
+        drawing.error && (
           <button type="button" className="score-drawing-error" onClick={drawing.retry}>
             {t('drawingSaveFailed')}
           </button>
-        )}
-        {render && !historyVersion && (
-          <ScoreAnnotationBadge
-            documentTitle={doc.title}
-            annotationCount={selection.annotations.length}
-            onClear={selection.clear}
-          />
-        )}
-        {historyVersion ? (
-          versionRender.error ? (
-            <p className="error" role="alert">
-              {versionRender.error}
-            </p>
-          ) : playback.render ? (
-            <ScoreView
-              key={viewKey}
-              api={api}
-              render={playback.render}
-              layout={layout}
-              onLayoutChange={onLayout}
-              zoom={zoom}
-              onZoomChange={onZoom}
-              activeElementIds={playback.activeElementIds}
-              playheadElementIds={playback.playheadElementIds}
-              playheadColumn={playback.playheadColumn}
-              playhead={playback.playhead}
-              loop={playback.loop}
-              loopPosition={playback.phase === 'playing' ? playback.position : undefined}
-              playbackSystems={playback.timeline?.systems}
-              onAuditionNote={playback.activateNote}
-              onCueMeasure={playback.cueMeasure}
-              viewKey={viewKey}
-              initialPan={initialPan}
-              onPanChange={onPan}
-              annotations={selection.annotations}
-              drawing={drawing}
-              drawingMode={drawingMode}
-              stylusOnly={stylusOnly}
-              penSize={penSize}
-              eraserSize={eraserSize}
-              penColor={penColor}
-            />
-          ) : (
-            <ScoreLoading label={t('loadingHistoryScore')} />
-          )
-        ) : draftRender ? (
-          <ScoreView
-            key={viewKey}
-            api={api}
-            render={draftRender}
-            layout={layout}
-            onLayoutChange={onLayout}
-            zoom={zoom}
-            onZoomChange={onZoom}
-            selected={selection.selected}
-            annotations={selection.annotations}
-            agentEditing={agentEditing}
-            editFocus={editFocus}
-            debugAgentRing={debugAgentRing}
-            annotate={annotationMode && !!render && !stale}
-            onAnnotationClose={() => onAnnotationMode(false)}
-            onAnnotationsChange={selection.setAnnotations}
-            showHitBoxes={showHitBoxes}
-            activeElementIds={playback.activeElementIds}
-            playheadElementIds={playback.playheadElementIds}
-            playheadColumn={playback.playheadColumn}
-            playhead={playback.playhead}
-            loop={playback.loop}
-            loopPosition={playback.phase === 'playing' ? playback.position : undefined}
-            playbackSystems={playback.timeline?.systems}
-            onAuditionNote={render && !stale ? playback.activateNote : undefined}
-            onCueMeasure={playback.cueMeasure}
-            viewKey={viewKey}
-            initialPan={initialPan}
-            onPanChange={onPan}
-            drawing={drawing}
-            drawingMode={drawingMode}
-            stylusOnly={stylusOnly}
-            penSize={penSize}
-            eraserSize={eraserSize}
-            penColor={penColor}
-          />
+        )
+      }
+      placeholder={
+        historyError ? (
+          <p className="error" role="alert">
+            {historyError}
+          </p>
+        ) : historyVersion ? (
+          <ScoreLoading label={t('loadingHistoryScore')} />
         ) : renderPending || render ? (
           <ScoreLoading label={t('loadingLatestDraft')} />
         ) : (
@@ -401,9 +320,9 @@ export function ScoreWorkspace({
             <h2>{t('noRenderTitle')}</h2>
             <p>{t('noRenderBody')}</p>
           </section>
-        )}
-      </div>
-    </>
+        )
+      }
+    />
   );
 }
 

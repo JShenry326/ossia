@@ -3,7 +3,7 @@ autotests = false
 name = "ossia-desktop"
 version.workspace = true
 description = "Ossia — piano score editor with a local engraving engine"
-edition = "2021"
+edition.workspace = true
 rust-version.workspace = true
 
 [lib]
@@ -123,7 +123,7 @@ windows-sys = { version = "0.101", optional = true, features = [
 [dev-dependencies]
 tempfile.workspace = true
 ossia-library = { path = "../../ossia-library" }
-rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
 
 [[test]]
 name = "audio_worker"
@@ -140,7 +140,3 @@ path = "tests/copisteria_worker.rs"
 [[test]]
 name = "integration_preview"
 path = "tests/integration_preview.rs"
-
-[[test]]
-name = "windows_startup"
-path = "tests/windows_startup.rs"

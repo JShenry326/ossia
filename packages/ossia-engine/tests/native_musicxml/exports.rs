@@ -51,9 +51,11 @@ fn exports_ensemble() {
             assert_eq!(value(metronome, "beat-unit"), "quarter");
             assert_eq!(named(metronome, "beat-unit-dot").len(), 1);
             assert_eq!(value(metronome, "per-minute"), "56");
-            assert!(measures[1]
-                .descendants()
-                .any(|n| n.has_tag_name("words") && n.text() == Some("Andante")));
+            assert!(
+                measures[1]
+                    .descendants()
+                    .any(|n| n.has_tag_name("words") && n.text() == Some("Andante"))
+            );
             let bass_measures = named(parts[1], "measure");
             assert_eq!(named(named(bass_measures[0], "note")[0], "rest").len(), 1);
         },
@@ -129,9 +131,11 @@ fn exports_same_staff_voices() {
         include_str!("../../../../tests/fixtures/musicxml/bach-sheep-voices.ly"),
         |_, measures| {
             assert_eq!(named(measures[0], "backup").len(), 1);
-            assert!(named(measures[0], "note")
-                .iter()
-                .any(|note| value(*note, "voice") == "2"));
+            assert!(
+                named(measures[0], "note")
+                    .iter()
+                    .any(|note| value(*note, "voice") == "2")
+            );
         },
     );
 }
@@ -156,9 +160,11 @@ fn exports_piano_harmony() {
             let parts = named(root, "part");
             assert_eq!(value(named(measures[0], "attributes")[0], "staves"), "2");
             assert!(!named(measures[0], "backup").is_empty());
-            assert!(named(measures[0], "note")
-                .iter()
-                .any(|note| value(*note, "staff") == "2"));
+            assert!(
+                named(measures[0], "note")
+                    .iter()
+                    .any(|note| value(*note, "staff") == "2")
+            );
             assert_eq!(parts.len(), 1);
         },
     );

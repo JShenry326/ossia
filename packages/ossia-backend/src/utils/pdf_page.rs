@@ -1,9 +1,9 @@
-use crate::{invalid, storage, Result};
+use crate::{Result, invalid, storage};
 use hayro::{
-    hayro_interpret::InterpreterSettings, hayro_syntax::Pdf, vello_cpu::color::palette::css::WHITE,
-    PixmapSettings, RenderCache, RenderSettings,
+    PixmapSettings, RenderCache, RenderSettings, hayro_interpret::InterpreterSettings,
+    hayro_syntax::Pdf, vello_cpu::color::palette::css::WHITE,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     fs,
     io::Write,

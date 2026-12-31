@@ -1,6 +1,6 @@
 use crate::{
-    quantize_drums, write_musicxml_parts_with_keys, KeySignature, NotationGrid, NotationInstrument,
-    NotationPart, PerformanceNote, QuantizedNote, TimeSignature,
+    KeySignature, NotationGrid, NotationInstrument, NotationPart, PerformanceNote, QuantizedNote,
+    TimeSignature, quantize_drums, write_musicxml_parts_with_keys,
 };
 
 fn xml(events: &[(u64, u8, u8)], ensemble: bool) -> String {
@@ -92,9 +92,11 @@ fn rock_kit_joins_piano_without_sharing_pitches_or_key_signature() {
         );
     }
     assert!(parts[0].descendants().any(|n| n.has_tag_name("key")));
-    assert!(!parts[1]
-        .descendants()
-        .any(|n| n.has_tag_name("key") || n.has_tag_name("pitch")));
+    assert!(
+        !parts[1]
+            .descendants()
+            .any(|n| n.has_tag_name("key") || n.has_tag_name("pitch"))
+    );
     assert_eq!(xml.matches("<score-instrument ").count(), 3);
     assert_eq!(xml.matches("<chord/>").count(), 2);
     let mut hits = Vec::new();

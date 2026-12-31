@@ -1,10 +1,10 @@
 //! Streaming asset downloads with checksum computation.
 
-use super::{fetch, Error, Result};
+use super::{Error, Result, fetch};
 use crate::transfer::{self, Asset};
 use reqwest::{
-    header::{HeaderMap, LOCATION},
     Response,
+    header::{HeaderMap, LOCATION},
 };
 use std::{fs::File, io, path::Path};
 

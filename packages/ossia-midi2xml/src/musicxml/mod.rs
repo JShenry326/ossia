@@ -5,7 +5,7 @@ mod parts;
 mod triplets;
 mod voices;
 
-pub use parts::{write_musicxml_parts, write_musicxml_parts_with_keys, NotationPart};
+pub use parts::{NotationPart, write_musicxml_parts, write_musicxml_parts_with_keys};
 
 use crate::{NotationInstrument, QuantizedNote};
 use ossia_types::{AppError, NotationStaff};

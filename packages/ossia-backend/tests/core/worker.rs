@@ -95,12 +95,12 @@ fn audio_workers_stop_the_process_tree_on_cancellation_and_timeout() {
 fn stage_timing_records_each_transition_once() {
     use std::sync::{Arc, Mutex};
     use tracing::{
-        field::{Field, Visit},
         Event, Subscriber,
+        field::{Field, Visit},
     };
     use tracing_subscriber::{
-        layer::{Context, SubscriberExt},
         Layer,
+        layer::{Context, SubscriberExt},
     };
 
     struct Capture(Arc<Mutex<Vec<serde_json::Value>>>);
@@ -142,7 +142,9 @@ fn stage_timing_records_each_transition_once() {
         .map(|event| event["phase"].as_str().unwrap())
         .collect();
     assert_eq!(stages, ["queued", "waiting-for-model", "model-inference"]);
-    assert!(events
-        .iter()
-        .all(|event| event["durationMs"].as_u64().is_some()));
+    assert!(
+        events
+            .iter()
+            .all(|event| event["durationMs"].as_u64().is_some())
+    );
 }

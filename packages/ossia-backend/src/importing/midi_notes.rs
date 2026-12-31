@@ -1,7 +1,7 @@
-use crate::{invalid, Result};
+use crate::{Result, invalid};
 use ossia_score::{MidiDivision, MidiTempo};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// A page of performed notes from a local Standard MIDI File.
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

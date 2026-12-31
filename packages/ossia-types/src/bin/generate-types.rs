@@ -17,6 +17,8 @@ fn main() {
         UnpitchedSound,
         SampleInstrument,
         ScoreSettings,
+        Reverb,
+        WavReverb,
         AnalysisStatus,
         MeasureRange,
         DocumentId,
@@ -163,10 +165,6 @@ fn main() {
         LocatedRegion,
         InputFormat,
         OmrSourceFormat,
-        OssiaOmrProvider,
-        OmrJob,
-        OmrCapabilities,
-        OssiaOmrSettingsChange,
         AudiverisInstallStatus,
         CopisteriaStatus,
         HomrStatus,
@@ -318,6 +316,33 @@ fn main() {
         .collect();
     text.push_str("export const legatoSeconds = ");
     text.push_str(&serde_json::to_string(&overlaps).unwrap());
+    text.push_str(" as const;\n\n");
+    let spaces = [
+        Reverb::PracticeRoom,
+        Reverb::RecitalHall,
+        Reverb::ConcertHall,
+        Reverb::Church,
+    ]
+    .map(|space| (space, space.parameters()));
+    text.push_str("export const reverbPresets = ");
+    text.push_str(&serde_json::to_string(&spaces).unwrap());
+    text.push_str(" as const;\n\n");
+    text.push_str("export const packageLimits = ");
+    text.push_str(
+        &serde_json::json!({
+            "archive": MAX_PACKAGE_BYTES,
+            "record": MAX_PACKAGE_RECORD_BYTES,
+            "annotations": MAX_PACKAGE_ANNOTATIONS,
+            "targets": MAX_PACKAGE_TARGETS,
+            "text": MAX_PACKAGE_TEXT_BYTES,
+            "strokes": MAX_DRAWING_STROKES,
+            "points": MAX_STROKE_POINTS,
+            "source": MAX_PACKAGE_SOURCE_BYTES,
+            "websiteManifest": MAX_WEBSITE_MANIFEST_BYTES,
+            "websiteArchive": MAX_WEBSITE_PACKAGE_BYTES,
+        })
+        .to_string(),
+    );
     text.push_str(" as const;\n\n");
     let check = std::env::args().any(|arg| arg == "--check");
     output("ossia-score-viewer", &text, check);

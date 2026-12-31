@@ -1,5 +1,5 @@
 use crate::{
-    conflict, db, not_found, storage_error, DocumentId, Library, Result, Version, VersionId,
+    DocumentId, Library, Result, Version, VersionId, conflict, db, not_found, storage_error,
 };
 use rusqlite::params;
 use std::collections::{HashMap, HashSet};

@@ -1,9 +1,9 @@
 //! Infer missed measure lines from overfull voices and full-height ink strokes.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    events::note_type, ink_run, voices::duration, BoxStaff, BoxSystem, InkMask, Reading, Symbol,
+    BoxStaff, BoxSystem, InkMask, Reading, Symbol, events::note_type, ink_run, voices::duration,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use num_rational::Ratio;
 use std::collections::BTreeMap;
 
@@ -54,15 +54,14 @@ pub fn missed_bar_lines(
                     bail!("invalid Copisteria revision bars");
                 }
                 for (j, i) in staff.bars.iter().enumerate() {
-                    if system.columns[pos][j] == col {
-                        if let Some(time) = readings
+                    if system.columns[pos][j] == col
+                        && let Some(time) = readings
                             .get(i)
                             .and_then(|r| r.heads.get("time"))
                             .and_then(|h| h.value.as_str())
                             .filter(|v| *v != "other")
-                        {
-                            current = Some(time.to_owned());
-                        }
+                    {
+                        current = Some(time.to_owned());
                     }
                 }
             }

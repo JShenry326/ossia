@@ -180,16 +180,16 @@ pub(super) fn stitch_and_resolve(segments: Vec<Vec<Note>>, duration: f64) -> Vec
     for seg_notes in segments {
         for note in seg_notes {
             let list = by_pitch.entry(note.pitch).or_default();
-            if let Some(last) = list.last_mut() {
-                if note.start < last.end {
-                    if note.has_onset {
-                        *last = note;
-                    } else {
-                        last.has_offset = note.has_offset;
-                        last.end = note.end.max(last.end);
-                    }
-                    continue;
+            if let Some(last) = list.last_mut()
+                && note.start < last.end
+            {
+                if note.has_onset {
+                    *last = note;
+                } else {
+                    last.has_offset = note.has_offset;
+                    last.end = note.end.max(last.end);
                 }
+                continue;
             }
             if note.has_onset {
                 list.push(note);
@@ -223,10 +223,10 @@ fn resolve_overlapping(mut notes: Vec<Note>, duration: f64) -> Vec<Note> {
     let mut out: Vec<Note> = Vec::with_capacity(notes.len());
     let mut last_idx_by_pitch: HashMap<i32, usize> = HashMap::new();
     for mut note in notes {
-        if let Some(&prev_idx) = last_idx_by_pitch.get(&note.pitch) {
-            if out[prev_idx].end > note.start {
-                out[prev_idx].end = note.start;
-            }
+        if let Some(&prev_idx) = last_idx_by_pitch.get(&note.pitch)
+            && out[prev_idx].end > note.start
+        {
+            out[prev_idx].end = note.start;
         }
         note.end = note.end.min(duration);
         let idx = out.len();

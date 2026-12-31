@@ -1,6 +1,6 @@
 //! Sharing desktop update checks with local Agent transports.
 
-use crate::{storage, AgentUpdate, Result, UpdateChannel, UpdateSnapshot, UpdateState};
+use crate::{AgentUpdate, Result, UpdateChannel, UpdateSnapshot, UpdateState, storage};
 use std::{
     io::Write,
     path::Path,

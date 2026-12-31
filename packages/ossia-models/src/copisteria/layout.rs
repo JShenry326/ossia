@@ -1,7 +1,7 @@
 //! Symbol merging from Copisteria's geometric front end.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::Detection;
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::{collections::BTreeMap, path::Path};
 

@@ -1,4 +1,4 @@
-use crate::{source, ErrorCode, InputFormat, RenderFormat};
+use crate::{ErrorCode, InputFormat, RenderFormat, source};
 use std::path::Path;
 
 #[test]
@@ -40,16 +40,16 @@ fn musicxml_source_paths_are_not_carried_into_converted_headers() {
     let input = br#"<?xml version="1.0"?>
 <score-partwise>
   <identification>
-    <source>/var/lib/ossia-omr/jobs/example/input.pdf</source>
+    <source>/var/lib/ossia/omr/jobs/example/input.pdf</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">/var/lib/ossia-omr/jobs/example/input.pdf</miscellaneous-field>
+      <miscellaneous-field name="source-file">/var/lib/ossia/omr/jobs/example/input.pdf</miscellaneous-field>
     </miscellaneous>
   </identification>
 </score-partwise>
 "#;
     let stripped = source::strip_musicxml_source_paths(input);
     let text = String::from_utf8(stripped).unwrap();
-    assert!(!text.contains("/var/lib/ossia-omr"));
+    assert!(!text.contains("/var/lib/ossia/omr"));
     assert!(text.contains("<score-partwise>"));
     assert!(text.contains("<miscellaneous>"));
 }
@@ -79,12 +79,10 @@ fn musicxml_conversion_activates_only_the_generated_tempo_block() {
         converted
     );
     for unexpected in ["\\score { c'1 }".to_owned(), converted.repeat(2)] {
-        assert!(source::normalize_conversion(
-            &unexpected,
-            Path::new("/scratch"),
-            InputFormat::MusicXml
-        )
-        .is_err());
+        assert!(
+            source::normalize_conversion(&unexpected, Path::new("/scratch"), InputFormat::MusicXml)
+                .is_err()
+        );
     }
 }
 
@@ -142,10 +140,9 @@ name = "\\score { escaped \" quote"
             .text
             .char_indices()
             .find_map(|(d, _)| (derived.original_byte(d) == Some(byte)).then_some(d))
+            && byte >= "\\pointAndClickOff".len()
         {
-            if byte >= "\\pointAndClickOff".len() {
-                assert_eq!(derived.text[mapped..].chars().next(), Some(ch));
-            }
+            assert_eq!(derived.text[mapped..].chars().next(), Some(ch));
         }
     }
     assert_eq!(text.matches("\\midi").count(), 0);

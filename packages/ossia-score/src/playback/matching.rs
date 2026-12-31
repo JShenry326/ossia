@@ -1,4 +1,4 @@
-use super::{engraved::tick, ONSET_EPSILON_SECONDS};
+use super::{ONSET_EPSILON_SECONDS, engraved::tick};
 use crate::{ScoreLayout, SvgObject};
 use ossia_types::{
     GeometryPage, PlaybackNote, PlaybackNoteGroup, SampleInstrument, SelectionTarget,

@@ -267,11 +267,11 @@ pub fn assign_staff(
                 best = Some((k, j));
             }
         }
-        if cost <= 10.0 {
-            if let Some((staff, bar)) = best {
-                symbols[i].staff = Some(staff);
-                symbols[i].bar = Some(bar);
-            }
+        if cost <= 10.0
+            && let Some((staff, bar)) = best
+        {
+            symbols[i].staff = Some(staff);
+            symbols[i].bar = Some(bar);
         }
     }
     Ok(())

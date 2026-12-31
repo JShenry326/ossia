@@ -138,7 +138,8 @@ fn visible_rows_keep_source_staff_indices_even_when_the_total_fits_one_system() 
         for x in [10, 50] {
             svg += &format!(
                 "<g data-ossia-kind='BarLine' data-ossia-staff='{staff}' data-ossia-bounds='{x} {top} {} {}'/>",
-                x + 1, top + 4
+                x + 1,
+                top + 4
             );
         }
     }
@@ -514,7 +515,7 @@ fn xml_transforms_paths_and_anomalies_have_checked_results() {
     assert!(path_bbox("M 1e999 2").is_err());
     let source = "Music = { c'1 | } \\score { \\new Staff \\Music }";
     let index = build_index(source);
-    let simple="<svg viewBox='0 0 100 100'><g transform='translate(10 20) scale(2,-2)'><a href='textedit:///score.ly:1:10:11'><path d='M 1 2 L 3 4'/></a></g></svg>";
+    let simple = "<svg viewBox='0 0 100 100'><g transform='translate(10 20) scale(2,-2)'><a href='textedit:///score.ly:1:10:11'><path d='M 1 2 L 3 4'/></a></g></svg>";
     // No staff lines means no measure layout, even though the XML itself is valid.
     assert_ne!(
         build_layout(
@@ -545,14 +546,16 @@ fn xml_transforms_paths_and_anomalies_have_checked_results() {
         );
         assert!(layout.pages[0].reason.is_some());
     }
-    assert!(build_layout(
-        &index,
-        &[SvgPage {
-            page: 0,
-            svg: simple
-        }]
-    )
-    .is_err());
+    assert!(
+        build_layout(
+            &index,
+            &[SvgPage {
+                page: 0,
+                svg: simple
+            }]
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -630,7 +633,10 @@ fn nested_transform_and_anchor_stacks_preserve_geometry_and_restore_context() {
         svg += &format!("<line x1='0' x2='10' y1='{y}' y2='{y}'/>");
     }
     svg += "<rect x='0' y='0' width='.1' height='4'/><rect x='10' y='0' width='.1' height='4'/>";
-    svg+=&format!("<a href='textedit:///a&amp;b/score.ly:1:{byte}:{}'><g transform='translate(1 1)'><path d='M 0 0 L 1 1' transform='scale(1 -1)'/></g></a><path d='M 3 2 L 4 3'/></g></svg>",byte+1);
+    svg += &format!(
+        "<a href='textedit:///a&amp;b/score.ly:1:{byte}:{}'><g transform='translate(1 1)'><path d='M 0 0 L 1 1' transform='scale(1 -1)'/></g></a><path d='M 3 2 L 4 3'/></g></svg>",
+        byte + 1
+    );
     let (_, layout) = layout(source, &[svg]);
     let page = &layout.pages[0];
     assert_eq!(page.capability, LocationCapability::Measure, "{layout:?}");
@@ -816,10 +822,11 @@ fn unsupported_subtrees_keep_sibling_anchors_without_inventing_measures() {
     assert_eq!(page.elements.len(), 1);
     assert_eq!(page.elements[0].bbox.x0, 10.);
     assert_eq!(page.elements[0].anchor.as_ref().unwrap().byte, Some(2));
-    assert!(page
-        .reason
-        .as_ref()
-        .unwrap()
-        .contains("unsupported SVG transform"));
+    assert!(
+        page.reason
+            .as_ref()
+            .unwrap()
+            .contains("unsupported SVG transform")
+    );
     assert!(layout.columns.is_empty());
 }

@@ -1,6 +1,6 @@
-//! Import published scores from verified publications or confirmed offline packages.
+//! Resolve source-free website handshakes against verified publications.
 use super::*;
-use ossia_library::WebsiteImport;
+use ossia_library::{ScorePackage, WebsiteImport};
 use serde::Deserialize;
 use std::{io::Read, time::Duration};
 
@@ -16,22 +16,24 @@ pub(crate) struct Request {
     slug: String,
     revision: ContentHash,
     snapshot: Value,
-    embedded: Option<Embedded>,
-}
-
-/// Supplied by the desktop or local library after accepting the offline file.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Embedded {
-    ly: String,
-    title: Localized,
-    instruments: std::collections::BTreeMap<String, SampleInstrument>,
 }
 
 #[derive(Deserialize)]
 struct Localized {
     zh: String,
     en: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[serde(untagged)]
+enum Publication {
+    Package {
+        package: String,
+        sha256: ContentHash,
+        bytes: u64,
+    },
+    Legacy(Source),
 }
 
 #[derive(Deserialize)]
@@ -50,7 +52,9 @@ struct Manifest {
     slug: String,
     revision: ContentHash,
     title: Localized,
-    import: Option<Source>,
+    import: Option<Publication>,
+    #[serde(default)]
+    render: Value,
 }
 
 fn check_slug(slug: &str) -> Result<()> {
@@ -84,7 +88,7 @@ fn development_root(home: &Path) -> Option<&'static Path> {
 #[cfg(all(debug_assertions, any(target_os = "macos", windows)))]
 fn development_file(root: &Path, slug: &str, file: &str, max: u64) -> Result<Vec<u8>> {
     check_slug(slug)?;
-    if !matches!(file, "manifest.json" | "score.ly") {
+    if !matches!(file, "manifest.json" | "score.ly" | "score.ossia") {
         return Err(invalid("invalid publication asset"));
     }
     let path = root.join("website/public/scores").join(slug).join(file);
@@ -129,47 +133,34 @@ fn download(
 
 /// Serialize competing attempts for one score without blocking unrelated launches.
 #[derive(Default)]
-pub(super) struct Imports(Mutex<HashMap<String, std::sync::Weak<Mutex<()>>>>);
+pub(super) struct Imports(Mutex<HashMap<ContentHash, std::sync::Weak<Mutex<()>>>>);
 
 impl Imports {
-    fn for_score(&self, slug: &str) -> Result<Arc<Mutex<()>>> {
+    pub(super) fn for_score(&self, hash: &ContentHash) -> Result<Arc<Mutex<()>>> {
         let mut entries = self.0.lock().map_err(storage)?;
         entries.retain(|_, lock| lock.strong_count() != 0);
-        if let Some(lock) = entries.get(slug).and_then(std::sync::Weak::upgrade) {
+        if let Some(lock) = entries.get(hash).and_then(std::sync::Weak::upgrade) {
             return Ok(lock);
         }
         let lock = Arc::new(Mutex::new(()));
-        entries.insert(slug.to_owned(), Arc::downgrade(&lock));
+        entries.insert(hash.clone(), Arc::downgrade(&lock));
         Ok(lock)
     }
 }
 
 impl Runtime {
-    pub(super) fn restore_website_snapshot(
-        &self,
-        document: DocumentId,
-        snapshot: Value,
-    ) -> Result<()> {
-        self.import_score_memory(document, snapshot)?;
-        self.library.finish_website_import(document)
-    }
-
-    // Recover a crash after document publication but before the memory transaction.
-    fn website_existing(&self, slug: &str) -> Result<Option<DocumentId>> {
-        let Some(copy) = self.library.website_document(slug)? else {
-            return Ok(None);
-        };
-        if let Some(snapshot) = copy.pending {
-            self.restore_website_snapshot(copy.id, snapshot)?;
+    pub(super) fn restore_pending_website(&self, id: DocumentId) -> Result<()> {
+        if let Some(snapshot) = self.library.pending_website_snapshot(id)? {
+            self.import_score_memory(id, snapshot)?;
+            self.library.finish_website_import(id)?;
         }
-        Ok(Some(copy.id))
+        Ok(())
     }
 
+    // Older bridges send only a slug. Require the full handshake before resolving a match.
     pub(crate) fn website_lookup(&self, request: Lookup) -> Result<Value> {
         check_slug(&request.slug)?;
-        let lock = self.website_imports.for_score(&request.slug)?;
-        let _guard = lock.lock().map_err(storage)?;
-        Ok(json!({"documentId": self.website_existing(&request.slug)?}))
+        Ok(json!({"documentId":null}))
     }
 
     pub(crate) fn website_import(&self, request: Request) -> Result<Value> {
@@ -197,30 +188,21 @@ impl Runtime {
         let Request {
             slug,
             revision,
-            snapshot,
-            embedded,
+            mut snapshot,
         } = request;
         check_slug(&slug)?;
         self.available()?;
-        let lock = self.website_imports.for_score(&slug)?;
-        let _guard = lock.lock().map_err(storage)?;
-        if let Some(id) = self.website_existing(&slug)? {
-            return Ok(json!({"documentId":id,"existing":true}));
-        }
+        // v1 clients reject unknown snapshot keys but allow new playback preferences.
+        // Persist the room with instrument settings, outside practice memory.
+        let reverb = snapshot
+            .get_mut("tempo")
+            .and_then(Value::as_object_mut)
+            .and_then(|tempo| tempo.remove("reverb"))
+            .map(decode)
+            .transpose()?
+            .unwrap_or_else(|| ScoreSettings::default().reverb);
         Self::validate_import_memory(&snapshot)?;
-        let (bytes, title, instruments) = if let Some(file) = embedded {
-            let bytes = file.ly.into_bytes();
-            if bytes.is_empty()
-                || bytes.len() > 16 * 1024 * 1024
-                || bytes.contains(&0)
-                || snapshot["sourceHash"].as_str() != Some(ContentHash::of(&bytes).as_str())
-                || file.title.zh.trim().is_empty()
-                || file.title.en.trim().is_empty()
-            {
-                return Err(invalid("invalid embedded score or source digest"));
-            }
-            (bytes, file.title, file.instruments)
-        } else {
+        let score = {
             let manifest: Manifest =
                 serde_json::from_slice(&fetch(&slug, "manifest.json", 2 * 1024 * 1024)?)
                     .map_err(|_| invalid("invalid website score manifest"))?;
@@ -233,78 +215,81 @@ impl Runtime {
                     "published score changed; reload the score page",
                 ));
             }
-            let source = manifest
-                .import
-                .filter(|s| s.source == "score.ly")
-                .ok_or_else(|| {
-                    AppError::new(ErrorCode::Forbidden, "score unavailable for import")
-                })?;
-            if snapshot["sourceHash"]
-                .as_str()
-                .is_some_and(|hash| hash != source.source_hash.as_str())
-            {
-                return Err(invalid("practice snapshot belongs to a different source"));
+            match manifest.import {
+                Some(Publication::Package {
+                    package,
+                    sha256,
+                    bytes,
+                }) if package == "score.ossia" => {
+                    if bytes == 0 || bytes > ossia_library::MAX_WEBSITE_PACKAGE_BYTES {
+                        return Err(invalid("invalid published package size"));
+                    }
+                    let data = fetch(&slug, "score.ossia", bytes)?;
+                    if data.len() as u64 != bytes || ContentHash::of(&data) != sha256 {
+                        return Err(invalid("website package failed integrity check"));
+                    }
+                    let score = ScorePackage::read_website(std::io::Cursor::new(data))?;
+                    if !score.is_basic()
+                        || score.title(true) != manifest.title.zh
+                        || score.title(false) != manifest.title.en
+                        || manifest.render["manifest"]["sourceHash"].as_str()
+                            != Some(score.source_hash().as_str())
+                    {
+                        return Err(invalid("website package does not match publication"));
+                    }
+                    score
+                }
+                Some(Publication::Legacy(source)) if source.source == "score.ly" => {
+                    let bytes = fetch(&slug, "score.ly", ossia_library::MAX_PACKAGE_SOURCE_BYTES)?;
+                    if ContentHash::of(&bytes) != source.source_hash
+                        || std::str::from_utf8(&bytes).is_err()
+                    {
+                        return Err(invalid("website source failed integrity check"));
+                    }
+                    ScorePackage::basic(
+                        bytes,
+                        manifest.title.zh,
+                        manifest.title.en,
+                        source.instruments,
+                    )?
+                }
+                _ => {
+                    return Err(AppError::new(
+                        ErrorCode::Forbidden,
+                        "score unavailable for import",
+                    ));
+                }
             }
-            let bytes = fetch(&slug, "score.ly", 16 * 1024 * 1024)?;
-            if ContentHash::of(&bytes) != source.source_hash || std::str::from_utf8(&bytes).is_err()
-            {
-                return Err(invalid("website source failed integrity check"));
-            }
-            (bytes, manifest.title, source.instruments)
         };
-        let title = match self.ui_language() {
-            Some(UiLanguage::ZhCn) => title.zh,
-            _ => title.en,
-        };
-        let args = ImportArgs {
-            title: Some(title),
-            path: "score.ly".into(),
-            format: Some(InputFormat::Ly),
-            musicxml_converter: None,
-            midi_notation: None,
-            audio_options: None,
-            model_service: None,
-            confirmation: None,
-            author: Some("Ossia".into()),
-            expect: None,
-            reference: None,
-            wait_ms: Some(0),
-        };
+        let hash = score.source_hash();
+        if snapshot["sourceHash"]
+            .as_str()
+            .is_some_and(|value| value != hash.as_str())
+        {
+            return Err(invalid("practice snapshot belongs to a different source"));
+        }
+        let lock = self.website_imports.for_score(hash)?;
+        let _guard = lock.lock().map_err(storage)?;
         let origin = WebsiteImport {
-            slug: slug.clone(),
+            slug,
             revision,
             snapshot,
-            settings: ScoreSettings {
-                revision: 0,
-                instruments,
-            },
+            reverb,
         };
-        let id = self
-            .enqueue_import(args, bytes, Some(Box::new(origin)))?
-            .job_id;
-        for _ in 0..4 {
-            let job = self.wait_for_job(id, Some(30000))?;
-            if matches!(job.state, JobState::Queued | JobState::Running) {
-                continue;
-            }
-            if let Some(error) = job.error {
-                return Err(error);
-            }
-            if job.state != JobState::Done {
-                return Err(AppError::new(
-                    ErrorCode::Cancelled,
-                    "website import interrupted",
-                ));
-            }
-            let document = self.website_existing(&slug)?.ok_or_else(|| {
-                AppError::new(
-                    ErrorCode::ImportRefused,
-                    "published source could not be imported",
-                )
-            })?;
-            return Ok(json!({"documentId":document,"existing":false}));
+        let copy = self.library.import_website_package(
+            score,
+            self.ui_language() == Some(UiLanguage::ZhCn),
+            &origin,
+            || self.available(),
+        )?;
+        let id = copy.document_id;
+        let existing = copy.existing;
+        if existing {
+            self.restore_pending_website(id)?;
+        } else {
+            self.check_new_package(copy, None)?;
         }
-        Err(unavailable("website import still running; retry later"))
+        Ok(json!({"documentId":id,"existing":existing}))
     }
 }
 

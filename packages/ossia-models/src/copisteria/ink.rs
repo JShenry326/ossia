@@ -1,6 +1,6 @@
 //! Page-relative ink and scan-frame processing, adapted from Copisteria.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 
 /// Binary page ink with the source page dimensions.
 pub struct InkMask {
@@ -94,11 +94,7 @@ fn sheet_edges(paper: &[f64]) -> (usize, usize) {
     };
     let a = inward(paper);
     let b = n - inward(&paper.iter().rev().copied().collect::<Vec<_>>());
-    if b > a {
-        (a, b)
-    } else {
-        (0, n)
-    }
+    if b > a { (a, b) } else { (0, n) }
 }
 
 pub(super) fn frame_bounds(

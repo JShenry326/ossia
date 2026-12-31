@@ -1,10 +1,10 @@
 //! Construct a multi-page score from recognised staff systems.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    assemble_voices, bar_events, measure_annotations, plan_parts, BarState, BoxStaff, BoxSystem,
-    MeasureAnnotations, MeasureState, ModelMetadata, NotatedEvent, Reading, Symbol, Voices,
+    BarState, BoxStaff, BoxSystem, MeasureAnnotations, MeasureState, ModelMetadata, NotatedEvent,
+    Reading, Symbol, Voices, assemble_voices, bar_events, measure_annotations, plan_parts,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
 /// A recognised staff within a score measure.
@@ -227,19 +227,20 @@ impl ScoreAssembly {
                             }
                         }
                         let annotations = annotations.context("missing measure annotations")?;
-                        if annotations.repeat_bar && events.is_empty() {
-                            if let Some(previous) = &previous_events[part_index][position_index] {
-                                events = previous
-                                    .iter()
-                                    .cloned()
-                                    .map(|mut event| {
-                                        event.tie = false;
-                                        event.marks.clear();
-                                        event.copied = true;
-                                        event
-                                    })
-                                    .collect();
-                            }
+                        if annotations.repeat_bar
+                            && events.is_empty()
+                            && let Some(previous) = &previous_events[part_index][position_index]
+                        {
+                            events = previous
+                                .iter()
+                                .cloned()
+                                .map(|mut event| {
+                                    event.tie = false;
+                                    event.marks.clear();
+                                    event.copied = true;
+                                    event
+                                })
+                                .collect();
                         }
                         let voices = assemble_voices(
                             &mut events,

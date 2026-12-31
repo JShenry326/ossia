@@ -1,5 +1,5 @@
 //! Project printed rhythm onto the performance clock without matching pitches.
-use super::{engraved, timing::tempo_cursor, PerformanceTiming};
+use super::{PerformanceTiming, engraved, timing::tempo_cursor};
 use crate::{MidiFile, ScoreLayout, SvgObject};
 use ossia_types::{GeometryPage, PlaybackColumn, SelectionTarget};
 use std::collections::{BTreeMap, HashMap};
@@ -43,14 +43,12 @@ fn representative<'a>(anchors: &mut [Anchor<'a>], next: Option<Anchor<'a>>) -> A
     // attack. Prefer an equally ranked head to its left in that case.
     if let Some(next) =
         next.filter(|n| n.system.is_some() && n.system == median.system && n.x <= median.x)
-    {
-        if let Some(head) = anchors[..count]
+        && let Some(head) = anchors[..count]
             .iter()
             .rev()
             .find(|a| a.system == next.system && a.x < next.x)
-        {
-            return *head;
-        }
+    {
+        return *head;
     }
     median
 }

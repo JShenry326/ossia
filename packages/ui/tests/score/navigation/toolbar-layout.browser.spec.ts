@@ -154,3 +154,24 @@ test('export formats stay readable at narrow widths', async ({ context, page }) 
     expect(box!.x + box!.width).toBeLessThanOrEqual(nav!.x + nav!.width);
   }
 });
+
+test('export from overflow keeps its settings when the score bar widens', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockScoreRuntime(context);
+  await page.goto(`/scores?documentId=${firstId}`);
+  await page.getByRole('button', { name: '更多操作' }).click();
+  await page.locator('.score-header-actions-popover .topbar-export').click();
+  const dialog = page.locator('.export-dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: /PDF/ }).click();
+  await dialog.getByLabel('增强字体兼容性', { exact: true }).check();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(dialog.getByLabel('增强字体兼容性', { exact: true })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.locator('.topbar-right .topbar-export').click();
+  await expect(dialog.getByLabel('增强字体兼容性', { exact: true })).not.toBeChecked();
+});

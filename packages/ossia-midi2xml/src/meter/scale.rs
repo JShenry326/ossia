@@ -218,14 +218,14 @@ pub(super) fn compete(
         .into_iter()
         .filter_map(|other| finer(track, other, attacks, views).map(|score| (score, other)))
         .max_by(|a, b| a.0.total_cmp(&b.0));
-    if let Some((score, faster)) = faster_candidate {
-        if best.as_ref().is_none_or(|b| score > b.0) {
-            let slots = subdivisions(&faster.beats, attacks);
-            let dotted = !slots.mixed
-                && slots.thirds > slots.halves
-                && slots.thirds * 2 >= faster.beats.len() - 1;
-            return (Some(faster.clone()), dotted);
-        }
+    if let Some((score, faster)) = faster_candidate
+        && best.as_ref().is_none_or(|b| score > b.0)
+    {
+        let slots = subdivisions(&faster.beats, attacks);
+        let dotted = !slots.mixed
+            && slots.thirds > slots.halves
+            && slots.thirds * 2 >= faster.beats.len() - 1;
+        return (Some(faster.clone()), dotted);
     }
     let Some((_, beats, slots)) = best else {
         // A mixture of straight beats and triplet runs can produce

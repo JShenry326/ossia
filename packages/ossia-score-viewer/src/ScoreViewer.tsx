@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { PlaybackIndicators } from './components/PlaybackIndicators.tsx';
 import { PublishedHeader, type PublishedControls } from './components/PublishedHeader.tsx';
-import { ScoreAnnotationBadge } from './components/ScoreAnnotationBadge.tsx';
 import { ScoreFeatureToolbar } from './components/ScoreFeatureToolbar.tsx';
-import { ScoreView } from './components/ScoreView.tsx';
+import { ScoreWorkspace } from './components/ScoreWorkspace.tsx';
 import { TooltipProvider } from './components/ui/tooltip.tsx';
 import { describe } from './errors.ts';
 import type { UiLanguage } from './generated/protocol.ts';
 import { ScoreAppearance, useScoreAppearance } from './hooks/ScoreAppearance.tsx';
-import { useDrawingTools } from './hooks/useDrawingTools.ts';
 import { useLocalAnnotations } from './hooks/useLocalAnnotations.ts';
 import { useLocalDrawing } from './hooks/useLocalDrawing.ts';
+import { useModalGestureLock } from './hooks/useModalGestureLock.ts';
+import { usePublishedReverb } from './hooks/usePublishedReverb.ts';
 import { useScoreFullscreen } from './hooks/useScoreFullscreen.ts';
+import { useScoreInteraction } from './hooks/useScoreInteraction.ts';
 import { useScorePlayback } from './hooks/useScorePlayback.ts';
-import { useScoreShortcuts } from './hooks/useScoreShortcuts.ts';
 import { useScoreViewMemory } from './hooks/useScoreViewMemory.ts';
 import { I18nProvider } from './i18n.tsx';
 import { ScoreAudio } from './scoreAudio.ts';
@@ -102,12 +101,11 @@ function Player({
   const { controller, failed } = useLocalDrawing(viewKey);
   const local = useLocalAnnotations(viewKey);
   const [annotationMode, setAnnotationMode] = useState(false);
-  const tools = useDrawingTools(controller.ready, setAnnotationMode);
-  const { drawingMode } = tools.options;
+  useModalGestureLock('dialog');
   const view = useScoreViewMemory(id, score.revision);
   const fullscreen = useScoreFullscreen();
-  const button = useRef<HTMLButtonElement>(null);
   const [audio] = useState(() => new ScoreAudio(score.audioBase));
+  const reverb = usePublishedReverb(id);
   const playback = useScorePlayback(
     score,
     score.render,
@@ -115,12 +113,12 @@ function Player({
     viewKey,
     true,
     onError,
-    null,
+    { revision: 0, instruments: {}, reverb: reverb.value },
     undefined,
     audio,
   );
   useEffect(() => () => audio.dispose(), [audio]);
-  const { loop, tempo } = playback;
+  const { loop } = playback;
   const { minimap } = useScoreAppearance();
   const { onSnapshotReady, renderAction } = controls;
   useEffect(() => {
@@ -133,7 +131,7 @@ function Player({
         drawing: controller.drawing,
         annotations: local.annotations,
         view: view.snapshot(),
-        tempo: playback.preferences,
+        tempo: { ...playback.preferences, reverb: reverb.value ?? null },
         minimap: minimap[0],
       };
       const [geometryHash, clock] = await Promise.all([
@@ -155,132 +153,82 @@ function Player({
     local.annotations,
     view,
     playback.preferences,
+    reverb.value,
     minimap,
     loop,
   ]);
-  function toggleLoop() {
-    if (!loop.enabled) return;
-    if (!loop.active) {
-      setAnnotationMode(false);
-      tools.setDrawingMode(null);
-    }
-    loop.toggle();
-  }
-  useEffect(() => {
-    if (annotationMode) tools.setDrawingMode(null);
-    if (!drawingMode && !annotationMode) return;
-    if (loop.range) loop.cancel();
-    else if (loop.active) loop.toggle();
-  }, [drawingMode, annotationMode]);
-  useScoreShortcuts({
+  const tools = useScoreInteraction({
+    playback,
+    playbackEnabled: playback.available,
+    fullscreen,
+    drawingAvailable: controller.ready,
     annotationAvailable: true,
     annotationMode,
     setAnnotationMode,
-    drawingMode,
-    setDrawingMode: tools.setDrawingMode,
-    toggleLoop,
-    escapeLoop: loop.active && !annotationMode && !drawingMode ? loop.escape : undefined,
-    playbackEnabled: playback.available,
-    playbackPhase: playback.phase,
-    toggleMetronome: tempo.toggleClick,
-    togglePlayback: playback.toggle,
-    clearPlaybackHighlight: playback.clearAuditionHighlight,
-    seekMeasure: playback.seekMeasure,
-    auditionAdjacent: playback.auditionAdjacent,
   });
-  const toolbar = (
-    <ScoreFeatureToolbar
-      editing={false}
-      annotationAvailable
-      annotationEnabled={annotationMode}
-      onToggleAnnotation={() => setAnnotationMode(!annotationMode)}
-      {...tools.toolbar}
-      loop={loop}
-      onToggleLoop={toggleLoop}
-      tempo={tempo}
-      playbackPhase={playback.phase}
-      playbackAvailable={playback.available}
-      playbackUnavailableReason={playback.unavailableReason}
-      onTogglePlayback={() => void playback.toggle()}
-      fullscreen={fullscreen.active}
-      onToggleFullscreen={fullscreen.toggle}
-      fullscreenButtonRef={button}
-      floating={fullscreen.active}
-    />
-  );
+  const toolbar = <ScoreFeatureToolbar editing={false} {...tools.toolbar} />;
   const zh = locale === 'zh-CN';
   return (
     <main
       className={'app score-app ossia-viewer' + (fullscreen.active ? ' is-fullscreen' : '')}
       tabIndex={-1}
-      onPointerDownCapture={({ pointerType }) => {
-        if (pointerType === 'touch' || pointerType === 'pen') tools.setShowStylusOnly(true);
-      }}
+      onPointerDownCapture={tools.onPointerDownCapture}
     >
       <PublishedHeader
         {...controls}
         score={score}
+        annotations={local.annotations}
         strokes={controller.drawing.strokes}
         systems={playback.timeline?.systems}
+        reverb={reverb}
         parts={playback.timeline?.parts ?? (playback.phase === 'loading' ? null : [])}
         onError={onError}
       >
         {!fullscreen.active && toolbar}
       </PublishedHeader>
-      <div className="score-workspace">
-        {fullscreen.active && toolbar}
-        {error && (
-          <button className="viewer-error" role="alert" onClick={() => setError('')}>
-            {zh ? '加载失败' : 'Loading failed'} · {error} ×
-          </button>
-        )}
-        {(failed || local.failed) && !error && (
-          <p className="viewer-error" role="alert">
-            {failed && (zh ? '无法在本地保存笔迹。' : 'Cannot save drawings locally. ')}
-            {local.failed && (zh ? '无法在本地保存标注。' : 'Cannot save annotations locally. ')}
-            {zh
-              ? '关闭或刷新页面后，未保存的更改将丢失。'
-              : 'Unsaved changes will be lost when you close or reload this page.'}
-          </p>
-        )}
-        <PlaybackIndicators
-          playback={playback}
-          hideSounds={annotationMode || local.annotations.length > 0}
-        />
-        <ScoreAnnotationBadge
-          annotationCount={local.annotations.length}
-          documentTitle={score.title[zh ? 'zh' : 'en']}
-          onClear={() => local.save([])}
-        />
-        <ScoreView
-          annotate={annotationMode}
-          onAnnotationClose={() => setAnnotationMode(false)}
-          annotations={local.annotations}
-          onAnnotationsChange={local.save}
-          drawing={controller}
-          {...tools.options}
-          api={score}
-          render={score.render}
-          layout={view.layout}
-          onLayoutChange={view.setLayout}
-          zoom={view.zoom}
-          onZoomChange={view.setZoom}
-          viewKey={viewKey}
-          initialPan={view.initialPan}
-          onPanChange={view.savePan}
-          activeElementIds={playback.activeElementIds}
-          playheadElementIds={playback.playheadElementIds}
-          playheadColumn={playback.playheadColumn}
-          playhead={playback.playhead}
-          loop={loop}
-          loopPosition={playback.phase === 'playing' ? playback.position : undefined}
-          playbackSystems={playback.timeline?.systems}
-          onCueMeasure={playback.cueMeasure}
-          onAuditionNote={playback.activateNote}
-          onResourceError={onError}
-        />
+      <ScoreWorkspace
+        playback={playback}
+        toolbar={fullscreen.active && toolbar}
+        documentTitle={score.title[zh ? 'zh' : 'en']}
+        onClearAnnotations={() => local.save([])}
+        notice={
+          <>
+            {error && (
+              <button className="viewer-error" role="alert" onClick={() => setError('')}>
+                {zh ? '加载失败' : 'Loading failed'} · {error} ×
+              </button>
+            )}
+            {(failed || local.failed) && !error && (
+              <p className="viewer-error" role="alert">
+                {failed && (zh ? '无法在本地保存笔迹。' : 'Cannot save drawings locally. ')}
+                {local.failed &&
+                  (zh ? '无法在本地保存标注。' : 'Cannot save annotations locally. ')}
+                {zh
+                  ? '关闭或刷新页面后，未保存的更改将丢失。'
+                  : 'Unsaved changes will be lost when you close or reload this page.'}
+              </p>
+            )}
+          </>
+        }
+        annotate={annotationMode}
+        onAnnotationClose={() => setAnnotationMode(false)}
+        annotations={local.annotations}
+        onAnnotationsChange={local.save}
+        drawing={controller}
+        {...tools.options}
+        api={score}
+        render={score.render}
+        layout={view.layout}
+        onLayoutChange={view.setLayout}
+        zoom={view.zoom}
+        onZoomChange={view.setZoom}
+        viewKey={viewKey}
+        initialPan={view.initialPan}
+        onPanChange={view.savePan}
+        onResourceError={onError}
+      >
         {renderAction?.(score)}
-      </div>
+      </ScoreWorkspace>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 use super::{
-    engraved, matching::Attack, ornaments, repeats::TickOffsets, seconds_at, MidiFile, ScoreIndex,
-    ScoreLayout,
+    MidiFile, ScoreIndex, ScoreLayout, engraved, matching::Attack, ornaments, repeats::TickOffsets,
+    seconds_at,
 };
 use crate::SvgObject;
 use ossia_types::{PianoTremolo, SampleInstrument};
@@ -325,15 +325,16 @@ impl Performance<'_> {
 
             let opening =
                 !continuing && (i == 0 || (i < cycle && !span.chords[0].contains(&note.pitch)));
-            if i == 0 && note.ornament_anchor.is_none() {
-                if let Some(down) = span.roll_down {
-                    let chord = &span.chords[0];
-                    let rank = chord.binary_search(&note.pitch).unwrap();
-                    let order = if down { chord.len() - 1 - rank } else { rank };
-                    let delay = order as f64 * (pulse / chord.len() as f64).min(0.025);
-                    note.start_seconds += delay;
-                    note.duration_seconds -= delay;
-                }
+            if i == 0
+                && note.ornament_anchor.is_none()
+                && let Some(down) = span.roll_down
+            {
+                let chord = &span.chords[0];
+                let rank = chord.binary_search(&note.pitch).unwrap();
+                let order = if down { chord.len() - 1 - rank } else { rank };
+                let delay = order as f64 * (pulse / chord.len() as f64).min(0.025);
+                note.start_seconds += delay;
+                note.duration_seconds -= delay;
             }
             let release = pedal_release(midi, stroke.3, stroke.1, end);
             let pedal = release.is_some();

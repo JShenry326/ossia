@@ -1,6 +1,6 @@
+use super::MeasureTime;
 use super::geometry::first_note_x;
 use super::groups::ElementPosition;
-use super::MeasureTime;
 use crate::ScoreLayout;
 use ossia_types::{PlaybackNoteGroup, PlaybackSystemSpan};
 use std::collections::HashMap;

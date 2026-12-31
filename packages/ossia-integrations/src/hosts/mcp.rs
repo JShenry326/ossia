@@ -1,6 +1,6 @@
 //! Shared mcpServers.ossia configuration and optional user-level Skill.
 use crate::{transaction::File, *};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub(super) struct McpFiles {
     config: File,

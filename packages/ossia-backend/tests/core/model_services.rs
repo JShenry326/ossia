@@ -19,10 +19,12 @@ fn recognition_model_details_cover_import_specific_limitations() {
         let detail = &entries[0]["detail"];
         let limitations = detail["limitations"].as_str().unwrap().to_lowercase();
         if id == "homr" {
-            assert!(detail["licenseNotes"]
-                .as_str()
-                .unwrap()
-                .contains("Camera-PrIMuS"));
+            assert!(
+                detail["licenseNotes"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Camera-PrIMuS")
+            );
         }
         for term in expected {
             assert!(
@@ -100,10 +102,12 @@ fn audio_capability_reports_supported_options() {
 #[test]
 fn copisteria_requires_enablement_and_reports_supported_formats() {
     let home = tempfile::tempdir().unwrap();
-    assert!(list(home.path())
-        .unwrap()
-        .iter()
-        .all(|s| s.id != "copisteria"));
+    assert!(
+        list(home.path())
+            .unwrap()
+            .iter()
+            .all(|s| s.id != "copisteria")
+    );
     assert!(select(home.path(), Some("copisteria")).is_err());
 
     let mut preferences = UiPreferences {
@@ -138,10 +142,12 @@ fn copisteria_requires_enablement_and_reports_supported_formats() {
 #[test]
 fn homr_requires_enablement_and_reports_supported_formats() {
     let home = tempfile::tempdir().unwrap();
-    assert!(list(home.path())
-        .unwrap()
-        .iter()
-        .all(|service| service.id != "homr"));
+    assert!(
+        list(home.path())
+            .unwrap()
+            .iter()
+            .all(|service| service.id != "homr")
+    );
     let preferences = UiPreferences {
         homr_enabled: true,
         ..Default::default()
@@ -283,11 +289,13 @@ fn all_muscriptor_variants_report_instrument_names() {
             value["capabilities"][0]["audioOptions"],
             serde_json::json!(["instruments"])
         );
-        assert!(value["capabilities"][0]["instruments"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|v| v == "acoustic_piano"));
+        assert!(
+            value["capabilities"][0]["instruments"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v == "acoustic_piano")
+        );
     }
 }
 
@@ -313,18 +321,22 @@ fn audio_selection_filters_capability_and_format_and_requires_choice() {
         .unwrap(),
         "second"
     );
-    assert!(select_audio_from(
-        vec![service("second", "audio_transcription", vec!["wav"], false)],
-        Some("second"),
-        "wav"
-    )
-    .is_err());
-    assert!(select_audio_from(
-        vec![service("second", "audio_transcription", vec!["flac"], true)],
-        Some("second"),
-        "wav"
-    )
-    .is_err());
+    assert!(
+        select_audio_from(
+            vec![service("second", "audio_transcription", vec!["wav"], false)],
+            Some("second"),
+            "wav"
+        )
+        .is_err()
+    );
+    assert!(
+        select_audio_from(
+            vec![service("second", "audio_transcription", vec!["flac"], true)],
+            Some("second"),
+            "wav"
+        )
+        .is_err()
+    );
 }
 
 #[test]

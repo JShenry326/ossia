@@ -1,5 +1,5 @@
 use crate::{AppError, RunContext};
-use quick_xml::{events::Event, Reader};
+use quick_xml::{Reader, events::Event};
 use std::collections::{BTreeSet, HashMap};
 
 #[derive(Default)]

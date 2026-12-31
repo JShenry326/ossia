@@ -1,6 +1,6 @@
 //! Static Ossia update feed.
 
-use super::{feed, fetch, github, target::Target, Error, Result};
+use super::{Error, Result, feed, fetch, github, target::Target};
 use ossia_types::UpdateChannel;
 use reqwest::Url;
 use serde::Deserialize;

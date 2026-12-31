@@ -1,6 +1,6 @@
 //! Tiled inference for the Real-ESRGAN models.
 
-use anyhow::{anyhow, bail, Result};
+use anyhow::{Result, anyhow, bail};
 use image::{DynamicImage, ImageDecoder, ImageReader, RgbImage};
 use ort::{session::Session, value::Tensor};
 use std::path::Path;

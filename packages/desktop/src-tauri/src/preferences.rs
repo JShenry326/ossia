@@ -1,6 +1,6 @@
 use ossia_backend::{
-    path_text, server, AppError, ErrorCode, ManagementPreferences, Result, StartupAction,
-    TrayClickAction, UiLanguage, UiPreferences, OSSIA_OMR_URL,
+    AppError, ErrorCode, ManagementPreferences, Result, StartupAction, TrayClickAction, UiLanguage,
+    UiPreferences, path_text, server,
 };
 use std::time::Duration;
 use tauri::Emitter;
@@ -110,17 +110,7 @@ pub fn snapshot<R: tauri::Runtime>(
         github_token_masked: ossia_backend::preferences::masked_token(
             preferences.github_token.as_deref(),
         ),
-        ossia_omr_provider: preferences.ossia_omr_provider,
         audiveris_enabled: preferences.audiveris_enabled,
-        ossia_omr_enabled: preferences.ossia_omr_enabled(),
-        ossia_omr_official_url: OSSIA_OMR_URL.to_string(),
-        ossia_omr_url: preferences.ossia_omr_url.clone(),
-        ossia_omr_token_masked: ossia_backend::preferences::masked_token(
-            preferences.ossia_omr_token.as_deref(),
-        ),
-        ossia_omr_custom_token_masked: ossia_backend::preferences::masked_token(
-            preferences.ossia_omr_custom_token.as_deref(),
-        ),
         launch_at_login,
         launch_at_login_editable: !debug,
         app_version: app.package_info().version.to_string(),

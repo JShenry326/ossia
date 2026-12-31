@@ -98,6 +98,23 @@ test('starter preview verification tracks progress and reports failures', async 
   );
 });
 
+test('starter timeouts report startup errors even when no import job was observed', async ({
+  onTestFinished,
+}) => {
+  const root = temporaryRoot();
+  onTestFinished(() => fs.rmSync(root, { recursive: true, force: true }));
+  const startupLog = path.join(root, 'startup.log');
+  fs.writeFileSync(startupLog, 'ossia: cannot import starter scores: missing input\n');
+  await assert.rejects(
+    waitForStarterPreviews('http://localhost', [{ title: 'First' }], {
+      fetcher: async () => ({ ok: true, json: async () => ({ items: [], jobs: [] }) }),
+      timeout: 0,
+      startupLog,
+    }),
+    /timed out.*First.*import job: none.*missing input/s,
+  );
+});
+
 test('starter verification follows active imports and reports their errors', async () => {
   let time = 0;
   let statusCount = 0;
@@ -240,14 +257,10 @@ test('payload inspection accepts macOS and Windows install layouts', () => {
     const windowsRoot = path.join(root, 'windows');
     const windowsExecutable = path.join(windowsRoot, 'ossia.exe');
     writePayload(windowsRoot, windowsExecutable);
-    for (const file of ['msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'])
-      fs.writeFileSync(path.join(windowsRoot, file), 'runtime');
     assert.deepEqual(inspectPayload(windowsRoot), {
       executable: windowsExecutable,
       resources: windowsRoot,
     });
-    fs.rmSync(path.join(windowsRoot, 'msvcp140_1.dll'));
-    assert.throws(() => inspectPayload(windowsRoot), /msvcp140_1\.dll/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

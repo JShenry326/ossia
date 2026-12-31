@@ -159,15 +159,14 @@ pub fn crop_regions(layout: &ScoreLayout, query: &CropQuery) -> Result<Vec<CropR
             if let Some(previous) = system_index
                 .checked_sub(1)
                 .and_then(|i| page.systems.get(i))
+                && previous.bot < system.top
             {
-                if previous.bot < system.top {
-                    ink.y0 = ink.y0.max((previous.bot + system.top) / 2.0);
-                }
+                ink.y0 = ink.y0.max((previous.bot + system.top) / 2.0);
             }
-            if let Some(next) = page.systems.get(system_index + 1) {
-                if system.bot < next.top {
-                    ink.y1 = ink.y1.min((system.bot + next.top) / 2.0);
-                }
+            if let Some(next) = page.systems.get(system_index + 1)
+                && system.bot < next.top
+            {
+                ink.y1 = ink.y1.min((system.bot + next.top) / 2.0);
             }
             // An annotation can straddle the midpoint between systems. Keep its
             // full bounds when its centre belongs to this system.

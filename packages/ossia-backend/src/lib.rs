@@ -110,21 +110,21 @@ pub(crate) fn filter_music_items(
                 }
             }
             if source {
-                if let Some(voice) = voice {
-                    if item.get("voice").and_then(Value::as_str) != Some(voice) {
-                        return false;
-                    }
+                if let Some(voice) = voice
+                    && item.get("voice").and_then(Value::as_str) != Some(voice)
+                {
+                    return false;
                 }
             } else {
-                if let Some(track) = track {
-                    if item.get("track").and_then(Value::as_u64) != Some(track as u64) {
-                        return false;
-                    }
+                if let Some(track) = track
+                    && item.get("track").and_then(Value::as_u64) != Some(track as u64)
+                {
+                    return false;
                 }
-                if let Some(channel) = channel {
-                    if item.get("channel").and_then(Value::as_u64) != Some(u64::from(channel)) {
-                        return false;
-                    }
+                if let Some(channel) = channel
+                    && item.get("channel").and_then(Value::as_u64) != Some(u64::from(channel))
+                {
+                    return false;
                 }
             }
             true

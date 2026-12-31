@@ -15,8 +15,6 @@ leaves compilation running.
   reads [published scores](docs/publishing-website-scores.md) as static assets.
 - `packages/ui` uses React and Vite for the browser library, score pages and management
   window. Only the `management` window has Tauri privileges.
-- `ossia-api` runs a standalone HTTP model service. PDF and image transcription
-  can send source files to a configured remote OMR service.
 
 ## Rust core
 
@@ -40,14 +38,13 @@ Within this list, crates may depend only on earlier entries.
   algorithms and `ossia-score` in memory, free of file, database,
   network, process and Tauri access.
 - `ossia-models` handles model inputs, inference and output validation for the
-  backend, desktop and standalone API.
+  backend and desktop. PDF and image transcription runs locally.
 - `ossia-integrations` detects Agent hosts and installs the integration Skill.
   The backend embeds the workflow guide and task skills.
 - `ossia-process` supervises subprocess trees. `ossia-log` records bounded
   diagnostic logs.
 
-Keep `ossia-integrations`, `ossia-models` and `ossia-api` independent of
-`ossia-backend`.
+Keep `ossia-integrations` and `ossia-models` independent of `ossia-backend`.
 
 # Cross-file contracts
 
@@ -74,6 +71,7 @@ Keep `ossia-integrations`, `ossia-models` and `ossia-api` independent of
 - Before changing code, follow [coding conventions](docs/coding.md). Use the
   [glossary](GLOSSARY.md) for score terminology and the
   [design system](DESIGN.md) for UI work.
+- When editing the Agent guide, follow its [writing rules](docs/agent-guide.md).
 - Bare `cargo test` covers only workspace default members. Select other crates
   with `cargo test -p <crate>`. Rebuild and restart the resident backend before
   testing Rust changes through the app or HTTP.

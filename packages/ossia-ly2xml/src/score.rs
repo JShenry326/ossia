@@ -1,10 +1,10 @@
 use super::events::{Clef, Event, Fraction, Id, Key, Metadata, Notation, Pitch, Tick};
-use super::harmony::{build_harmonies, Harmonies};
-use super::measures::{apply_repeats, measure_grid, split_notes, Measure};
-use super::notes::{attach_lyrics, build_voice, Voice};
-use super::{invalid_events, unsupported, Result};
-use crate::directions::{directions, Direction, Layout, Octaves};
+use super::harmony::{Harmonies, build_harmonies};
+use super::measures::{Measure, apply_repeats, measure_grid, split_notes};
+use super::notes::{Voice, attach_lyrics, build_voice};
+use super::{Result, invalid_events, unsupported};
 use crate::Check;
+use crate::directions::{Direction, Layout, Octaves, directions};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Score {
@@ -84,7 +84,7 @@ impl Score {
         if measures.is_empty() {
             return Err(unsupported(source, &[], "an empty score"));
         }
-        apply_repeats(&mut measures, &events, source)?;
+        apply_repeats(&mut measures, &events, source, scale)?;
 
         let mut streams = BTreeMap::<Id, Vec<&Event>>::new();
         for event in &events {
@@ -161,7 +161,7 @@ impl Score {
             ));
         }
 
-        attach_lyrics(lyrics, &mut voices, source)?;
+        attach_lyrics(lyrics, &contexts, &mut voices, source)?;
         let mut timed_marks = BTreeMap::<Id, Vec<_>>::new();
         for (parent, line) in timed_lines {
             let group = if groups.contains_key(&parent) {
@@ -446,13 +446,12 @@ fn active_voice_at(voices: &[Voice], measures: &[Measure], time: Tick) -> Option
     let bar = measures
         .get(measures.partition_point(|m| m.to <= time))
         .or_else(|| measures.last());
-    if let Some(bar) = bar {
-        if let Some(index) = voices
+    if let Some(bar) = bar
+        && let Some(index) = voices
             .iter()
             .position(|voice| voice.notes.range(bar.from..bar.to).next().is_some())
-        {
-            return Some(index + 1);
-        }
+    {
+        return Some(index + 1);
     }
     Some(1)
 }

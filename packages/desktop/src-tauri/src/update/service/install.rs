@@ -108,7 +108,9 @@ impl UpdateService {
                         let failed = UpdateSnapshot {
                             state: UpdateState::RestartRequired,
                             latest: None,
-                            error: Some(format!("the update is installed but could not be started ({error}). Quit and start Ossia again")),
+                            error: Some(format!(
+                                "the update is installed but could not be started ({error}). Quit and start Ossia again"
+                            )),
                             ..self.base_snapshot()
                         };
                         self.set(failed.clone());

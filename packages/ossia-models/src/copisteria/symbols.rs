@@ -1,7 +1,7 @@
 //! Symbol decoding follows Copisteria's detector and MusicOCR's ONNX port.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::{find_staves, objectness_peaks, prepare_gray, Detector};
-use anyhow::{bail, Result};
+use super::{Detector, find_staves, objectness_peaks, prepare_gray};
+use anyhow::{Result, bail};
 use std::path::Path;
 
 /// A predicted symbol, with image-space box and raw attribute logits.

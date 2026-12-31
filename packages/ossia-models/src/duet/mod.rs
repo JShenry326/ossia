@@ -6,15 +6,15 @@ mod midi;
 mod musicxml;
 mod score;
 
-pub use features::{duet_window, DuetNote, DuetPedal, DuetPerformance, DuetWindow};
+pub use features::{DuetNote, DuetPedal, DuetPerformance, DuetWindow, duet_window};
 pub use inference::{DuetPredictor, DuetRecord};
 pub use midi::read_performance;
 pub use musicxml::write_musicxml;
-pub use score::{assemble_score, DuetBar, DuetScore, DuetScoreNote};
+pub use score::{DuetBar, DuetScore, DuetScoreNote, assemble_score};
 
 /// Run the isolated DuET worker with model directory, MIDI, XML and report paths.
 pub fn run(args: &[std::ffi::OsString]) -> anyhow::Result<()> {
-    use anyhow::{bail, Context};
+    use anyhow::{Context, bail};
     use std::path::Path;
     if args.len() != 4 {
         bail!("usage: duet MODEL_DIR INPUT.mid OUTPUT.musicxml REPORT.json");

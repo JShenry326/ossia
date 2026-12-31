@@ -30,7 +30,7 @@ anyhow = { version = "1", optional = true }
 hound = { version = "3", optional = true }
 midly = { version = "0.5.3", optional = true }
 libm = { version = "0.2", optional = true }
-libjpeg-turbo-rs = { version = "=0.10.1", optional = true }
+libjpeg-turbo-rs = { version = "=0.10.2", optional = true }
 roxmltree = { version = "0.21", optional = true }
 num-rational = { version = "0.4", optional = true }
 half = { version = "2", optional = true }

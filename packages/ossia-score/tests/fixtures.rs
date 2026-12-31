@@ -1,5 +1,5 @@
 use ossia_score::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{fs, path::PathBuf};
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
@@ -72,10 +72,12 @@ fn named_inline_absolute_and_same_line_music_have_exact_measure_ranges() {
         let region = resolve_locator(&index, &locator(0, 1, 1)).unwrap();
         assert_eq!(region.capability, LocationCapability::Measure, "{id}");
         assert_eq!(region.spans.len(), 1, "{id}");
-        assert!(SourceMap::new(&source)
-            .slice(region.spans[0])
-            .unwrap()
-            .contains('|'));
+        assert!(
+            SourceMap::new(&source)
+                .slice(region.spans[0])
+                .unwrap()
+                .contains('|')
+        );
         if id == "same-line" {
             let other = resolve_locator(&index, &locator(0, 2, 2)).unwrap();
             assert_eq!(region.spans[0].end.line, other.spans[0].start.line);
@@ -97,10 +99,12 @@ fn compressed_rest_score_tail_context_ids_and_staff_reuse_are_fixed() {
             .collect::<Vec<_>>(),
         vec![(1, 1), (2, 5)]
     );
-    assert!(!SourceMap::new(&source)
-        .slice(index.voices[0].span)
-        .unwrap()
-        .contains("\\score"));
+    assert!(
+        !SourceMap::new(&source)
+            .slice(index.voices[0].span)
+            .unwrap()
+            .contains("\\score")
+    );
     assert_eq!(
         resolve_locator(&index, &locator(999, 1, 1))
             .unwrap_err()
@@ -239,10 +243,12 @@ fn implicit_measure_ends_require_complete_meter() {
     let incomplete = "\\version \"2.26.0\"\nMusic = { \\time 4/4 c'4 d'4 e'4 }\n\\score { \\new Staff \\Music \\layout {} \\midi {} }";
     let index = build_index(incomplete);
     assert_eq!(index.capability, LocationCapability::AnchorOnly);
-    assert!(index.voices[0]
-        .reason
-        .as_deref()
-        .is_some_and(|reason| reason.contains("measure boundaries")));
+    assert!(
+        index.voices[0]
+            .reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains("measure boundaries"))
+    );
 }
 
 #[test]
@@ -344,7 +350,7 @@ fn midi_fixtures_match_expected_note_ons_and_reject_truncation() {
 
 #[test]
 fn nested_context_order_is_engraving_order_and_composed_music_is_conservative() {
-    let source="Upper = { c'1 | } Lower = { c1 | } \\score { << { \\new Staff \\Upper } { \\new Staff \\Lower } >> }";
+    let source = "Upper = { c'1 | } Lower = { c1 | } \\score { << { \\new Staff \\Upper } { \\new Staff \\Lower } >> }";
     let index = build_index(source);
     assert_eq!(
         index

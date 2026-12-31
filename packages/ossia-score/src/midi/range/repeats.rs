@@ -1,4 +1,4 @@
-use super::{clone_kind, parse_raw, write_midi, RawEvent, RawEventKind as Kind, SliceEvent};
+use super::{RawEvent, RawEventKind as Kind, SliceEvent, clone_kind, parse_raw, write_midi};
 use ossia_types::AppError;
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -116,13 +116,12 @@ fn splice(events: &[RawEvent], runs: &[Range<u64>], last_tick: u64) -> Vec<Slice
                 }
             }
             for event in &events[..first] {
-                if let Some(key) = Key::of(&event.kind) {
-                    if target.get(&key) == Some(&event.serial)
-                        && state.get(&key) != Some(&event.serial)
-                        && !initialized(key)
-                    {
-                        emit(cursor, clone_kind(&event.kind));
-                    }
+                if let Some(key) = Key::of(&event.kind)
+                    && target.get(&key) == Some(&event.serial)
+                    && state.get(&key) != Some(&event.serial)
+                    && !initialized(key)
+                {
+                    emit(cursor, clone_kind(&event.kind));
                 }
             }
             state = target;
@@ -140,7 +139,7 @@ fn splice(events: &[RawEvent], runs: &[Range<u64>], last_tick: u64) -> Vec<Slice
             match event.kind {
                 Kind::Meta(0x2f, _) => continue,
                 Kind::Meta(0x00 | 0x02 | 0x03 | 0x04 | 0x54, _) if pass > 0 && event.tick == 0 => {
-                    continue
+                    continue;
                 }
                 Kind::Channel(status, pitch, Some(_)) if matches!(status & 0xf0, 0x80 | 0x90) => {
                     let count = active.entry((status & 15, pitch)).or_default();

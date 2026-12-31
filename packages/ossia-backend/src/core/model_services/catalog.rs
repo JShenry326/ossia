@@ -1,6 +1,6 @@
 use super::*;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Filter the model catalog; supplying an ID includes detailed model information.
 #[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
@@ -58,15 +58,7 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
     all.transkun_enabled = true;
     all.basic_pitch_enabled = true;
     all.rosvot_enabled = true;
-    all.ossia_omr_enabled = Some(true);
-    all.ossia_omr_provider = OssiaOmrProvider::Ossia;
     let mut services = list_with_preferences(home, None, None, &all)?;
-    all.ossia_omr_provider = OssiaOmrProvider::Custom;
-    services.extend(
-        list_with_preferences(home, Some("score_transcription"), None, &all)?
-            .into_iter()
-            .filter(|s| s.id == "custom"),
-    );
     for (id, name, on, installed) in [
         (
             "beat-this",
@@ -122,7 +114,6 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
             _ => enabled.iter().any(|s| s.id == id),
         };
         let supported = match id {
-            "ossia" | "custom" => true,
             "audiveris" => cfg!(any(
                 target_os = "macos",
                 all(target_os = "windows", target_arch = "x86_64")
@@ -147,8 +138,7 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
         } else {
             "score-recognition"
         };
-        let installed =
-            (service.location == "local" && supported).then_some(service.status == "installed");
+        let installed = supported.then_some(service.status == "installed");
         let corrupt = supported && !service.ready && has_complete_files(home, id);
         let (reason, remedy) = if !supported {
             (
@@ -159,11 +149,6 @@ pub(crate) fn catalog(home: &Path, args: CatalogArgs) -> Result<Vec<Value>> {
             (
                 Some("disabled"),
                 Some("Enable this model in Model services settings."),
-            )
-        } else if !service.ready && service.location == "remote" {
-            (
-                Some("configuration-invalid"),
-                Some("Complete the service configuration in Model services settings."),
             )
         } else if corrupt {
             (
@@ -291,40 +276,49 @@ fn description(id: &str) -> Description {
         "audiveris" => (
             "Recognizes printed staff notation from scores.",
             "Without installed OCR languages, notation can still be recognized but lyrics and text may be missed. Ossia does not preserve page layout or breaks in the converted source.",
-            "AGPL-3.0-or-later", None,
+            "AGPL-3.0-or-later",
+            None,
             Some("https://github.com/Audiveris/audiveris/blob/master/LICENSE"),
         ),
         "copisteria" => (
             "Recognizes staff notation from images and PDFs.",
             "Does not write lyrics or reconstruct multi-measure rests; rests and cross-system repeat endings may be refused or missed, silently shortening the score. Beams and other notation may be omitted; check measure counts and playback against the original.",
-            "Apache-2.0 (copista model)", None,
+            "Apache-2.0 (copista model)",
+            None,
             Some("https://huggingface.co/kobimusic/copista-28m"),
         ),
         "homr" => (
             "Recognizes staff notation from images and PDFs.",
             "Does not recognize beams, octave clefs or octave-shift lines; multi-measure rests are limited to ten measures. The standard MusicXML converter infers beams. Title detection is disabled in Ossia. Multi-page parts are joined by detected order; check staff continuity, octaves and measure counts against the original.",
             "AGPL-3.0 code; CC BY-SA 4.0 weights offered upstream",
-            Some("Training data includes Camera-PrIMuS; review the upstream licensing FAQ when evaluating commercial use."),
+            Some(
+                "Training data includes Camera-PrIMuS; review the upstream licensing FAQ when evaluating commercial use.",
+            ),
             Some("https://github.com/liebharc/homr/blob/v0.7.1/LICENSE_FAQ.md"),
         ),
         "beat-this" => (
             "Detects beats and downbeats to guide Ossia MIDI notation. Audio transcription uses the original WAV; MIDI input is synthesized using enabled sounds first.",
             "Beat and downbeat estimates can be inaccurate; check inferred meter and rhythm. This model does not transcribe notes.",
             "MIT code and weights",
-            Some("Some training files are copyrighted or under restricted Creative Commons licenses; review upstream terms for your use."),
+            Some(
+                "Some training files are copyrighted or under restricted Creative Commons licenses; review upstream terms for your use.",
+            ),
             Some("https://github.com/CPJKU/beat_this#license"),
         ),
         "duet" => (
             "Infers MusicXML notation from piano performance MIDI. Audio can first be transcribed to MIDI by an audio transcription model.",
             "Designed for piano performance MIDI; does not transcribe audio directly. Beat source, meter, start and pickup overrides are unsupported. Review rhythm and staff assignment.",
-            "CC BY-NC 4.0 weights; MIT code", None,
+            "CC BY-NC 4.0 weights; MIT code",
+            None,
             Some("https://github.com/wei-zeng98/DuET"),
         ),
         "dettato" => (
             "Automatically separates instruments in WAV audio into named MIDI tracks, including drums.",
             "No instrument hints. Drum detection requires a source rate of at least 40 kHz. Upsampling cannot recover missing frequencies. Check for merged parts, incorrect instrument labels and extra drum hits. WAV input is limited to 128 MiB and 30 minutes.",
             "Apache-2.0 code and weights",
-            Some("Some training data for grouping and drums carries non-commercial terms. Review the upstream model cards for your use."),
+            Some(
+                "Some training data for grouping and drums carries non-commercial terms. Review the upstream model cards for your use.",
+            ),
             Some("https://github.com/kobimusic/dettato#licence"),
         ),
         "scnet" => (
@@ -338,14 +332,18 @@ fn description(id: &str) -> Description {
             "Transcribes solo piano audio to MIDI notes, velocity and sustain pedal events.",
             "Designed for solo piano; predictions can contain errors. Ossia accepts WAV up to 128 MiB and 30 minutes.",
             "Checkpoint CC BY 4.0; training-data terms require review",
-            Some("The checkpoint is marked CC BY 4.0; its training data includes MAESTRO, licensed CC BY-NC-SA 4.0."),
+            Some(
+                "The checkpoint is marked CC BY 4.0; its training data includes MAESTRO, licensed CC BY-NC-SA 4.0.",
+            ),
             Some("https://doi.org/10.5281/zenodo.4034264"),
         ),
         "transkun" => (
             "Transcribes solo piano audio to expressive MIDI notes, velocity, sustain and soft pedal events using a Neural Semi-CRF.",
             "Designed for solo piano; accompaniment or vocals can cause false notes (separate stems first with SCNet for mixed recordings). Ossia accepts WAV up to 128 MiB and 30 minutes.",
             "MIT code and weights",
-            Some("Trained on the MAESTRO dataset (CC BY-NC-SA 4.0); review upstream terms when evaluating commercial use."),
+            Some(
+                "Trained on the MAESTRO dataset (CC BY-NC-SA 4.0); review upstream terms when evaluating commercial use.",
+            ),
             Some("https://github.com/Yujia-Yan/Transkun"),
         ),
         "basic-pitch" => (
@@ -359,23 +357,28 @@ fn description(id: &str) -> Description {
             "Transcribes singing voice WAV audio into monophonic MIDI melody notes with word/note boundary detection and F0 pitch extraction.",
             "Designed for monophonic vocal melodies; for mixed songs with accompaniment, separate the vocals stem first with SCNet (ossia_utils separate-audio) before transcribing. Ossia accepts WAV up to 128 MiB and 30 minutes.",
             "MIT code and weights",
-            Some("Trained primarily on M4Singer (CC BY-NC-SA 4.0) and MIR-ST500; review upstream dataset terms when evaluating commercial use."),
+            Some(
+                "Trained primarily on M4Singer (CC BY-NC-SA 4.0) and MIR-ST500; review upstream dataset terms when evaluating commercial use.",
+            ),
             Some("https://github.com/RickyL-2000/ROSVOT"),
-        ),
-        "ossia" | "custom" => (
-            "Sends score images or PDFs to a remote service for transcription.",
-            "Configuration does not establish connectivity or recognition quality. The source file is sent to the service; custom service capabilities depend on its provider.",
-            "Determined by service provider", None, None,
         ),
         _ if id.starts_with("muscriptor-") => (
             "Transcribes multi-instrument audio to MIDI, including drum hits. Use midiNotation.partSelection to extract parts from a mix.",
             "Does not predict note velocity; Ossia writes a fixed velocity. Drums contain onsets only, with synthetic MIDI offsets. Overlapping notes of the same pitch and instrument cannot be fully represented. Dense mixes and unusual timbres may be less accurate. Ossia accepts WAV up to 128 MiB and 30 minutes.",
             "CC BY-NC 4.0 weights; MIT code",
             Some("Weights are for non-commercial use and subject to additional upstream terms."),
-            Some(if id == "muscriptor-small-fp32" { "https://huggingface.co/MuScriptor/muscriptor-small" } else { "https://huggingface.co/MuScriptor/muscriptor-medium" }),
+            Some(if id == "muscriptor-small-fp32" {
+                "https://huggingface.co/MuScriptor/muscriptor-small"
+            } else {
+                "https://huggingface.co/MuScriptor/muscriptor-medium"
+            }),
         ),
         "realesrgan-x2-fp32" | "realesrgan-x4-fp32" => (
-            if id == "realesrgan-x2-fp32" { "Enhances and enlarges an image 2x, producing PNG." } else { "Enhances and enlarges an image 4x, producing PNG." },
+            if id == "realesrgan-x2-fp32" {
+                "Enhances and enlarges an image 2x, producing PNG."
+            } else {
+                "Enhances and enlarges an image 4x, producing PNG."
+            },
             "Enhancement can alter visual details; compare the result against the original before recognition. Output is limited to 19 million pixels and 20,000 pixels per edge.",
             "BSD-3-Clause code; checkpoint license unspecified",
             Some("The upstream checkpoint has no separate license declaration."),

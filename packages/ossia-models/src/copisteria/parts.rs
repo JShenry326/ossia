@@ -1,7 +1,7 @@
 //! Match staff rows across systems and identify multi-staff parts.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{BoxStaff, BoxSystem, Reading, Symbol};
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use std::collections::{BTreeMap, HashSet};
 
 /// Part membership by staff position in the largest system.
@@ -82,14 +82,15 @@ pub fn plan_parts(
     let mut plans = Vec::new();
     for brace in &braces {
         let pairs = brace_pairs(template, staves, &[*brace]);
-        if let Some(p) = pairs.into_iter().next() {
-            if !taken[p] && !taken[p + 1] {
-                taken[p] = true;
-                taken[p + 1] = true;
-                plans.push(PartPlan {
-                    staves: vec![p, p + 1],
-                });
-            }
+        if let Some(p) = pairs.into_iter().next()
+            && !taken[p]
+            && !taken[p + 1]
+        {
+            taken[p] = true;
+            taken[p + 1] = true;
+            plans.push(PartPlan {
+                staves: vec![p, p + 1],
+            });
         }
     }
     for (p, used) in taken.iter().enumerate() {

@@ -1,7 +1,7 @@
 //! CPU inference for the split, cached DuET ONNX export.
 
-use super::{duet_window, DuetPerformance};
-use anyhow::{bail, Context, Result};
+use super::{DuetPerformance, duet_window};
+use anyhow::{Context, Result, bail};
 use ort::{
     session::{Session, SessionInputValue},
     value::{DynValue, Tensor},

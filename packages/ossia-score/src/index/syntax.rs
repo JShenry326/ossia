@@ -1,9 +1,9 @@
-use crate::{tokenize, Mode, SourceMap, Token, TokenKind};
+use crate::{Mode, SourceMap, Token, TokenKind, tokenize};
 use ossia_types::LocationCapability;
 use std::collections::HashSet;
 
-use super::rhythm;
 use super::VoiceRegion;
+use super::rhythm;
 
 pub(crate) struct Syntax {
     pub(crate) tokens: Vec<Token>,
@@ -47,6 +47,26 @@ impl Syntax {
         }
     }
 
+    pub(crate) fn assignments(&self) -> Vec<Assignment> {
+        self.tokens
+            .windows(3)
+            .enumerate()
+            .filter_map(|(i, t)| {
+                if self.depth[i] != 0 || t[0].kind != TokenKind::Ident || t[1].raw != "=" {
+                    return None;
+                }
+                let (open, end) = self.expression(i + 2, self.tokens.len())?;
+                Some(Assignment {
+                    name: t[0].raw.clone(),
+                    start: i,
+                    rhs: i + 2,
+                    open,
+                    end,
+                })
+            })
+            .collect()
+    }
+
     // Cross-voice arcs can use a separate voice with invisible anchors.
     // Hidden notes in a performing voice still represent real attacks.
     pub(super) fn note_events(&self) -> usize {
@@ -54,13 +74,9 @@ impl Syntax {
         let mut count = 0;
         let mut i = 0;
         while i < t.len() {
-            if matches!(t[i].command(), Some("new" | "context"))
-                && t.get(i + 1).is_some_and(|v| v.raw == "Voice")
-            {
-                if let Some(end) = self.silent_anchor_end(i) {
-                    i = end + 1;
-                    continue;
-                }
+            if let Some(end) = self.silent_anchor_end(i) {
+                i = end + 1;
+                continue;
             }
             if matches!(t[i].kind, TokenKind::Note | TokenKind::Drum) {
                 count += 1;
@@ -70,8 +86,13 @@ impl Syntax {
         count
     }
 
-    fn silent_anchor_end(&self, start: usize) -> Option<usize> {
+    pub(super) fn silent_anchor_end(&self, start: usize) -> Option<usize> {
         let t = &self.tokens;
+        if !matches!(t.get(start)?.command(), Some("new" | "context"))
+            || t.get(start + 1)?.raw != "Voice"
+        {
+            return None;
+        }
         let body = self.context_body(start, t.len())?;
         let end = self.close[body]?;
         let removed = t[start..body].windows(2).any(|pair| {
@@ -129,6 +150,14 @@ impl Syntax {
 
     /// Half-open token ranges for the direct branches of simultaneous music.
     pub(crate) fn branches(&self, open: usize) -> Option<Vec<(usize, usize)>> {
+        self.branches_with_references(open, |_| false)
+    }
+
+    pub(crate) fn branches_with_references(
+        &self,
+        open: usize,
+        is_music: impl Fn(&str) -> bool,
+    ) -> Option<Vec<(usize, usize)>> {
         let end = self.close[open]?;
         let mut start = open + 1;
         let mut ranges = Vec::new();
@@ -163,7 +192,7 @@ impl Syntax {
                 }
                 _ => {
                     let (_, next) = self.expression(start, end)?;
-                    if next == start + 1 {
+                    if next == start + 1 && !token.command().is_some_and(&is_music) {
                         return None;
                     }
                     next
@@ -240,12 +269,12 @@ pub(crate) fn region(
         if token.mode == Mode::Text || !unsupported_token(token) {
             continue;
         }
-        if token.command() == Some("repeat") {
-            if let Some((start, close)) = volta_body(syntax, i, end) {
-                repeat_boundaries.starts.insert(tokens[start].byte_end);
-                repeat_boundaries.ends.insert(tokens[close].byte_start);
-                continue;
-            }
+        if token.command() == Some("repeat")
+            && let Some((start, close)) = volta_body(syntax, i, end)
+        {
+            repeat_boundaries.starts.insert(tokens[start].byte_end);
+            repeat_boundaries.ends.insert(tokens[close].byte_start);
+            continue;
         }
         reason.get_or_insert_with(|| format!("unsupported music structure: {}", token.raw));
     }
@@ -492,25 +521,24 @@ fn parse_measure_body(
                 .raw
                 .strip_prefix('%')
                 .and_then(|s| s.trim().parse::<u32>().ok())
+                && let Some(last) = measures.last_mut()
             {
-                if let Some(last) = measures.last_mut() {
-                    let offset = *marker_offset.get_or_insert_with(|| {
-                        u32::from(has_pickup && n.checked_add(1) == Some(last.measure_start))
-                    });
-                    let Some(n) = n.checked_add(offset) else {
-                        reason.get_or_insert("measure marker exceeds supported range".into());
-                        continue;
-                    };
-                    if n < last.measure_start {
-                        reason.get_or_insert("non-monotonic measure marker".into());
-                    } else {
-                        last.measure_end = n;
-                        next = n.saturating_add(1);
-                        marked.insert(last.span.byte_start);
-                        let end = body_start + t.byte_end - 2;
-                        last.span = map.span(last.span.byte_start, end).unwrap();
-                        from = end;
-                    }
+                let offset = *marker_offset.get_or_insert_with(|| {
+                    u32::from(has_pickup && n.checked_add(1) == Some(last.measure_start))
+                });
+                let Some(n) = n.checked_add(offset) else {
+                    reason.get_or_insert("measure marker exceeds supported range".into());
+                    continue;
+                };
+                if n < last.measure_start {
+                    reason.get_or_insert("non-monotonic measure marker".into());
+                } else {
+                    last.measure_end = n;
+                    next = n.saturating_add(1);
+                    marked.insert(last.span.byte_start);
+                    let end = body_start + t.byte_end - 2;
+                    last.span = map.span(last.span.byte_start, end).unwrap();
+                    from = end;
                 }
             }
         }
@@ -544,19 +572,20 @@ fn parse_measure_body(
             from = token_end;
         }
     }
-    if trailing_music && has_music {
-        if let Some(boundaries) = rhythm::implicit_measure_boundaries(&events, body_start, from) {
-            for boundary in boundaries {
-                measures.push(super::Measure {
-                    measure_start: next,
-                    measure_end: next,
-                    span: map.span(from, boundary).unwrap(),
-                });
-                next = next.saturating_add(1);
-                from = boundary;
-            }
-            trailing_music = false;
+    if trailing_music
+        && has_music
+        && let Some(boundaries) = rhythm::implicit_measure_boundaries(&events, body_start, from)
+    {
+        for boundary in boundaries {
+            measures.push(super::Measure {
+                measure_start: next,
+                measure_end: next,
+                span: map.span(from, boundary).unwrap(),
+            });
+            next = next.saturating_add(1);
+            from = boundary;
         }
+        trailing_music = false;
     }
     if measures.is_empty() || trailing_music {
         reason.get_or_insert("music without explicit complete measure boundaries".into());

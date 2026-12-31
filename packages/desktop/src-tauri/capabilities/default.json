@@ -20,7 +20,6 @@
     "allow-management-agents-forget",
     "allow-management-preferences",
     "allow-management-preferences-change",
-    "allow-management-ossia-omr-settings-set",
     "allow-management-muscriptor-status",
     "allow-management-realesrgan-status",
     "allow-management-realesrgan-set-enabled",

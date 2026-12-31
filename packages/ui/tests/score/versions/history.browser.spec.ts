@@ -75,7 +75,8 @@ test('manages historical versions with confirmation and retry', async ({ context
   const confirm = confirmation.getByRole('button', { name: '永久删除' });
   await page.keyboard.press('Tab');
   await expect(confirm).toBeFocused();
-  await expect(confirm).toHaveCSS('outline-style', 'solid');
+  expect(await confirm.evaluate((button) => button.matches(':focus-visible'))).toBe(true);
+  await expect(confirm).toHaveCSS('box-shadow', /0px 0px 0px 2px/);
   await confirm.click();
   await expect(confirmation).toBeVisible();
   await expect(confirmation.getByRole('alert')).toHaveText('删除失败，请重试。');
@@ -285,6 +286,7 @@ test('version selection, restore order and export dialog use the viewed version'
   await expect(dialog.getByRole('heading', { name: '导出预览' })).toHaveCount(0);
   await expect(dialog.locator('.export-dialog-header p')).toHaveCount(0);
   expect(await dialog.locator('.export-format strong').allTextContents()).toEqual([
+    'Ossia',
     'PDF',
     'PNG',
     'SVG',
@@ -292,14 +294,17 @@ test('version selection, restore order and export dialog use the viewed version'
     'MusicXML',
     'WAV',
   ]);
+  await expect(dialog.getByRole('button', { name: '版本 1' })).toBeVisible();
+  await dialog.getByRole('button', { name: /PDF/ }).click();
   await expect(dialog.locator('.export-preview-stage img')).toHaveCount(2);
+  expect(h.versionRenders).toEqual([olderVersionId]);
   await expect(dialog.getByText('第 1 页 / 共 2 页')).toBeVisible();
   await expect(dialog.locator('.export-page-count')).toHaveCSS('border-top-width', '0px');
   await dialog.locator('.export-preview-stage').evaluate((stage) => {
     stage.scrollTop = stage.scrollHeight;
   });
   await expect(dialog.getByText('第 2 页 / 共 2 页')).toBeVisible();
-  const includeDrawing = dialog.getByRole('checkbox', { name: '包含绘画' });
+  const includeDrawing = dialog.getByRole('checkbox', { name: '包含绘图' });
   await expect(includeDrawing).toBeChecked();
   await expect
     .poll(() =>
@@ -317,6 +322,14 @@ test('version selection, restore order and export dialog use the viewed version'
   await expect(includeDrawing).not.toBeChecked();
   await page.keyboard.press('Space');
   await expect(includeDrawing).toBeChecked();
+  const outline = dialog.getByRole('checkbox', { name: '增强字体兼容性', exact: true });
+  await expect(outline).not.toBeChecked();
+  const help = dialog.getByRole('button', { name: '增强字体兼容性说明' });
+  await help.hover();
+  await expect(dialog.getByRole('tooltip')).toContainText('文字无法搜索或复制');
+  await dialog.getByLabel('文件名').hover();
+  await expect(dialog.getByRole('tooltip')).toHaveCount(0);
+  await outline.check();
   const password = dialog.getByLabel('PDF 密码');
   expect(await password.evaluate((input: HTMLInputElement) => input.form !== null)).toBe(true);
   await password.fill('secret');
@@ -338,6 +351,7 @@ test('version selection, restore order and export dialog use the viewed version'
     pages: [2],
     width: null,
     pdfPassword: 'secret',
+    pdfOutline: true,
     pngQuality: null,
     pngTransparent: null,
     source: { kind: 'version', versionId: olderVersionId },
@@ -355,6 +369,8 @@ test('version selection, restore order and export dialog use the viewed version'
   await dialog.getByRole('button', { name: '导出', exact: true }).click();
   expect((await wavDownload).suggestedFilename()).toBe('合成钢琴练习 - v1.wav');
   expect(h.outputs).toHaveLength(2);
+  await expect(outline).toBeHidden();
+  expect(h.outputs[1]).not.toHaveProperty('pdfOutline');
   expect(h.outputs[1]).toMatchObject({
     format: 'wav',
     pages: null,

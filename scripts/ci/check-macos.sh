@@ -1,7 +1,7 @@
 #!/bin/bash
 # Keep the same checks on hosted macOS and the dedicated mini.
 set -euo pipefail
-tests=(--workspace --exclude ossia-score --exclude ossia-types --exclude ossia-api --lib --bins --tests)
+tests=(--workspace --exclude ossia-score --exclude ossia-types --lib --bins --tests)
 watcher=watcher_debounces_atomic_saves_and_recovers_deleted_file
 
 case "${1:-all}" in

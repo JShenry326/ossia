@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 
 import { expect, test, type Page } from '@playwright/test';
+import { unzipSync } from 'fflate';
 
 const slug = 'fur-elise';
 const url = '/scores/' + slug + '/';
@@ -11,7 +11,13 @@ function importEndpoint(id: string) {
   return 'http://127.0.0.1:3213/v1/import/' + createHash('sha256').update(id).digest('hex');
 }
 const endpoint = importEndpoint(session);
-const hello = { session, importProtocol: 1, supportedSnapshotVersions: [1], existing: false };
+const hello = {
+  session,
+  importProtocol: 1,
+  scorePackageVersion: 2,
+  supportedSnapshotVersions: [1],
+  existing: false,
+};
 
 // The first launch keeps polling while the dialog is open. Only the next
 // launch should receive the simulated desktop response.
@@ -25,21 +31,14 @@ async function mockRetry(page: Page, status: 200 | 426) {
   }, retrySession);
 }
 
-async function open(page: Page, enable = true, ly?: string) {
-  const sourceHash = ly && createHash('sha256').update(ly).digest('hex');
-  if (sourceHash) {
-    await page.route(/\/(geometry|playback)\.json\?/, async (route) => {
+async function open(page: Page, enable = true) {
+  if (!enable) {
+    await page.route(url + 'manifest.json', async (route) => {
       const json = await (await route.fetch()).json();
-      await route.fulfill({ json: { ...json, sourceHash } });
+      delete json.import;
+      await route.fulfill({ json });
     });
   }
-  await page.route(url + 'manifest.json', async (route) => {
-    const json = await (await route.fetch()).json();
-    if (sourceHash) json.render.manifest.sourceHash = sourceHash;
-    if (enable) json.import = { source: 'score.ly', sourceHash: json.render.manifest.sourceHash };
-    else delete json.import;
-    await route.fulfill({ json });
-  });
   await page.addInitScript(
     ({ session }) => {
       if (typeof crypto.randomUUID === 'function') crypto.randomUUID = () => session;
@@ -59,11 +58,40 @@ async function open(page: Page, enable = true, ly?: string) {
 
 test('no desktop action without permission to distribute source', async ({ page }) => {
   await expect(await open(page, false)).toHaveCount(0);
+  await page.locator('.topbar-export').click();
+  await expect(page.locator('.export-format[aria-pressed=true]')).toContainText('PDF');
+  await expect(page.locator('.export-format').filter({ hasText: 'Ossia' })).toHaveCount(0);
 });
 
-test('desktop negotiates and receives practice state once, subsequent opens skip upload', async ({
-  page,
-}) => {
+test('export downloads the published Ossia package with the chosen name', async ({ page }) => {
+  await page.goto('/zh' + url);
+  await page.locator('.topbar-export').click();
+  const dialog = page.locator('.export-dialog');
+  await expect(dialog.locator('.export-format[aria-pressed=true]')).toContainText('Ossia');
+  await expect(dialog.getByText('在线版本')).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox')).toHaveCount(2);
+  await expect(dialog.getByLabel('包含标注')).not.toBeChecked();
+  await expect(dialog.getByLabel('包含绘图')).not.toBeChecked();
+  const name = dialog.getByLabel('文件名');
+  await name.fill('  ');
+  await expect(dialog.locator('.export-submit')).toBeDisabled();
+  await name.fill('我的练习');
+  const pending = page.waitForEvent('download');
+  await dialog.locator('.export-submit').click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe('我的练习.ossia');
+  expect(new URL(file.url()).pathname).toBe(url + 'score.ossia');
+  expect(readFileSync(await file.path())).toEqual(
+    readFileSync(new URL('../public/scores/fur-elise/score.ossia', import.meta.url)),
+  );
+  await dialog.locator('.export-format').filter({ hasText: 'PDF' }).click();
+  await expect(dialog.locator('.export-submit')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.locator('.topbar-export').click();
+  await expect(dialog.locator('.export-format[aria-pressed=true]')).toContainText('PDF');
+});
+
+async function seedPractice(page: Page) {
   const manifest = JSON.parse(
     readFileSync(new URL('../public/scores/fur-elise/manifest.json', import.meta.url), 'utf8'),
   );
@@ -98,6 +126,7 @@ test('desktop negotiates and receives practice state once, subsequent opens skip
         ]),
       );
       localStorage.setItem('ossia:minimap:fur-elise', 'true');
+      localStorage.setItem('ossia:reverb:public:fur-elise', 'church');
       localStorage.setItem(
         'ossia:loop:v1:' + key,
         JSON.stringify({ sourceHash, active: false, first: [0, 1, 1], last: [1, 2, 2] }),
@@ -105,6 +134,78 @@ test('desktop negotiates and receives practice state once, subsequent opens skip
     },
     { revision: manifest.revision, sourceHash: manifest.render.manifest.sourceHash },
   );
+  return manifest;
+}
+
+test('Ossia export attaches only checked marks from this browser and can retry a stale package', async ({
+  page,
+}) => {
+  await seedPractice(page);
+  await page.goto('/zh' + url);
+  await page.locator('.topbar-export').click();
+  const dialog = page.locator('.export-dialog');
+  const submit = dialog.locator('.export-submit');
+  const annotations = dialog.getByLabel('包含标注');
+  const drawing = dialog.getByLabel('包含绘图');
+  await dialog.getByLabel('文件名').fill('我的练习');
+  await annotations.check();
+  const downloads: string[] = [];
+  page.on('download', (download) => downloads.push(download.suggestedFilename()));
+  await page.route('**/score.ossia?*', (route) => route.fulfill({ body: 'stale' }), { times: 1 });
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(downloads).toEqual([]);
+  await expect(annotations).toBeChecked();
+  const original = unzipSync(
+    readFileSync(new URL('../public/scores/fur-elise/score.ossia', import.meta.url)),
+  );
+  const json = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes));
+  for (const [notes, ink] of [
+    [true, false],
+    [false, true],
+    [true, true],
+  ] as const) {
+    await annotations.setChecked(notes);
+    await drawing.setChecked(ink);
+    const pending = page.waitForEvent('download');
+    await submit.click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe('我的练习.ossia');
+    expect(file.url()).toMatch(/^blob:/);
+    const files = unzipSync(readFileSync(await file.path()));
+    expect(files['score.ly']).toEqual(original['score.ly']);
+    expect(json(files['manifest.json']!)).toEqual({
+      ...json(original['manifest.json']!),
+      ...(notes ? { annotations: true } : {}),
+      ...(ink ? { drawing: true } : {}),
+    });
+    expect(Object.keys(files).sort()).toEqual(
+      [
+        'manifest.json',
+        'score.ly',
+        ...(notes ? ['annotations.json'] : []),
+        ...(ink ? ['drawing.json'] : []),
+      ].sort(),
+    );
+    if (notes)
+      expect(json(files['annotations.json']!)).toMatchObject({
+        annotations: [{ id: 'n1', text: 'test' }],
+      });
+    if (ink)
+      expect(json(files['drawing.json']!)).toEqual([
+        { page: 1, width: 0.002, color: 'red', points: [{ x: 0.2, y: 0.4 }] },
+      ]);
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('.topbar-export').click();
+  await expect(annotations).toBeChecked();
+  await expect(drawing).toBeChecked();
+});
+
+test('desktop negotiates and receives practice state once, subsequent opens skip upload', async ({
+  page,
+}) => {
+  const manifest = await seedPractice(page);
   let existing = false;
   const posts: unknown[] = [];
   await page.route(endpoint, async (route) => {
@@ -130,7 +231,7 @@ test('desktop negotiates and receives practice state once, subsequent opens skip
       snapshot: {
         sourceHash: manifest.render.manifest.sourceHash,
         geometryHash: expect.stringMatching(/^[a-f0-9]{64}$/),
-        tempo: { rate: 0.75, bpm: 91, visual: true },
+        tempo: { rate: 0.75, bpm: 91, visual: true, reverb: 'church' },
         minimap: true,
         loop: { active: false, first: [0, 1, 1], last: [1, 2, 2] },
         annotations: [{ text: 'test' }],
@@ -151,7 +252,7 @@ test('desktop negotiates and receives practice state once, subsequent opens skip
   await expect(button).toBeVisible();
 });
 
-test('untrusted listener receives no practice state, manual download embeds a verified source', async ({
+test('untrusted listener receives no practice state and manual download uses the public file', async ({
   page,
 }) => {
   const methods: string[] = [];
@@ -159,47 +260,44 @@ test('untrusted listener receives no practice state, manual download embeds a ve
     methods.push(route.request().method());
     await route.fulfill({ json: { ...hello, session: 'wrong' } });
   });
-  const {
-    embedded: { ly },
-  } = JSON.parse(
-    readFileSync(
-      new URL('../../tests/fixtures/contracts/website-score.json', import.meta.url),
-      'utf8',
-    ),
-  );
-  let source = ly + ' changed';
-  await page.route(url + 'score.ly*', (route) => route.fulfill({ body: source }));
-  await open(page, true, ly);
-  const save = page.getByRole('button', { name: '下载乐谱文件' });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('.ly') || path.endsWith('.ossia')) requests.push(path);
+  });
+  await open(page);
+  const save = page.getByRole('link', { name: '下载乐谱文件' });
   await expect(page.getByRole('dialog', { name: '无法连接到 Ossia' })).toBeVisible();
   await expect(page.locator('.import-primary')).toHaveText('重试');
-  await expect(page.locator('.import-dialog a')).toHaveCount(0);
-  await save.click();
-  await expect(page.locator('.import-dialog [role=alert]')).toBeVisible();
-  source = ly;
+  expect(requests).toEqual([]);
+  const published = readFileSync(
+    new URL('../public/scores/fur-elise/score.ossia', import.meta.url),
+  );
+  const digest = createHash('sha256').update(published).digest('hex');
+  await expect(save).toHaveAttribute(
+    'href',
+    new URL(url + 'score.ossia?v=' + digest, page.url()).href,
+  );
   const download = page.waitForEvent('download');
   await save.click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('fur-elise.ossia');
-  const compressed = readFileSync(await file.path());
-  const decoded = gunzipSync(compressed);
-  expect(compressed.length).toBeLessThan(decoded.length);
-  expect(JSON.parse(decoded.toString('utf8'))).toMatchObject({
-    v: 1,
-    slug,
-    embedded: { ly, title: { zh: expect.any(String), en: expect.any(String) }, instruments: {} },
-    snapshot: { minimap: false, sourceHash: createHash('sha256').update(ly).digest('hex') },
-  });
+  expect(file.suggestedFilename()).toBe('致爱丽丝（WoO 59）.ossia');
+  expect(readFileSync(await file.path())).toEqual(published);
   expect(methods).toEqual(['GET']);
-  await page.evaluate(() => Reflect.deleteProperty(window, 'CompressionStream'));
-  await page.locator('.open-in-ossia').click();
-  const fallback = page.waitForEvent('download');
-  await save.click();
-  const portable = await fallback;
-  expect(portable.suggestedFilename()).toBe('fur-elise.ossia');
-  expect(JSON.parse(gunzipSync(readFileSync(await portable.path())).toString('utf8'))).toEqual(
-    JSON.parse(decoded.toString('utf8')),
-  );
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('a desktop without package support is asked to update before sending practice data', async ({
+  page,
+}) => {
+  await page.route(endpoint, async (route) => {
+    expect(route.request().method()).toBe('GET');
+    await route.fulfill({
+      json: { session, importProtocol: 1, supportedSnapshotVersions: [1], existing: false },
+    });
+  });
+  await open(page);
+  await expect(page.getByRole('dialog', { name: '需要更新 Ossia' })).toBeVisible();
 });
 
 test('opening keeps a solid, stable button and prevents duplicate launches', async ({ page }) => {
@@ -236,7 +334,7 @@ test('only a repeated unconfirmed launch offers offline import and dismissal res
   await expect(primary).toBeVisible();
   await expect(primary).toHaveText('下载乐谱文件');
   await expect(secondary).toHaveText(['重试']);
-  await expect(dialog.getByRole('link')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: '下载乐谱文件' })).toBeVisible();
   await page.keyboard.press('Escape');
   await button.click();
   await expect(primary).toBeVisible();
@@ -389,4 +487,21 @@ test('installation dialog closes, reopens and retries without native dialog meth
   await expect(page.locator('.import-dialog')).toBeHidden();
   await expect(page.locator('.import-dialog + .backdrop')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('v1 playback preferences distinguish an explicit dry mix from an unset room', async ({
+  page,
+}) => {
+  const posts: unknown[] = [];
+  await page.route(endpoint, async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: hello });
+    posts.push(route.request().postDataJSON().snapshot);
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.addInitScript(() => localStorage.setItem('ossia:reverb:public:fur-elise', 'off'));
+  const button = await open(page);
+  await expect(button).toBeEnabled();
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).not.toHaveProperty('reverb');
+  expect(posts[0]).toHaveProperty('tempo.reverb', null);
 });

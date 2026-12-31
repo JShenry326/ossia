@@ -70,9 +70,11 @@ fn private_registrations_preserve_other_services_and_handle_user_edits() {
         assert_eq!(state.state, AgentState::Installed);
         let skill = PathBuf::from(state.path.unwrap());
         let reference = skill.join("references/piano.ly");
-        assert!(fs::read_to_string(skill.join("SKILL.md"))
-            .unwrap()
-            .contains("ossia_guide"));
+        assert!(
+            fs::read_to_string(skill.join("SKILL.md"))
+                .unwrap()
+                .contains("ossia_guide")
+        );
         assert_eq!(fs::read_dir(skill.join("references")).unwrap().count(), 5);
         let settings = read(&config);
         let mcp = match agent.method() {

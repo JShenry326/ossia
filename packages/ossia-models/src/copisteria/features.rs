@@ -1,7 +1,7 @@
 //! Convert positioned symbols to the evidence model's token features.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{BoxStaff, BoxSystem, EvidenceInput, ModelMetadata, Symbol};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
 /// Evidence tokens and the source symbol indices in reading order.

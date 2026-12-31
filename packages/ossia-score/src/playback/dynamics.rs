@@ -1,5 +1,5 @@
 use super::matching::{Attack, HeadIndex};
-use crate::{index::Syntax, ScoreIndex, StaffVoices, Token, TokenKind};
+use crate::{ScoreIndex, StaffVoices, Token, TokenKind, index::Syntax};
 use ossia_types::SampleInstrument;
 use std::collections::BTreeMap;
 
@@ -102,10 +102,10 @@ impl Hand {
                 if !ramp && command != "!" && steady_velocity(command) != Some(velocity) {
                     return None;
                 }
-                if let Some((previous, _)) = self.marks.insert(*tick, (velocity, ramp)) {
-                    if previous != velocity {
-                        return None;
-                    }
+                if let Some((previous, _)) = self.marks.insert(*tick, (velocity, ramp))
+                    && previous != velocity
+                {
+                    return None;
                 }
             }
         }
@@ -193,10 +193,10 @@ fn share(
     }
     for branch in &marked.unmarked_branches {
         for &i in marked.by_source.range(branch.clone()).flat_map(|(_, v)| v) {
-            if notes[i].0.velocity == Some(DEFAULT) {
-                if let Some(value) = marked.velocity(notes[i].1) {
-                    updates.insert(i, value);
-                }
+            if notes[i].0.velocity == Some(DEFAULT)
+                && let Some(value) = marked.velocity(notes[i].1)
+            {
+                updates.insert(i, value);
             }
         }
     }
@@ -229,13 +229,13 @@ pub(super) fn apply(
     }
     let mut hands: Vec<_> = index.staves.iter().map(|_| Hand::default()).collect();
     for head in heads.values().flat_map(|visits| visits.values()) {
-        if let (Some(staff), Some(span)) = (head.head.staff_index, head.head.span.as_ref()) {
-            if let Some(hand) = hands.get_mut(staff) {
-                hand.by_source
-                    .entry(span.byte_start)
-                    .or_default()
-                    .push(head.attack);
-            }
+        if let (Some(staff), Some(span)) = (head.head.staff_index, head.head.span.as_ref())
+            && let Some(hand) = hands.get_mut(staff)
+        {
+            hand.by_source
+                .entry(span.byte_start)
+                .or_default()
+                .push(head.attack);
         }
     }
     let mut groups = BTreeMap::<_, Vec<_>>::new();
@@ -245,20 +245,19 @@ pub(super) fn apply(
         }
     }
     for staves in groups.values() {
-        if let &[a, b] = staves.as_slice() {
-            if share(index, &syntax, [a, b], &mut hands, notes).is_some()
-                && !balance_times.is_empty()
-            {
-                let parts = [a, b].map(|staff| {
-                    hands[staff.staff_index]
-                        .by_source
-                        .values()
-                        .flatten()
-                        .copied()
-                        .collect()
-                });
-                super::balance::apply(parts, balance_times, notes);
-            }
+        if let &[a, b] = staves.as_slice()
+            && share(index, &syntax, [a, b], &mut hands, notes).is_some()
+            && !balance_times.is_empty()
+        {
+            let parts = [a, b].map(|staff| {
+                hands[staff.staff_index]
+                    .by_source
+                    .values()
+                    .flatten()
+                    .copied()
+                    .collect()
+            });
+            super::balance::apply(parts, balance_times, notes);
         }
     }
 }

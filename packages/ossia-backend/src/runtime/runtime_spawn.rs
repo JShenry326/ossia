@@ -1,4 +1,4 @@
-use crate::{storage, Result};
+use crate::{Result, storage};
 #[cfg(windows)]
 use std::ffi::OsStr;
 use std::{ffi::OsString, path::Path};
@@ -76,7 +76,7 @@ pub(crate) fn spawn(executable: &Path, args: &[OsString]) -> Result<RuntimeChild
         use windows_sys::Win32::{
             Foundation::CloseHandle,
             System::Threading::{
-                CreateProcessW, CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, DETACHED_PROCESS,
+                CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, CreateProcessW, DETACHED_PROCESS,
                 PROCESS_INFORMATION, STARTUPINFOW,
             },
         };

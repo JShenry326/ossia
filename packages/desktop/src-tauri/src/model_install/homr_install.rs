@@ -102,18 +102,17 @@ impl Manager {
             let result = install(&home, receiver, progress, shared.clone(), generation).await;
             super::install_finished("homr", None, started, &result, *cancelled.borrow());
             let installed = result.is_ok();
-            if result.is_err() && !ossia_backend::homr::installed(&home) {
-                if let Ok(_guard) = ossia_backend::preferences::lock(&home) {
-                    let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
-                    if state.generation == generation {
-                        if let Ok(mut preferences) = ossia_backend::preferences::load(&home) {
-                            preferences.homr_enabled = false;
-                            if let Err(error) =
-                                ossia_backend::preferences::save(&home, &preferences)
-                            {
-                                state.error = Some(error.message);
-                            }
-                        }
+            if result.is_err()
+                && !ossia_backend::homr::installed(&home)
+                && let Ok(_guard) = ossia_backend::preferences::lock(&home)
+            {
+                let mut state = shared.lock().unwrap_or_else(|e| e.into_inner());
+                if state.generation == generation
+                    && let Ok(mut preferences) = ossia_backend::preferences::load(&home)
+                {
+                    preferences.homr_enabled = false;
+                    if let Err(error) = ossia_backend::preferences::save(&home, &preferences) {
+                        state.error = Some(error.message);
                     }
                 }
             }

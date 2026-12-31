@@ -1,6 +1,6 @@
 mod common;
 
-use common::{until, Fixture};
+use common::{Fixture, until};
 use ossia_backend::*;
 use serde_json::json;
 use std::sync::atomic::Ordering;
@@ -88,15 +88,16 @@ async fn delete_trash_untrash_and_purge_preserve_dirty_source_until_explicit_pur
         })
         .unwrap();
     assert!(!source_root.exists());
-    assert!(f
-        .runtime
-        .trash(TrashArgs {
-            limit: None,
-            offset: 0,
-        })
-        .unwrap()
-        .items
-        .is_empty());
+    assert!(
+        f.runtime
+            .trash(TrashArgs {
+                limit: None,
+                offset: 0,
+            })
+            .unwrap()
+            .items
+            .is_empty()
+    );
     let events = f
         .runtime
         .events(

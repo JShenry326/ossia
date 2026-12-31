@@ -1,4 +1,4 @@
-use ossia_engine::{render_sound_preview, render_wav, RunContext};
+use ossia_engine::{RunContext, render_sound_preview, render_wav};
 use ossia_types::{ContentHash, ErrorCode, PlaybackNote, SampleInstrument, ScorePlayback};
 use std::{io::Cursor, path::PathBuf, time::Duration};
 
@@ -29,7 +29,6 @@ fn renders_stereo_pcm_wav_with_audible_piano_samples() {
     let timeline = playback(vec![PlaybackNote {
         unpitched: None,
         velocity: None,
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -75,7 +74,6 @@ fn renders_each_melodic_instrument_with_its_own_samples() {
         let timeline = playback(vec![PlaybackNote {
             unpitched: None,
             velocity: None,
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
@@ -124,7 +122,6 @@ fn orchestral_samples_sustain_transposed_notes_and_release_after_note_off() {
         let note = PlaybackNote {
             unpitched: None,
             velocity: Some(velocity),
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
@@ -164,7 +161,6 @@ fn catalog_gain_scales_rendered_samples() {
             &playback(vec![PlaybackNote {
                 unpitched: None,
                 velocity: None,
-                piano_sustain_seconds: None,
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
@@ -252,7 +248,6 @@ fn honours_cancellation_while_mixing() {
         &playback(vec![PlaybackNote {
             unpitched: None,
             velocity: None,
-            piano_sustain_seconds: None,
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
@@ -277,7 +272,6 @@ fn reports_missing_catalog_and_corrupt_sample_paths() {
     let timeline = playback(vec![PlaybackNote {
         unpitched: None,
         velocity: None,
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -306,7 +300,6 @@ fn stroke(pitch: u8, velocity: u8, start_seconds: f64) -> PlaybackNote {
     PlaybackNote {
         unpitched: ossia_types::DrumSound::from_midi(pitch).map(Into::into),
         velocity: Some(velocity),
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -458,10 +451,12 @@ fn bundled_drums_cover_all_recorded_keys_and_velocity_boundaries() {
     }
     let count = notes.len();
     let samples = render_strokes(&audio_root(), notes);
-    assert!(samples
-        .chunks(2 * 44100 / 8)
-        .take(count)
-        .all(|segment| segment.iter().any(|value| *value != 0)));
+    assert!(
+        samples
+            .chunks(2 * 44100 / 8)
+            .take(count)
+            .all(|segment| segment.iter().any(|value| *value != 0))
+    );
 }
 
 #[test]
@@ -497,12 +492,16 @@ fn bundled_backbeat_keeps_headroom_and_audible_cymbal_tail() {
     }
     notes.push(stroke(49, 110, 2.0));
     let samples = render_strokes(&audio_root(), notes);
-    assert!(samples
-        .iter()
-        .all(|value| !matches!(*value, i16::MIN | i16::MAX)));
-    assert!(samples[3 * 44_100 * 2..]
-        .iter()
-        .any(|v| v.unsigned_abs() > 16));
+    assert!(
+        samples
+            .iter()
+            .all(|value| !matches!(*value, i16::MIN | i16::MAX))
+    );
+    assert!(
+        samples[3 * 44_100 * 2..]
+            .iter()
+            .any(|v| v.unsigned_abs() > 16)
+    );
 }
 
 #[test]
@@ -622,10 +621,12 @@ fn excerpt_skips_prior_one_shots_before_rotation_but_keeps_gated_notes() {
     assert!(excerpt == full[offset..offset + excerpt.len()]);
     assert!(actual != render(vec![next]));
     let silent = render(vec![earlier]);
-    assert!(hound::WavReader::new(Cursor::new(silent))
-        .unwrap()
-        .samples::<i16>()
-        .all(|value| value.unwrap() == 0));
+    assert!(
+        hound::WavReader::new(Cursor::new(silent))
+            .unwrap()
+            .samples::<i16>()
+            .all(|value| value.unwrap() == 0)
+    );
 }
 
 #[test]
@@ -633,7 +634,6 @@ fn managed_render_lists_unavailable_banks_and_keeps_piano_independent() {
     let note = |instrument| PlaybackNote {
         unpitched: None,
         velocity: None,
-        piano_sustain_seconds: None,
         expression: None,
         piano_delay_seconds: None,
         piano_balance_gain: None,
@@ -803,27 +803,6 @@ fn calibrated_piano_blends_adjacent_layers_at_the_same_transposed_frame() {
 }
 
 #[test]
-fn inferred_piano_sustain_extends_the_export_and_survives_the_release() {
-    let note = PlaybackNote {
-        instrument: SampleInstrument::Piano,
-        unpitched: None,
-        duration_seconds: 0.1,
-        piano_sustain_seconds: Some(0.5),
-        ..stroke(60, 80, 0.)
-    };
-    let sustained = render_strokes(&audio_root(), vec![note.clone()]);
-    let held = render_strokes(
-        &audio_root(),
-        vec![PlaybackNote {
-            duration_seconds: 0.6,
-            piano_sustain_seconds: None,
-            ..note
-        }],
-    );
-    assert!(sustained == held);
-}
-
-#[test]
 fn piano_balance_scales_both_layers_without_changing_other_instruments() {
     let render = |instrument, piano_balance_gain| {
         let note = PlaybackNote {
@@ -840,10 +819,11 @@ fn piano_balance_scales_both_layers_without_changing_other_instruments() {
     let half = render(piano, Some(0.5));
     assert_eq!(full.len(), half.len());
     assert!(full.iter().any(|x| x.unsigned_abs() > 100));
-    assert!(full
-        .iter()
-        .zip(half)
-        .all(|(&a, b)| (i32::from(a) - 2 * i32::from(b)).abs() <= 1));
+    assert!(
+        full.iter()
+            .zip(half)
+            .all(|(&a, b)| (i32::from(a) - 2 * i32::from(b)).abs() <= 1)
+    );
     for gain in [0., -1., 1.5, f64::NAN] {
         assert!(render(piano, Some(gain)) == full);
     }
@@ -895,8 +875,7 @@ fn held_piano_string_responds_to_an_octave_only_while_open() {
     let support = PlaybackNote {
         instrument: SampleInstrument::Piano,
         unpitched: None,
-        duration_seconds: 0.1,
-        piano_sustain_seconds: Some(0.3),
+        duration_seconds: 0.4,
         ..stroke(57, 70, 0.)
     };
     let attack = PlaybackNote {
@@ -919,10 +898,43 @@ fn held_piano_string_responds_to_an_octave_only_while_open() {
         peak = peak.max(difference);
     }
     assert!(peak > 5);
-    let held = PlaybackNote {
-        duration_seconds: 0.4,
-        piano_sustain_seconds: None,
-        ..support
+}
+
+#[test]
+fn late_reverb_preserves_attacks_and_excerpt_bounds_and_skips_previews() {
+    let mut note = stroke(60, 80, 0.);
+    note.instrument = SampleInstrument::Guitar;
+    note.unpitched = None;
+    note.duration_seconds = 0.3;
+    let score = playback(vec![note]);
+    let root = audio_root();
+    let render = |ctx: &RunContext| {
+        let bytes = render_wav(&score, &root, ctx).unwrap();
+        hound::WavReader::new(Cursor::new(bytes))
+            .unwrap()
+            .samples::<i16>()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
     };
-    assert!(render_strokes(&root, vec![held, attack]) == duet);
+    let mut context = RunContext::default();
+    let dry = render(&context);
+    let preview = render_sound_preview(&score, &root, &context).unwrap();
+    context.reverb = Some(ossia_types::Reverb::ConcertHall);
+    let wet = render(&context);
+    assert_eq!(&dry[..2000], &wet[..2000]);
+    assert_eq!(wet.len(), dry.len() + 2 * 44100 * 19 / 10);
+    assert!(
+        wet[dry.len()..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .any(|p| p[0].abs_diff(p[1]) > 5)
+    );
+    assert!(wet[wet.len() - 1000..].iter().all(|s| s.unsigned_abs() < 4));
+    assert!(render_sound_preview(&score, &root, &context).unwrap() == preview);
+    context.audio_excerpt = true;
+    let excerpt = render(&context);
+    assert_eq!(excerpt.len(), 2 * 13230);
+    assert_eq!(&excerpt[..20000], &wet[..20000]);
+    assert_eq!(excerpt.last(), Some(&0));
 }

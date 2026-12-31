@@ -1,8 +1,8 @@
+use super::SourcePlaybackEvent;
 use super::fallback::ElementHints;
 use super::geometry::measure_position;
 use super::source::{event_element_kind, overlaps, source_events};
 use super::timing::{measure_times, midi_clusters, seconds_at};
-use super::SourcePlaybackEvent;
 use crate::{ScoreIndex, ScoreLayout};
 use ossia_types::{AppError, GeometryPage, PlaybackNoteGroup, PlaybackSystemSpan, SelectionTarget};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -672,15 +672,15 @@ pub(super) fn note_groups(
         }
         if by_pitch.is_empty() {
             event_groups[event_index] = Some(groups.len());
-            if event.muted {
-                if let Some((tick, track, channel)) = muted_key {
-                    muted_notes.extend(pitches.iter().map(|pitch| MutedNote {
-                        pitch: *pitch,
-                        tick,
-                        track,
-                        channel,
-                    }));
-                }
+            if event.muted
+                && let Some((tick, track, channel)) = muted_key
+            {
+                muted_notes.extend(pitches.iter().map(|pitch| MutedNote {
+                    pitch: *pitch,
+                    tick,
+                    track,
+                    channel,
+                }));
             }
             groups.push(PlaybackNoteGroup {
                 element_ids: element_notes
@@ -698,15 +698,15 @@ pub(super) fn note_groups(
             continue;
         }
         for (pitch, element_ids) in by_pitch {
-            if event.muted {
-                if let Some((tick, track, channel)) = muted_key {
-                    muted_notes.push(MutedNote {
-                        pitch,
-                        tick,
-                        track,
-                        channel,
-                    });
-                }
+            if event.muted
+                && let Some((tick, track, channel)) = muted_key
+            {
+                muted_notes.push(MutedNote {
+                    pitch,
+                    tick,
+                    track,
+                    channel,
+                });
             }
             if event_groups[event_index].is_none() {
                 event_groups[event_index] = Some(groups.len());

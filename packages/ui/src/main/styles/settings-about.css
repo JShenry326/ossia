@@ -359,29 +359,6 @@
   overflow-wrap: anywhere;
 }
 
-.omr-settings-input {
-  inline-size: 100%;
-}
-
-.omr-settings-inline {
-  display: flex;
-  min-inline-size: 0;
-  align-items: center;
-  gap: 7px;
-}
-
-.omr-settings-inline .omr-settings-input {
-  flex: 1 1 auto;
-  inline-size: auto;
-}
-
-.omr-settings-actions {
-  display: flex;
-  flex: 0 0 auto;
-  justify-content: flex-end;
-  gap: 7px;
-}
-
 .community-qr {
   z-index: 20;
   display: grid;

@@ -1,7 +1,7 @@
 //! Carry recognised key, time and clef state between measures.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::Reading;
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 
 /// Active notation settings at the start of a measure.
 #[derive(Clone, Debug, PartialEq, Eq)]

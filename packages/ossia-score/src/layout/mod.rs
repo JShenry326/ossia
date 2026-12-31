@@ -1,4 +1,4 @@
-use crate::{resolve_locator, ScoreIndex, SourceMap};
+use crate::{ScoreIndex, SourceMap, resolve_locator};
 use ossia_types::{AppError, ContentHash, ErrorCode, LocatedRegion, LocationCapability, Locator};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -9,9 +9,9 @@ mod svg;
 mod systems;
 
 use svg::read_svg;
-pub use svg::{path_bbox, BBox, EngravedNote, EngravedTiming, SourceAnchor, SvgElement, SvgObject};
-use systems::systems;
+pub use svg::{BBox, EngravedNote, EngravedTiming, SourceAnchor, SvgElement, SvgObject, path_bbox};
 pub(crate) use systems::SYSTEM_PADDING;
+use systems::systems;
 pub use systems::{StaffGeometry, SystemGeometry};
 
 /// Original and expanded page rectangles when LilyPond prints an overfull
@@ -524,27 +524,26 @@ pub fn locate(
             .columns
             .iter()
             .find(|c| c.page == page && c.system_index == system_index && x >= c.x0 && x < c.x1)
+            && let (Some(start), Some(end)) = (col.measure_start, col.measure_end)
         {
-            if let (Some(start), Some(end)) = (col.measure_start, col.measure_end) {
-                let region = resolve_locator(
-                    index,
-                    &Locator {
-                        staff_index: staff.source_index,
-                        measure_start: start,
-                        measure_end: end,
-                        voice: None,
-                    },
-                )?;
-                if region.capability == LocationCapability::Measure {
-                    return Ok(LocationResult {
-                        capability: region.capability,
-                        reason: region.reason.clone(),
-                        region: Some(region),
-                        page: Some(page),
-                        system_index: Some(system_index),
-                        anchors,
-                    });
-                }
+            let region = resolve_locator(
+                index,
+                &Locator {
+                    staff_index: staff.source_index,
+                    measure_start: start,
+                    measure_end: end,
+                    voice: None,
+                },
+            )?;
+            if region.capability == LocationCapability::Measure {
+                return Ok(LocationResult {
+                    capability: region.capability,
+                    reason: region.reason.clone(),
+                    region: Some(region),
+                    page: Some(page),
+                    system_index: Some(system_index),
+                    anchors,
+                });
             }
         }
         if !anchors.is_empty() {

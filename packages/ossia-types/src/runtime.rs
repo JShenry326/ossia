@@ -12,13 +12,51 @@ pub use parts::*;
 pub use preferences::*;
 pub use update::*;
 
+/// Acoustic spaces for the late stereo return.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum Reverb {
+    PracticeRoom,
+    RecitalHall,
+    ConcertHall,
+    Church,
+}
+
+impl Reverb {
+    /// Decay time to -60 dB in seconds and wet level.
+    pub fn parameters(self) -> (f64, f64) {
+        match self {
+            Self::PracticeRoom => (0.55, 0.141254),
+            Self::RecitalHall => (1.2, 0.268609),
+            Self::ConcertHall => (1.9, 0.419005),
+            Self::Church => (3.2, 0.732780),
+        }
+    }
+}
+
 /// Settings shared by all versions of one score.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ScoreSettings {
     pub revision: u64,
     #[serde(default)]
     pub instruments: std::collections::BTreeMap<String, SampleInstrument>,
+    /// Optional late reverberation for score playback and WAV output.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reverb: Option<Reverb>,
+}
+
+// Only scores without a saved settings row get the initial room. A saved
+// settings object without a reverb field represents an explicit dry mix.
+impl Default for ScoreSettings {
+    fn default() -> Self {
+        Self {
+            revision: 0,
+            instruments: Default::default(),
+            reverb: Some(Reverb::RecitalHall),
+        }
+    }
 }
 
 /// A freehand drawing attached to a document, independent of score versions.
@@ -720,10 +758,6 @@ pub struct PlaybackNote {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub piano_balance_gain: Option<f64>,
-    /// Extra seconds of inferred damper sustain for piano playback only.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub piano_sustain_seconds: Option<f64>,
     /// Present only for piano strokes matched to a LilyPond tremolo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -748,11 +782,9 @@ pub struct PlaybackNote {
 }
 
 impl PlaybackNote {
-    /// Resolve inferred sustain after the user selects the sample bank.
+    /// Include slur overlap for the selected sample bank.
     pub fn sounding_duration_seconds(&self) -> f64 {
-        if self.instrument == SampleInstrument::Piano {
-            self.duration_seconds + self.piano_sustain_seconds.unwrap_or_default()
-        } else if self.ornament_anchor.is_none() && self.expression.is_some_and(|e| e.legato) {
+        if self.ornament_anchor.is_none() && self.expression.is_some_and(|e| e.legato) {
             self.duration_seconds + self.instrument.legato_seconds()
         } else {
             self.duration_seconds

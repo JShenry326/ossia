@@ -31,10 +31,12 @@ fn ambiguous_multi_measure_rest_is_not_silently_shortened() {
         multirest: true,
         ..Default::default()
     });
-    assert!(write_musicxml_draft(&score)
-        .unwrap_err()
-        .to_string()
-        .contains("multi-measure rest"));
+    assert!(
+        write_musicxml_draft(&score)
+            .unwrap_err()
+            .to_string()
+            .contains("multi-measure rest")
+    );
 }
 
 #[test]
@@ -43,10 +45,12 @@ fn ending_with_unknown_extent_is_not_silently_shortened() {
         endings: vec!["1".into()],
         ..Default::default()
     });
-    assert!(write_musicxml_draft(&score)
-        .unwrap_err()
-        .to_string()
-        .contains("ending"));
+    assert!(
+        write_musicxml_draft(&score)
+            .unwrap_err()
+            .to_string()
+            .contains("ending")
+    );
 }
 
 #[test]
@@ -106,10 +110,12 @@ fn refuses_conflicting_endings_between_parts() {
         })
         .parts,
     );
-    assert!(write_musicxml_draft(&score)
-        .unwrap_err()
-        .to_string()
-        .contains("conflicting repeat endings"));
+    assert!(
+        write_musicxml_draft(&score)
+            .unwrap_err()
+            .to_string()
+            .contains("conflicting repeat endings")
+    );
 }
 
 #[test]
@@ -122,10 +128,12 @@ fn refuses_repeat_endings_when_part_measure_counts_differ() {
     let mut other = score_with_annotations(Default::default()).parts.remove(0);
     other.measures.clear();
     score.parts.push(other);
-    assert!(write_musicxml_draft(&score)
-        .unwrap_err()
-        .to_string()
-        .contains("misaligned parts"));
+    assert!(
+        write_musicxml_draft(&score)
+            .unwrap_err()
+            .to_string()
+            .contains("misaligned parts")
+    );
 }
 
 #[test]

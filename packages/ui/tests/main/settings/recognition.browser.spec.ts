@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { mockManagement } from '../management.ts';
 
@@ -136,116 +136,9 @@ test('downloads and cancels OCR languages independently', async ({ page }, testI
   await expect(page.getByText('下载中…40%')).toHaveCount(0);
 });
 
-test('score recognition settings save a masked key and survive ordinary preference saves', async ({
-  page,
-}) => {
-  await mockManagement(page, { ossiaOmrProvider: 'ossia' });
-  await page.goto('/main.html');
-  await page.getByRole('button', { name: '常规', exact: true }).click();
-
-  await expect(page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' })).toHaveCount(0);
-  await page.getByRole('button', { name: '乐谱识别' }).click();
-  const omr = page
-    .locator('.settings-group')
-    .filter({ has: page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }) });
-  await expect(omr.locator('.settings-row')).toHaveCount(1);
-  await expect(omr.getByRole('group', { name: '服务提供方' })).toHaveCount(0);
-  await expect(omr.getByLabel('访问密钥')).toHaveCount(0);
-  const enabled = omr.getByRole('switch', { name: '启用 Ossia OMR 识别服务' });
-  await expect(enabled).toHaveAttribute('aria-checked', 'false');
-  await enabled.click();
-  await expect(enabled).toHaveAttribute('aria-checked', 'true');
-  await enabled.click();
-  await expect(enabled).toHaveAttribute('aria-checked', 'false');
-  await enabled.click();
-  await expect(enabled).toHaveAttribute('aria-checked', 'true');
-  await expect(omr.getByRole('group', { name: '服务提供方' })).toBeVisible();
-  await omr.getByRole('link', { name: '在 GitHub 查看自部署文档' }).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as Window & { openedLinks?: string[] }).openedLinks))
-    .toContain('https://github.com/micooz/ossia/blob/main/packages/ossia-api/deploy/README.md');
-  await expect(omr.getByLabel('服务地址')).toHaveCount(0);
-  await expect(omr.getByLabel('访问密钥')).toHaveAttribute('placeholder', '访问密钥');
-  const center = (locator: Locator) =>
-    locator.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return box.top + box.height / 2;
-    });
-  const keyCenter = await center(omr.getByLabel('访问密钥'));
-  const saveCenter = await center(omr.getByRole('button', { name: '保存', exact: true }));
-  expect(Math.abs(keyCenter - saveCenter)).toBeLessThan(2);
-  expect((await omr.getByLabel('访问密钥').boundingBox())!.height).toBe(
-    (await omr.getByRole('button', { name: '保存', exact: true }).boundingBox())!.height,
-  );
-  await omr.getByLabel('访问密钥').fill('ossia-token');
-  await omr.getByRole('button', { name: '保存', exact: true }).click();
-
-  await expect(omr.getByLabel('访问密钥')).toHaveCount(0);
-  await expect(omr.locator('code').last()).toHaveText('••••••••oken');
-  await expect(omr.getByRole('button', { name: '移除' })).toBeVisible();
-  await expect(page.getByText('乐谱识别设置已保存')).toHaveCount(0);
-
-  await page.getByRole('button', { name: '常规', exact: true }).click();
-  await page
-    .getByRole('group', { name: '颜色主题' })
-    .getByRole('button', { name: '浅色', exact: true })
-    .click();
-  await page.getByRole('button', { name: '乐谱识别' }).click();
-  await expect(omr.locator('code').last()).toHaveText('••••••••oken');
-
-  await omr.getByRole('button', { name: '自定义' }).click();
-  await expect(omr.locator('.settings-row')).toHaveCount(4);
-  await expect(omr.getByLabel('服务地址')).toBeVisible();
-  const omrSaves = () =>
-    page.evaluate(
-      () =>
-        (window as Window & { managementCommands?: string[] }).managementCommands?.filter(
-          (command) => command === 'management_ossia_omr_settings_set',
-        ).length ?? 0,
-    );
-  const address = omr.getByLabel('服务地址');
-  await address.fill('https://omr.example.com/omr');
-  const savesBeforeBlur = await omrSaves();
-  await address.press('Tab');
-  await expect.poll(omrSaves).toBeGreaterThan(savesBeforeBlur);
-  await omr.getByLabel('访问密钥').fill('custom1234');
-  await omr.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(omr.locator('code').last()).toHaveText('••••••••1234');
-  await expect(omr.getByLabel('服务地址')).toHaveValue('https://omr.example.com/omr');
-
-  await enabled.click();
-  await expect(enabled).toHaveAttribute('aria-checked', 'false');
-  await expect(omr.locator('.settings-row')).toHaveCount(1);
-  await expect(omr.getByLabel('服务地址')).toHaveCount(0);
-  await expect(omr.locator('code')).toHaveCount(0);
-  await enabled.click();
-  await expect(enabled).toHaveAttribute('aria-checked', 'true');
-  await expect(omr.getByLabel('服务地址')).toHaveValue('https://omr.example.com/omr');
-  await expect(omr.locator('code').last()).toHaveText('••••••••1234');
-
-  await omr.getByRole('button', { name: '移除' }).click();
-  await expect(omr.locator('code')).toHaveCount(0);
-  await expect(omr.getByLabel('访问密钥')).toBeVisible();
-  await expect(omr.getByLabel('服务地址')).toHaveValue('https://omr.example.com/omr');
-  await expect(page.getByText('访问密钥已清除')).toHaveCount(0);
-
-  await address.fill('');
-  const savesBeforeClear = await omrSaves();
-  await address.press('Tab');
-  await expect.poll(omrSaves).toBeGreaterThan(savesBeforeClear);
-  await expect(address).toHaveValue('');
-  await expect(omr.getByText('请填写服务器地址。')).toHaveCount(0);
-
-  await omr.getByRole('button', { name: 'Ossia OMR' }).click();
-  await expect(omr.getByLabel('服务地址')).toHaveCount(0);
-  await expect(omr.locator('code').last()).toHaveText('••••••••oken');
-});
-
-test('new recognition settings default to custom service', async ({ page }) => {
+test('score recognition settings stay selected after a reload', async ({ page }) => {
   await mockManagement(page);
   await page.goto('/main.html');
-  await page.getByRole('button', { name: '常规', exact: true }).click();
-  await expect(page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' })).toHaveCount(0);
   await page.getByRole('button', { name: '乐谱识别' }).click();
   await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
   await expect(
@@ -256,16 +149,6 @@ test('new recognition settings default to custom service', async ({ page }) => {
   ).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: '乐谱识别', exact: true })).toBeVisible();
-  const omr = page
-    .locator('.settings-group')
-    .filter({ has: page.getByRole('switch', { name: '启用 Ossia OMR 识别服务' }) });
-  const enabled = omr.getByRole('switch', { name: '启用 Ossia OMR 识别服务' });
-  await expect(enabled).not.toBeChecked();
-  await enabled.click();
-  await expect(enabled).toBeChecked();
-  await expect(omr.getByRole('button', { name: '自定义' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(omr.getByLabel('服务地址')).toHaveValue('');
-  await expect(omr.getByLabel('访问密钥')).toHaveValue('');
 });
 
 test('a late preference read after failed deletion cannot undo a newer Audiveris toggle', async ({

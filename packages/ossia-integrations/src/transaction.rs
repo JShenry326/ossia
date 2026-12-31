@@ -1,4 +1,4 @@
-use crate::{record, AppError, ErrorCode};
+use crate::{AppError, ErrorCode, record};
 use std::{cell::RefCell, fs, io, path::PathBuf};
 
 #[cfg(test)]
@@ -48,10 +48,8 @@ impl File {
                 format!("{} changed during integration", self.path.display()),
             ));
         }
-        if undo {
-            if let Some(target) = &self.link {
-                return self.restore_link(target).map_err(record::storage);
-            }
+        if undo && let Some(target) = &self.link {
+            return self.restore_link(target).map_err(record::storage);
         }
         match bytes {
             Some(bytes) => record::atomic_write(&self.path, bytes),

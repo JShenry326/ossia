@@ -1,7 +1,7 @@
 mod decode;
 mod midi;
 
-use anyhow::{anyhow, bail, Result};
+use anyhow::{Result, anyhow, bail};
 use ort::{session::Session, value::Tensor};
 use std::path::PathBuf;
 

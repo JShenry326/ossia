@@ -10,7 +10,14 @@ export async function dropScorePackage(
   confirmSource: (slug: string) => boolean,
 ) {
   if (native) {
-    await invoke('management_drop_score', new Uint8Array(await file.arrayBuffer()));
+    const block = 1024 * 1024;
+    for (let offset = 0; offset < file.size; offset += block) {
+      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+      const bytes = new Uint8Array(await file.slice(offset, offset + block).arrayBuffer());
+      await invoke('management_drop_score', bytes, {
+        headers: { 'x-ossia-offset': String(offset), 'x-ossia-total': String(file.size) },
+      });
+    }
     return;
   }
   async function send(query = ''): Promise<Inspection> {
@@ -32,4 +39,14 @@ export async function dropScorePackage(
   const imported = await send('?confirm=' + encodeURIComponent(result.digest));
   if (!('documentId' in imported)) throw new Error('Missing document ID');
   return imported;
+}
+
+/** Desktop IPC and HTTP return the same structured package error. */
+export function packageErrorReason(error: unknown) {
+  if (!error || typeof error !== 'object' || !('detail' in error)) return;
+  const { detail } = error;
+  if (!detail || typeof detail !== 'object' || !('reason' in detail)) return;
+  const { reason } = detail;
+  if (reason === 'packageTooNew' || reason === 'packageTooOld' || reason === 'packageInvalid')
+    return reason;
 }

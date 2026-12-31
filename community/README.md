@@ -88,32 +88,37 @@ its images in the same GitHub Pages deployment.
 
 The build checks configuration changes on the first-parent history of
 `main` starting with the commit that introduced the publishing script.
-Before signing and before updating the mirror, CI verifies the signed lists
-on both sources. A higher published revision or a different payload at the
-same revision blocks publication. An identical retry is safe. HTTP 404
-allows an initial deployment.
+A higher revision or different configuration at the same revision blocks
+publication. Before signing, CI checks that the last successful GitHub Pages
+deployment belongs to this history. A repository with no Pages deployments
+can publish its first build. Building and deploying Pages requires no requests
+to the public website, COS or its CDN.
 
-If Cloudflare asks the CI runner to complete a browser challenge on the
-official domain, CI checks that the last successful Pages deployment is on
-the verified first-parent history. After deployment it checks the signed
-directory and images in the exact Pages artifact against the build digests.
-This verifies the deployment package, not public CDN availability. Check
-the official URL separately when the log reports a challenge. Other HTTP
-failures and invalid signatures still stop publication.
+### Mirror synchronization
 
-1. After deployment, the workflow downloads the images and signed directory
-   from the official source at `https://ossia.apporz.com` and checks their
-   SHA-256 digests against the build.
-2. It uploads each image to COS and verifies the public copy at
-   `https://ossia-releases.maisow.com` before uploading and verifying the
-   signed directory. Both sources serve `/community/community.json`.
-3. Select each source in **Settings → About**. Check the links, group name
-   and expiry time. Scan the QR code in WeChat to confirm the destination.
+After Pages deploys, CI skips the mirror job when the latest `community-cos`
+deployment succeeded on the first-parent history and the directory source,
+public key and manifest compiler are unchanged. QR filenames already include
+the image digest. A missing or unsuccessful deployment triggers a sync.
+To force a sync, run **Deploy website** on `main` with **sync_community** enabled.
 
-If the mirror job fails, the official source may already be current. Check
-the failing path in the workflow log. For stale CDN responses, wait for the
-cache to refresh and rerun the failed job. If a newer configuration has
-landed, run the workflow on the latest `main`.
+1. CI downloads the exact artifact deployed to Pages. It checks the deployment
+   commit, the signed directory digest from the build and each current image
+   against its source file. This verifies the package. Check public website
+   availability separately.
+2. CI uploads each image to COS and reads it back through the COS API to
+   verify its digest. Before replacing the directory, CI checks for superseding
+   changes on `main` and verifies the signature and revision of the existing COS object.
+   Only `NoSuchKey` with HTTP 404 permits a first upload. The CI credentials
+   need read and write access to the community objects.
+3. CI uploads the signed directory last and verifies its digest through COS.
+   A separate check reads the public copies at `https://ossia-releases.maisow.com`.
+   A CDN failure does not invalidate the COS deployment.
+
+If synchronization fails, Pages is already live. Rerun the failed job or
+deploy the latest `main` to retry. For a manual check, select each source in
+**Settings → About**. Check the links, group name and expiry time. Scan the
+QR code in WeChat to confirm the destination.
 
 ### Signed directory format
 

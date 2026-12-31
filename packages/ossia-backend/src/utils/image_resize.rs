@@ -1,6 +1,6 @@
-use crate::{invalid, storage, Result};
-use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageFormat, ImageReader};
-use serde_json::{json, Value};
+use crate::{Result, invalid, storage};
+use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, imageops::FilterType};
+use serde_json::{Value, json};
 use std::{
     io::{BufWriter, Cursor, Write},
     path::Path,
@@ -30,7 +30,7 @@ pub(super) fn resize(path: &str, output_path: &str, scale: f64, bytes: &[u8]) ->
         ImageFormat::Jpeg => ossia_types::OmrSourceFormat::Jpeg,
         _ => return Err(invalid("resize-image supports PNG and JPEG images")),
     };
-    ossia_models::formats::validate(format, None, None, bytes)?;
+    ossia_models::formats::validate(format, bytes)?;
     let _guard = RESIZE_WORKER
         .lock()
         .map_err(|_| storage("image resize worker unavailable"))?;

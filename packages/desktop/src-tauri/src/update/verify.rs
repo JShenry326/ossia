@@ -1,6 +1,6 @@
 //! Checksum handling for release assets.
 
-use super::{feed::Asset, Error, Result};
+use super::{Error, Result, feed::Asset};
 use std::collections::HashMap;
 
 pub fn expected(asset: &Asset, sums: Option<&str>) -> Result<String> {

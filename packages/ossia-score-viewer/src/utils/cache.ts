@@ -44,12 +44,18 @@ export class LruCache<K, V> {
     this.trim();
   }
 
+  /** Forget one invalidated entry and return its budget to the cache. */
+  delete(key: K) {
+    const value = this.values.get(key);
+    if (value !== undefined) this.size -= this.bytes(value);
+    this.values.delete(key);
+  }
+
   private trim() {
     while (this.values.size > this.limit || this.size > this.byteLimit) {
       const oldest = this.values.keys().next();
       if (oldest.done) break;
-      this.size -= this.bytes(this.values.get(oldest.value)!);
-      this.values.delete(oldest.value);
+      this.delete(oldest.value);
     }
   }
 }

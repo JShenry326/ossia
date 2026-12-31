@@ -1,6 +1,6 @@
 //! Construct a notation-time grid from inferred bar starts.
 
-use super::{path::MeterBar, METERS};
+use super::{METERS, path::MeterBar};
 use crate::{NotationGrid, PerformanceNote, TimeSignature};
 use ossia_types::AppError;
 

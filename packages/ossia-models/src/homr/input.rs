@@ -1,11 +1,11 @@
 //! Decode raster pages, run homr, and write MusicXML.
 use super::{
     inference::Recognizer,
-    page::{analyse_page, PageMasks},
+    page::{PageMasks, analyse_page},
     preprocess::{self, Bgr},
-    score::{page_xml, PageMapping},
+    score::{PageMapping, page_xml},
 };
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, RgbImage};
 use std::{
     fs,
@@ -114,7 +114,7 @@ fn recognize_with(
     output: &Path,
     names: Option<[&str; 3]>,
 ) -> Result<()> {
-    use crate::score_progress::{report, ScorePhase};
+    use crate::score_progress::{ScorePhase, report};
     if pages.is_empty() || pages.len() > 256 {
         bail!("invalid homr page count");
     }

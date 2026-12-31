@@ -1,5 +1,5 @@
-use crate::{failure, io_error, AppError, ErrorCode, RunContext};
-use quick_xml::{events::Event, Reader};
+use crate::{AppError, ErrorCode, RunContext, failure, io_error};
+use quick_xml::{Reader, events::Event};
 use std::{collections::BTreeSet, fs, path::Path};
 
 const MAX_INPUT_BYTES: u64 = 128 * 1024 * 1024;

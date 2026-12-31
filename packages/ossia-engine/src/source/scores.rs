@@ -1,4 +1,4 @@
-use super::{matching_brace, Lexeme};
+use super::{Lexeme, matching_brace};
 use ossia_types::RenderFormat;
 use std::ops::Range;
 

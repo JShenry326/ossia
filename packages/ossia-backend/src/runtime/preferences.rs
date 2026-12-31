@@ -1,12 +1,11 @@
-use crate::{storage, Result, UiPreferences};
+use crate::{Result, UiPreferences, storage};
 use std::{
     io::Write,
-    net::Ipv4Addr,
     path::{Path, PathBuf},
 };
 
 const FILE: &str = "preferences.json";
-const SCHEMA_VERSION: u64 = 1;
+const SCHEMA_VERSION: u64 = 2;
 const LEGACY_OMR_FIELDS: [(&str, &str); 5] = [
     ("omrService", "ossiaOmrProvider"),
     ("omrEnabled", "ossiaOmrEnabled"),
@@ -17,58 +16,6 @@ const LEGACY_OMR_FIELDS: [(&str, &str); 5] = [
 
 fn path(home: &Path) -> PathBuf {
     home.join(FILE)
-}
-
-/// Validate a custom remote OMR URL, optionally with a path prefix.
-pub fn validate_ossia_omr_url(raw: &str) -> Result<String> {
-    let raw = raw.trim();
-    if raw.is_empty() {
-        return Err(crate::invalid("Remote OMR URL is required"));
-    }
-    if raw.ends_with('/') {
-        return Err(crate::invalid("Remote OMR URL must not end with a slash"));
-    }
-    let url = reqwest::Url::parse(raw)
-        .map_err(|_| crate::invalid("Remote OMR URL is not a valid URL"))?;
-    if !url.username().is_empty() || url.password().is_some() {
-        return Err(crate::invalid(
-            "Remote OMR URL must not contain credentials",
-        ));
-    }
-    if url.query().is_some() || url.fragment().is_some() {
-        return Err(crate::invalid(
-            "Remote OMR URL must not contain a query or fragment",
-        ));
-    }
-    if url.path() != "/"
-        && url.path_segments().is_none_or(|mut segments| {
-            segments.any(|segment| segment.is_empty() || segment == "." || segment == "..")
-        })
-    {
-        return Err(crate::invalid(
-            "Remote OMR URL must use a clean path prefix",
-        ));
-    }
-    let https = url.scheme() == "https";
-    let loopback_http = url.scheme() == "http"
-        && url.host_str().is_some_and(|host| {
-            host == "localhost"
-                || host == "::1"
-                || host
-                    .parse::<Ipv4Addr>()
-                    .is_ok_and(|address| address.is_loopback())
-        });
-    if !https && !loopback_http {
-        return Err(crate::invalid(
-            "Remote OMR URL must use HTTPS unless it targets loopback",
-        ));
-    }
-    Ok(raw.to_string())
-}
-
-/// Normalize a remote OMR bearer token without accepting line breaks.
-pub fn normalize_ossia_omr_token(raw: &str) -> Result<String> {
-    normalize_secret(raw, "Remote OMR token")
 }
 
 /// Normalize an optional GitHub token used by the desktop updater.
@@ -146,10 +93,16 @@ fn normalize(bytes: &[u8]) -> std::result::Result<(serde_json::Value, u64), Stri
     while current < SCHEMA_VERSION {
         match current {
             0 => migrate_v0(object)?,
+            1 => {
+                for (legacy, current) in LEGACY_OMR_FIELDS {
+                    object.remove(legacy);
+                    object.remove(current);
+                }
+            }
             _ => {
                 return Err(format!(
                     "missing preferences migration for version {current}"
-                ))
+                ));
             }
         }
         current += 1;
@@ -160,11 +113,6 @@ fn normalize(bytes: &[u8]) -> std::result::Result<(serde_json::Value, u64), Stri
 fn migrate_v0(
     object: &mut serde_json::Map<String, serde_json::Value>,
 ) -> std::result::Result<(), String> {
-    for (old, new) in LEGACY_OMR_FIELDS {
-        if let Some(value) = object.get(old).cloned() {
-            object.entry(new).or_insert(value);
-        }
-    }
     if object.get("storageCacheLimit").and_then(|v| v.as_str()) == Some("gib2") {
         object.insert("storageCacheLimit".into(), "gib3".into());
     }
@@ -242,21 +190,14 @@ pub fn save(home: &Path, preferences: &UiPreferences) -> Result<()> {
             .expect("preferences serialize as an object")
             .clone(),
     );
-    if version <= SCHEMA_VERSION {
-        for (old, new) in LEGACY_OMR_FIELDS {
-            if object.contains_key(old) {
-                object.insert(old.into(), object[new].clone());
-            }
-        }
-        if object.contains_key("muscriptorModel") {
-            if let Some(model) = object["muscriptorModels"]
-                .as_array()
-                .and_then(|models| models.first())
-                .cloned()
-            {
-                object.insert("muscriptorModel".into(), model);
-            }
-        }
+    if version <= SCHEMA_VERSION
+        && object.contains_key("muscriptorModel")
+        && let Some(model) = object["muscriptorModels"]
+            .as_array()
+            .and_then(|models| models.first())
+            .cloned()
+    {
+        object.insert("muscriptorModel".into(), model);
     }
     object.insert("schemaVersion".into(), version.max(SCHEMA_VERSION).into());
     serde_json::to_writer_pretty(&mut temporary, &value).map_err(storage)?;

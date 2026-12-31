@@ -2,22 +2,38 @@
 use crate::*;
 use ts_rs::TS;
 
-/// Metadata for the immutable source blobs followed by the imported original.
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ScoreSnapshot {
-    pub format_version: u32,
-    pub title: String,
-    pub input_format: InputFormat,
-    pub initial_hash: ContentHash,
-    pub workspace_hash: ContentHash,
-    pub head_version_id: Option<VersionId>,
-    pub versions: Vec<Version>,
-    pub drawing: Option<Drawing>,
-    pub settings: Option<ScoreSettings>,
-    pub annotations: Vec<SelectionAnnotation>,
-    pub annotation_regions: Vec<SelectionRegion>,
+/// Compare format versions within one container (legacy gzip or ZIP).
+pub fn check_package_version(version: u32, supported: u32) -> Result<(), AppError> {
+    let reason = match version.cmp(&supported) {
+        std::cmp::Ordering::Equal => return Ok(()),
+        std::cmp::Ordering::Less => "packageTooOld",
+        std::cmp::Ordering::Greater => "packageTooNew",
+    };
+    let mut error = AppError::unsupported(format!(
+        "Ossia package version {version} (supported version: {supported})"
+    ));
+    error.detail = Some(serde_json::json!({
+        "reason": reason, "version": version, "supportedVersion": supported
+    }));
+    Err(error)
 }
+
+/// Maximum bytes for the archive and, separately, all uncompressed entries.
+pub const MAX_PACKAGE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+/// Maximum bytes of any single UTF-8 source in a score package.
+pub const MAX_PACKAGE_SOURCE_BYTES: u64 = 16 * 1024 * 1024;
+/// Limits shared by the v2 reader and published score exports.
+pub const MAX_PACKAGE_RECORD_BYTES: u64 = 64 * 1024 * 1024;
+pub const MAX_PACKAGE_ANNOTATIONS: usize = 2048;
+pub const MAX_PACKAGE_TARGETS: usize = 4096;
+pub const MAX_PACKAGE_TEXT_BYTES: usize = 65536;
+pub const MAX_DRAWING_STROKES: usize = 100_000;
+pub const MAX_STROKE_POINTS: usize = 100_000;
+/// Public scores carry only the title, source hash and instrument assignments.
+pub const MAX_WEBSITE_MANIFEST_BYTES: u64 = 1024 * 1024;
+/// Reserve an additional MiB for ZIP overhead on incompressible public scores.
+pub const MAX_WEBSITE_PACKAGE_BYTES: u64 =
+    MAX_PACKAGE_SOURCE_BYTES + MAX_WEBSITE_MANIFEST_BYTES + 1024 * 1024;
 
 /// A short-lived drag offer. The source address is only used for LAN reads.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

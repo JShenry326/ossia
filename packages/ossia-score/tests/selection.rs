@@ -453,9 +453,11 @@ fn a_partial_page_only_selects_objects_with_known_coordinates() {
     );
     assert_eq!(geometry[0].elements.len(), 1);
     assert!(geometry[0].regions.is_empty());
-    assert!(hit_selection(&index, &geometry, 1, 12., 22.)
-        .unwrap()
-        .is_none());
+    assert!(
+        hit_selection(&index, &geometry, 1, 12., 22.)
+            .unwrap()
+            .is_none()
+    );
     let selected = hit_selection(&index, &geometry, 1, 62., 22.)
         .unwrap()
         .unwrap();

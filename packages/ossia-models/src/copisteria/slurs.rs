@@ -1,8 +1,8 @@
 //! Attach detected curves to note endpoints as MusicXML slurs.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::ties::{event, geometry, Location, TieMark};
+use super::ties::{Location, TieMark, event, geometry};
 use super::{EventKind, ScoreAssembly};
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use std::collections::HashMap;
 
 type Mark = (&'static str, usize);

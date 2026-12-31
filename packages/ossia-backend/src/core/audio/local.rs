@@ -1,4 +1,4 @@
-use super::muscriptor::{atomic_write, discard_corrupt, WORKER};
+use super::muscriptor::{WORKER, atomic_write, discard_corrupt};
 use crate::{AppError, ErrorCode, Result};
 use ossia_engine::RunContext;
 use ossia_types::ContentHash;
@@ -192,7 +192,7 @@ pub(super) fn transcribe(
                 return Err(AppError::new(
                     ErrorCode::RuntimeUnavailable,
                     "Audio worker is unavailable",
-                ))
+                ));
             }
         }
     };

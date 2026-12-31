@@ -1,5 +1,5 @@
-use super::timing::{measure_times, midi_clusters, seconds_at};
 use super::SourcePlaybackEvent;
+use super::timing::{measure_times, midi_clusters, seconds_at};
 use crate::{PitchEventKind, ScoreLayout};
 use ossia_types::{GeometryElement, PlaybackNoteGroup, PlaybackSystemSpan, SelectionTarget};
 use std::collections::{BTreeMap, HashMap, HashSet};

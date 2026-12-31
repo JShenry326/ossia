@@ -71,11 +71,13 @@ fn glyph_changes_are_independent_of_translation_and_render_ids() {
     };
     let a = script("a", "M0 0 L1 1");
     let b = script("b", "M0 0 L1 1");
-    assert!(compare(
-        &[&a],
-        &[&format!(r#"<g transform="translate(10,20)">{b}</g>"#)]
-    )
-    .is_empty());
+    assert!(
+        compare(
+            &[&a],
+            &[&format!(r#"<g transform="translate(10,20)">{b}</g>"#)]
+        )
+        .is_empty()
+    );
     let changes = compare(&[&a], &[&script("c", "M0 0 L2 1")]);
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].element_kind, "Script");

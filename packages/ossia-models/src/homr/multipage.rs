@@ -1,5 +1,5 @@
 //! Assemble page-level MusicXML while retaining each part's measure order.
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use roxmltree::{Document, Node};
 
 fn parts<'a, 'input>(document: &'a Document<'input>) -> Vec<Node<'a, 'input>> {

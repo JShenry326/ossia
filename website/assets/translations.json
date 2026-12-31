@@ -188,8 +188,8 @@
     "zh": "下载 Windows 版"
   },
   "download.windowsMeta": {
-    "en": "Windows 10 / 11 · EXE",
-    "zh": "Windows 10 / 11 · EXE"
+    "en": "Windows 10 1809+ / 11 · x64 · EXE",
+    "zh": "Windows 10 1809+ / 11 · x64 · EXE"
   },
   "download.sourceHintOssia": {
     "en": "Ossia source (optimized for mainland China)",
@@ -230,6 +230,26 @@
   "guide.navigationTitle": {
     "en": "Installation steps",
     "zh": "安装步骤"
+  },
+  "requirements.title": {
+    "en": "System requirements",
+    "zh": "系统要求"
+  },
+  "requirements.mac": {
+    "en": "Apple Silicon Macs require macOS 15 or later. Intel Macs require macOS 12 or later.",
+    "zh": "Apple Silicon Mac 需要 macOS 15 或更高版本，Intel Mac 需要 macOS 12 或更高版本。"
+  },
+  "requirements.windows": {
+    "en": "On x64 PCs, Ossia requires Windows 10 version 1809 (build 17763) or later.",
+    "zh": "Windows 10 1809（17763）及以上版本，仅支持 x64。"
+  },
+  "requirements.webview": {
+    "en": "Ossia requires the Microsoft Edge WebView2 Runtime on Windows. If it’s missing, the installer tries to download it. If the download fails, install WebView2 offline before retrying.",
+    "zh": "Windows 版需要 Microsoft Edge WebView2 运行时。如果系统中没有，安装程序会尝试联网下载。如下载失败先离线安装 WebView2。"
+  },
+  "requirements.browser": {
+    "en": "Open scores in a current version of Chrome, Edge, Firefox or Safari. Internet Explorer and legacy versions of Microsoft Edge are unsupported.",
+    "zh": "请使用新版 Chrome、Edge、Firefox 或 Safari 打开乐谱。不支持 Internet Explorer 和旧版 Edge 浏览器。"
   },
   "guide.macLink": {
     "en": "Install on macOS",
@@ -459,10 +479,6 @@
     "en": "Update settings",
     "zh": "更新设置"
   },
-  "omr.selfHostingLink": {
-    "en": "Ossia API self-hosting guide",
-    "zh": "Ossia API 自部署指南"
-  },
   "omr.settingsImageLink": {
     "en": "View full image: Score transcription settings",
     "zh": "查看大图：乐谱识别设置"
@@ -492,8 +508,8 @@
     "en": "How do I transcribe sheet music from images and PDFs?"
   },
   "faq.importAnswer": {
-    "zh": "在“模型服务 → 乐谱识别”中启用本地服务、下载模型或配置在线识谱服务。可以同时配置多个选项。在线服务会上传原文件。未配置服务时，具备图像识别能力的 Agent 也可以尝试读谱。请对照原谱检查结果。",
-    "en": "Under Model services → Score transcription, enable a local service, download a model or configure online recognition. You can set up multiple options. Online services upload the original file. Without a service, an agent with vision capabilities may still be able to read the score. Check the result against the original."
+    "zh": "在“模型服务 → 乐谱识别”中下载并启用本地模型。未启用模型时，具备图像识别能力的 Agent 也可以尝试读谱。请对照原谱检查结果。",
+    "en": "Under Model services → Score transcription, download and enable a local model. If no model is enabled, an agent with vision capabilities may still be able to read the score. Check the result against the original."
   },
   "faq.audioQuestion": {
     "zh": "如何将音频转成乐谱？",
@@ -932,15 +948,15 @@
     "zh": "我的原始文件会被上传吗？"
   },
   "faq.uploadsAnswer": {
-    "en": "Local recognition processes files on your device. Online recognition sends the original image or PDF to the configured service. Your agent app may also upload chat attachments, so check its data settings before sharing files.",
-    "zh": "本地识谱在设备上处理文件。选择在线识谱时，原始图片或 PDF 会发送到配置的服务。把文件作为附件发给 Agent 时，客户端也可能上传文件，请先检查它的数据处理设置。"
+    "en": "Ossia processes images and PDFs on your device. Your agent app may upload chat attachments, so check its data settings before sharing files.",
+    "zh": "Ossia 在你的设备上处理图片和 PDF。把文件作为附件发给 Agent 时，客户端可能会上传文件，请先检查它的数据处理设置。"
   },
   "faq.modelChoiceQuestion": {
-    "en": "Should I use a local model or an online recognition service?",
-    "zh": "如何选择本地模型或在线识谱服务？"
+    "en": "How do I choose a score transcription model?",
+    "zh": "如何选择乐谱识别模型？"
   },
   "faq.modelChoiceAnswer": {
-    "en": "Go to Model services → Score transcription. Download and enable a local model for offline processing or to keep originals on your device. If you have a trusted online service, configure it there. Try one page first and check rhythms, voices and accidentals.",
-    "zh": "在“模型服务 → 乐谱识别”中选择。希望离线处理或让原件留在设备上，可以下载并启用本地模型。如果已有可信的识谱服务，可以配置在线服务。建议先用一页试识别，核对节奏、声部和临时记号。"
+    "en": "For photos with tilted or warped pages, try homr. For printed scores, try Copisteria or Audiveris. Audiveris also supports language packs for lyrics and text. Test one page first and check rhythms, voices and accidentals.",
+    "zh": "拍摄的谱面有倾斜或弯曲时，可以试用 homr。识别印刷体乐谱时，可以试用 Copisteria 或 Audiveris。Audiveris 还支持安装语言包来识别歌词和文字。建议先试一页，核对节奏、声部和临时记号。"
   }
 }

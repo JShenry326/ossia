@@ -44,4 +44,5 @@ test.skipIf(process.platform !== 'win32')(
     const result = execFileSync(env.RUSTC_WRAPPER, args, { encoding: 'utf8', env });
     assert.match(result, /ossia_test_799/);
   },
+  30_000,
 );

@@ -1,5 +1,5 @@
 use super::tokenizer::{self, Event};
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use std::ffi::OsString;
 
 pub(super) struct InstrumentCondition {

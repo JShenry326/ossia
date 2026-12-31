@@ -9,7 +9,7 @@ import type {
 } from '../../generated/protocol.ts';
 
 const MIME = 'application/x-ossia-score-transfer';
-const PREFIX = 'ossia-score-v1 ';
+const PREFIX = 'ossia-score-v2 ';
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 // LAN pages can be served over HTTP, where randomUUID is not always available.
@@ -56,6 +56,7 @@ export function scoreDropKind(data: DataTransfer, target: EventTarget | null) {
 
 export function readScoreOffer(data: DataTransfer): ScoreOffer | null {
   const raw = data.getData(MIME) || data.getData('text/plain');
+  if (raw.startsWith('ossia-score-v1 ')) throw new Error('score-copy-incompatible');
   if (!raw.startsWith(PREFIX) || raw.length > 512) return null;
   try {
     const { source, ticket, origin } = JSON.parse(raw.slice(PREFIX.length));

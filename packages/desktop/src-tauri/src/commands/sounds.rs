@@ -1,4 +1,4 @@
-use crate::{config, sounds, storage, Management};
+use crate::{Management, config, sounds, storage};
 use ossia_backend::Result;
 
 #[tauri::command]

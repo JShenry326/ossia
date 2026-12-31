@@ -226,11 +226,7 @@ fn point_polygon_test_f(contour: &[P], pt: P) -> i32 {
         }
         counter += (dist > 0.0) as i32;
     }
-    if counter % 2 == 0 {
-        -1
-    } else {
-        1
-    }
+    if counter % 2 == 0 { -1 } else { 1 }
 }
 
 /// pointPolygonTest for integer contours and an integer point (OpenCV's integer branch).
@@ -263,11 +259,7 @@ pub fn point_polygon_test_i(contour: &[[i64; 2]], pt: [i64; 2]) -> i32 {
         }
         counter += (dist > 0) as i32;
     }
-    if counter % 2 == 0 {
-        -1
-    } else {
-        1
-    }
+    if counter % 2 == 0 { -1 } else { 1 }
 }
 
 fn contour_area(c: &[P]) -> f64 {

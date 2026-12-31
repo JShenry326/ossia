@@ -31,13 +31,15 @@ fn overlap_detector_respects_chords_boundaries_and_divisions_changes() {
       <attributes><divisions>8</divisions></attributes><backup><duration>4</duration></backup>
       <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
       </measure></part></score-partwise>"#;
-    assert!(overlapping_notes(
-        xml,
-        ossia_types::MusicXmlConverter::Ossia,
-        &crate::RunContext::default()
-    )
-    .unwrap()
-    .is_empty());
+    assert!(
+        overlapping_notes(
+            xml,
+            ossia_types::MusicXmlConverter::Ossia,
+            &crate::RunContext::default()
+        )
+        .unwrap()
+        .is_empty()
+    );
 }
 
 #[test]
@@ -46,13 +48,15 @@ fn overlap_analysis_does_not_compare_incompatible_divisions_after_backup() {
       <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration></note><backup><duration>8</duration></backup>
       <attributes><divisions>4</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
     </measure></part></score-partwise>"#;
-    assert!(overlapping_notes(
-        xml,
-        ossia_types::MusicXmlConverter::Ossia,
-        &crate::RunContext::default()
-    )
-    .unwrap()
-    .is_empty());
+    assert!(
+        overlapping_notes(
+            xml,
+            ossia_types::MusicXmlConverter::Ossia,
+            &crate::RunContext::default()
+        )
+        .unwrap()
+        .is_empty()
+    );
 }
 
 #[test]
@@ -87,11 +91,13 @@ fn lilypond_checks_voice_intervals_across_staves_and_resets_each_measure() {
         .unwrap(),
         ["1", "4"]
     );
-    assert!(overlapping_notes(
-        xml,
-        ossia_types::MusicXmlConverter::Ossia,
-        &crate::RunContext::default()
-    )
-    .unwrap()
-    .is_empty());
+    assert!(
+        overlapping_notes(
+            xml,
+            ossia_types::MusicXmlConverter::Ossia,
+            &crate::RunContext::default()
+        )
+        .unwrap()
+        .is_empty()
+    );
 }

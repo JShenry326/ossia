@@ -4,7 +4,7 @@ use super::{
     tokens::{Symbol, Vocab},
     warp::Gray,
 };
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use ort::{
     session::{Session, SessionInputValue},
     value::{DynValue, Tensor},
@@ -80,11 +80,7 @@ fn argmax(values: &[f32]) -> Result<usize> {
         .iter()
         .enumerate()
         .fold((0, f32::NEG_INFINITY), |best, (index, &value)| {
-            if value > best.1 {
-                (index, value)
-            } else {
-                best
-            }
+            if value > best.1 { (index, value) } else { best }
         })
         .0)
 }

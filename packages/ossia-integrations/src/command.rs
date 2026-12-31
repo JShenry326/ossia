@@ -1,4 +1,4 @@
-use ossia_types::{path_text, AppError, ErrorCode};
+use ossia_types::{AppError, ErrorCode, path_text};
 use std::{
     cell::Cell,
     collections::BTreeMap,
@@ -84,10 +84,10 @@ impl AgentEnvironment {
         if let Some(found) = try_paths(paths, false) {
             return Ok(Some(found));
         }
-        if let Some(path) = self.shell_path() {
-            if let Some(found) = try_paths(programs_on_path(name, OsStr::new(path)), true) {
-                return Ok(Some(found));
-            }
+        if let Some(path) = self.shell_path()
+            && let Some(found) = try_paths(programs_on_path(name, OsStr::new(path)), true)
+        {
+            return Ok(Some(found));
         }
         if errors.is_empty() {
             Ok(None)
@@ -132,10 +132,8 @@ impl AgentEnvironment {
             }
             Ok(version)
         };
-        if shell_discovered {
-            if let Some(path) = self.shell_path() {
-                env.insert("PATH".into(), path.into());
-            }
+        if shell_discovered && let Some(path) = self.shell_path() {
+            env.insert("PATH".into(), path.into());
         }
         match check(&env) {
             Ok(version) => Ok((env, version)),

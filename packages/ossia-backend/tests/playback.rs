@@ -4,14 +4,14 @@ use ossia_library::{EngineBackend, ImportRequest, Library, Result};
 use std::{
     path::Path,
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
 };
 
 struct FixtureEngine {
     midi: AtomicBool,
-    rendered_audio: Mutex<Vec<ScorePlayback>>,
+    rendered_audio: Mutex<Vec<(ScorePlayback, Option<Reverb>)>>,
 }
 
 impl FixtureEngine {
@@ -24,8 +24,11 @@ impl FixtureEngine {
 }
 
 impl EngineBackend for FixtureEngine {
-    fn render_wav(&self, playback: &ScorePlayback, _: &RunContext) -> Result<Vec<u8>> {
-        self.rendered_audio.lock().unwrap().push(playback.clone());
+    fn render_wav(&self, playback: &ScorePlayback, context: &RunContext) -> Result<Vec<u8>> {
+        self.rendered_audio
+            .lock()
+            .unwrap()
+            .push((playback.clone(), context.reverb));
         Ok(b"captured wav".to_vec())
     }
     fn build_id(&self) -> &str {
@@ -175,6 +178,7 @@ async fn wav_job_uses_settings_captured_at_submission() {
     }))
     .unwrap();
     let job = runtime.output(args).unwrap();
+    settings.reverb = None;
     settings.instruments.insert(part, SampleInstrument::Violin);
     runtime
         .library
@@ -196,10 +200,14 @@ async fn wav_job_uses_settings_captured_at_submission() {
     );
     {
         let captured = engine.rendered_audio.lock().unwrap();
-        assert!(captured[0]
-            .notes
-            .iter()
-            .all(|note| note.instrument == SampleInstrument::Guitar));
+        assert_eq!(captured[0].1, Some(Reverb::RecitalHall));
+        assert!(
+            captured[0]
+                .0
+                .notes
+                .iter()
+                .all(|note| note.instrument == SampleInstrument::Guitar)
+        );
     }
     let args: OutputArgs = serde_json::from_value(serde_json::json!({
         "source": { "kind": "version", "versionId": document.head_version_id.unwrap() },
@@ -222,11 +230,15 @@ async fn wav_job_uses_settings_captured_at_submission() {
         JobState::Done
     );
     let captured = engine.rendered_audio.lock().unwrap();
-    assert!(!captured[1].notes.is_empty());
-    assert!(captured[1]
-        .notes
-        .iter()
-        .all(|note| note.instrument == SampleInstrument::Violin));
+    assert_eq!(captured[1].1, None);
+    assert!(!captured[1].0.notes.is_empty());
+    assert!(
+        captured[1]
+            .0
+            .notes
+            .iter()
+            .all(|note| note.instrument == SampleInstrument::Violin)
+    );
     scheduler.abort();
 }
 
@@ -297,7 +309,24 @@ async fn native_wav_export_renders_the_saved_instrument_and_measure_range() {
     let scheduler = tokio::spawn(runtime.clone().schedule());
     let violin_job = runtime.output(make_args("violin.wav", false)).unwrap();
     let range_job = runtime.output(make_args("range.wav", true)).unwrap();
-    for job in [guitar_job, violin_job, range_job] {
+    let with_room = |file: &str, range: bool, room: &str| {
+        let mut args = serde_json::to_value(make_args(file, range)).unwrap();
+        args["reverb"] = serde_json::json!(room);
+        runtime
+            .output(serde_json::from_value(args).unwrap())
+            .unwrap()
+    };
+    let dry_job = with_room("dry.wav", false, "off");
+    let church_job = with_room("church.wav", false, "church");
+    let dry_range_job = with_room("dry-range.wav", true, "off");
+    for job in [
+        guitar_job,
+        violin_job,
+        range_job,
+        dry_job,
+        church_job,
+        dry_range_job,
+    ] {
         let mut terminal = None;
         for _ in 0..500 {
             let current = runtime.library.get_job(job.job_id).unwrap();
@@ -317,6 +346,21 @@ async fn native_wav_export_renders_the_saved_instrument_and_measure_range() {
         guitar.starts_with(b"RIFF") && violin.starts_with(b"RIFF") && range.starts_with(b"RIFF")
     );
     assert_ne!(guitar, violin);
+    let dry = std::fs::read(root.path().join("dry.wav")).unwrap();
+    let church = std::fs::read(root.path().join("church.wav")).unwrap();
+    let dry_range = std::fs::read(root.path().join("dry-range.wav")).unwrap();
+    assert_eq!(violin.len() - dry.len(), 44100 * 4 * 12 / 10);
+    assert_eq!(church.len() - dry.len(), 44100 * 4 * 32 / 10);
+    assert_eq!(range.len(), dry_range.len());
+    assert_ne!(range, dry_range);
+    assert_eq!(
+        runtime
+            .library
+            .score_settings(document.document_id)
+            .unwrap()
+            .reverb,
+        Some(Reverb::RecitalHall)
+    );
     scheduler.abort();
 }
 

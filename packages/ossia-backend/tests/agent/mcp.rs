@@ -60,9 +60,11 @@ fn agent_tool_surface_is_stable() {
     );
     assert!(tools.iter().all(|tool| tool.output_schema.is_none()));
     assert!(tools.iter().all(|tool| tool.annotations.is_some()));
-    assert!(tools
-        .iter()
-        .all(|tool| { tool.input_schema.get("type").and_then(Value::as_str) == Some("object") }));
+    assert!(
+        tools.iter().all(|tool| {
+            tool.input_schema.get("type").and_then(Value::as_str) == Some("object")
+        })
+    );
     for name in ["ossia_delete", "ossia_purge", "ossia_skills_change"] {
         let tool = tools.iter().find(|tool| tool.name == name).unwrap();
         assert_eq!(
@@ -93,7 +95,7 @@ fn import_tools_remain_concise_and_point_to_the_guide() {
 
 #[tokio::test]
 async fn initialize_advertises_an_offline_ossia_icon() {
-    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
 
     let server = Mcp {
         discovery: ipc::Discovery {

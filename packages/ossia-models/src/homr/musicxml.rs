@@ -2,7 +2,7 @@
 //! tree that serialises exactly as Python's xml.etree.ElementTree does.
 
 use crate::homr::rational::Frac;
-use crate::homr::tokens::{is_lower, sort_token_chords, Duration, Symbol, EMPTY, NONOTE};
+use crate::homr::tokens::{Duration, EMPTY, NONOTE, Symbol, is_lower, sort_token_chords};
 use std::collections::BTreeMap;
 
 mod sustained;
@@ -199,11 +199,7 @@ impl State {
     }
     fn toggle_tremolo(&mut self) -> &'static str {
         self.tremolo_start = !self.tremolo_start;
-        if self.tremolo_start {
-            "start"
-        } else {
-            "stop"
-        }
+        if self.tremolo_start { "start" } else { "stop" }
     }
 }
 
@@ -273,11 +269,7 @@ impl Chord {
 }
 
 fn staff_of(s: &Symbol) -> i64 {
-    if is_lower(&s.position) {
-        2
-    } else {
-        1
-    }
+    if is_lower(&s.position) { 2 } else { 1 }
 }
 
 fn xml_voice(staff: i64, layer: i64) -> i64 {

@@ -1,4 +1,4 @@
-use ossia_convert_ly::{migrate, TARGET};
+use ossia_convert_ly::{TARGET, migrate};
 
 fn current(body: &str) -> String {
     format!("\\version \"{TARGET}\"\n{body}")
@@ -21,7 +21,10 @@ fn reads_only_consistent_top_level_versions() {
         "%{ \\version \"2.14.0\" %}",
         "\\version \"2.23.7\"\n\\version \"foobar\"",
         "\\version \"2.14.0\" \\version \"2.16.0\"",
-        "\\version \"2.14\"",
+        "\\version \"2.14.\"",
+        "\\version \"2\"",
+        "\\version \"2.24\" \\version \"2.24.1\"",
+        "\\version \"2.x\"",
         "\\version \"2.13.99\"",
         &format!("\\version \"{prefix}.{next}\""),
         "\\version \"2.24.0.1\"",
@@ -89,10 +92,12 @@ fn retains_the_last_complete_step_on_failure() {
 fn warns_without_blocking_when_semantics_require_review() {
     let result = migrate("\\version \"2.24.0\"\n\\set subdivideBeams = ##t").unwrap();
     assert!(result.failure.is_none());
-    assert!(result
-        .warnings
-        .iter()
-        .any(|s| s.contains("subdivideBeams") && s.contains("2.25.8")));
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|s| s.contains("subdivideBeams") && s.contains("2.25.8"))
+    );
     assert!(result.source.contains(TARGET));
 }
 
@@ -122,4 +127,13 @@ fn scheme_exporters_do_not_leak_between_scores() {
     assert!(first.source.contains("$(chant x)"));
     let second = migrate("\\version \"2.14.0\"\n#(chant x)").unwrap();
     assert!(second.source.contains("#(chant x)"));
+}
+
+#[test]
+fn missing_patch_means_zero() {
+    let result = migrate(r#"\version "2.24" \version "2.24.0" { c1 }"#).unwrap();
+    assert_eq!(
+        result.source,
+        format!(r#"\version "{TARGET}" \version "{TARGET}" {{ c1 }}"#)
+    );
 }

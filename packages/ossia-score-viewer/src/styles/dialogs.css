@@ -135,19 +135,23 @@
 .score-appearance-row {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7rem, 32%);
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) var(--settings-field);
+  column-gap: 0.75rem;
   align-items: center;
-  padding-block: 0.875rem;
+  padding-block: 6px;
 }
-.score-appearance-row + .score-appearance-row {
-  border-top: 1px solid var(--rule);
+.score-controls-row {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .score-appearance-row p {
-  margin: 0.25rem 0 0;
+  grid-column: 1 / -1;
+  margin: 0.3rem 0 0.15rem;
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   line-height: 1.45;
+}
+.score-controls-row p {
+  margin-block-start: 0;
 }
 .score-appearance-row select {
   min-width: 0;
@@ -159,15 +163,11 @@
   justify-content: end;
   min-width: 44px;
   min-height: 44px;
+  /* Match the 32px select row while retaining a 44px touch target. */
+  margin-block: -6px;
   border: 0;
   padding: 0;
   background: transparent;
-}
-@media (max-width: 460px) {
-  .score-appearance-row {
-    grid-template-columns: minmax(0, 1fr) 7rem;
-    gap: 0.5rem;
-  }
 }
 .score-settings-parts {
   grid-column: 1 / -1;
@@ -177,16 +177,18 @@
 }
 .score-settings-parts th,
 .score-settings-parts td {
-  width: 50%;
-  padding: 0.5rem 0;
+  padding: 0.4rem 0;
   text-align: start;
   overflow-wrap: anywhere;
+}
+.score-settings-parts tr > :last-child {
+  width: var(--settings-field);
 }
 .score-settings-parts thead th {
   color: var(--ink-soft);
   font: 680 0.7rem/1.2 var(--sans);
 }
-.score-settings-parts tbody tr {
+.score-settings-parts thead + tbody tr {
   border-block-start: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
 }
 .score-settings-parts tbody th {
@@ -195,6 +197,10 @@
 }
 .score-settings-parts select {
   width: 100%;
+  min-width: 0;
+}
+.score-settings-panel .score-settings-parts .settings-select[aria-invalid='true'] {
+  border-color: var(--bad);
 }
 .shared-dialog:modal {
   overscroll-behavior: contain;
@@ -240,8 +246,53 @@
 
 .score-settings-install {
   grid-column: 1 / -1;
-  margin: 0 0 0.75rem;
+  margin: 0.25rem 0;
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   line-height: 1.45;
+}
+
+.score-settings-panel {
+  --settings-field: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(25rem, calc(100vw - 20px));
+  max-block-size: var(--radix-popover-content-available-height);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 32px rgb(15 18 28 / 16%);
+  font-size: 0.9rem;
+  overflow: hidden;
+  outline: none;
+}
+.score-settings-panel .shared-dialog-header {
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.55rem 0.7rem 0.55rem 1rem;
+}
+.score-settings-panel .shared-dialog-close[aria-pressed] {
+  border-color: transparent;
+}
+.score-settings-panel .shared-dialog-close[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.score-settings-panel h2 {
+  margin-inline-end: auto;
+  font-size: 0.96rem;
+}
+.score-settings-body {
+  padding: 0.1rem 1rem 0.55rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.score-settings-body .shared-dialog-group {
+  grid-template-columns: minmax(0, 1fr);
+}
+.score-settings-body .shared-dialog-group + .shared-dialog-group {
+  margin-block-start: 0.55rem;
+  border-block-start: 1px solid var(--rule);
 }

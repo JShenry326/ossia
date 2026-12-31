@@ -1,8 +1,8 @@
 //! Verified snapshots of the community directory. Only the two built-in origins serve files.
 use crate::{download_source::OSSIA_SOURCE, update::fetch};
-use base64::{engine::general_purpose::STANDARD, Engine};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use ossia_types::UpdateSource;
-use ring::signature::{UnparsedPublicKey, ED25519};
+use ring::signature::{ED25519, UnparsedPublicKey};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -212,10 +212,10 @@ impl Community {
         let _guard = INSTALL
             .lock()
             .map_err(|_| io::Error::other("Cache lock failed"))?;
-        if let Ok(current) = self.cached() {
-            if current.revision >= next.revision {
-                return Ok(current.channels);
-            }
+        if let Ok(current) = self.cached()
+            && current.revision >= next.revision
+        {
+            return Ok(current.channels);
         }
         save(&self.cache.join(MANIFEST), &bytes)?;
         Ok(next.channels)

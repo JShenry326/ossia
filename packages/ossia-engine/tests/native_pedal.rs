@@ -4,8 +4,8 @@ use std::{fs, path::PathBuf};
 
 fn ensemble_with_pedal() -> Vec<u8> {
     use midly::{
-        num::{u15, u28, u4, u7},
         Format, Header, MetaMessage, Smf, Timing, TrackEvent, TrackEventKind,
+        num::{u4, u7, u15, u28},
     };
     let event = |delta, channel, message| TrackEvent {
         delta: u28::new(delta),
@@ -232,9 +232,11 @@ fn native_ossia_preserves_ensemble_unisons_programs_and_pedal() {
         .collect();
     assert_eq!(piano.len(), 2);
     assert_ne!(piano[0], piano[1]);
-    assert!(piano
-        .iter()
-        .all(|channel| programs.contains(&(*channel, 0))));
+    assert!(
+        piano
+            .iter()
+            .all(|channel| programs.contains(&(*channel, 0)))
+    );
     for channel in piano {
         let events = controls
             .iter()
@@ -295,10 +297,9 @@ fn native_piano_midi_keeps_sustain_events() {
                     message: MidiMessage::Controller { controller, value },
                     ..
                 } = event.kind
+                    && controller.as_int() == 64
                 {
-                    if controller.as_int() == 64 {
-                        changes.push((tick as f64 / ppqn, value.as_int() >= 64));
-                    }
+                    changes.push((tick as f64 / ppqn, value.as_int() >= 64));
                 }
             }
         }

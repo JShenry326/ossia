@@ -1,0 +1,80 @@
+name: Native runner diagnostics
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Worker to probe without executing source
+        type: choice
+        required: true
+        default: macos
+        options: [macos, windows]
+
+permissions:
+  contents: read
+
+jobs:
+  route:
+    if: >-
+      github.repository == 'micooz/ossia' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && github.event_name == 'workflow_dispatch' &&
+      github.workflow_ref == 'micooz/ossia/.github/workflows/native-controller.yml@refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: native-controller
+    timeout-minutes: 28
+    outputs:
+      route: ${{ steps.route.outputs.route }}
+      reason: ${{ steps.route.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/ci/native.mjs
+            /.github/actions/native-controller/
+      - id: route
+        uses: ./.github/actions/native-controller
+        with:
+          platform: ${{ inputs.platform }}
+          client-id: ${{ vars.NATIVE_CLIENT_ID }}
+          private-key: ${{ secrets.NATIVE_PRIVATE_KEY }}
+          revision: ${{ vars.NATIVE_REVISION }}
+          mode: prefer
+
+  hosted-smoke:
+    if: github.event_name == 'workflow_dispatch' && needs.route.outputs.route == 'hosted'
+    needs: route
+    permissions: {}
+    runs-on: ${{ inputs.platform == 'windows' && 'windows-2022' || 'macos-latest' }}
+    timeout-minutes: 3
+    steps:
+      - name: Confirm hosted Windows availability
+        if: inputs.platform == 'windows'
+        run: |
+          if ('${{ runner.environment }}' -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') { throw 'Expected hosted Windows' }
+      - name: Confirm hosted macOS availability
+        if: inputs.platform == 'macos'
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          test "$(uname -s)" = Darwin
+          sw_vers
+
+  diagnostics:
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+    needs: [route, hosted-smoke]
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Check the selected path
+        env:
+          ROUTE: ${{ needs.route.outputs.route }}
+          REASON: ${{ needs.route.outputs.reason }}
+          HOSTED: ${{ needs.hosted-smoke.result }}
+        run: |
+          echo "$ROUTE / $REASON / $HOSTED"
+          case "$ROUTE/$REASON/$HOSTED" in
+            passed/verified/skipped|hosted/unavailable/success|hosted/queue-timeout/success|hosted/offline/success) exit 0 ;;
+            *) exit 1 ;;
+          esac

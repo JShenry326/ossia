@@ -2,9 +2,9 @@ use super::*;
 
 #[test]
 fn diagnostics_are_deduplicated_and_redacted() {
-    let root = Path::new("/var/lib/ossia-omr/jobs/abc");
-    let log = "WARN Reading /var/lib/ossia-omr/jobs/abc/out/a.xml\n\
-               WARN Reading /var/lib/ossia-omr/jobs/abc/out/a.xml\n\
+    let root = Path::new("/var/lib/ossia/omr/jobs/abc");
+    let log = "WARN Reading /var/lib/ossia/omr/jobs/abc/out/a.xml\n\
+               WARN Reading /var/lib/ossia/omr/jobs/abc/out/a.xml\n\
                INFO ignored";
     let diagnostics = diagnostics(log, root);
     assert_eq!(diagnostics.len(), 1);
@@ -101,10 +101,12 @@ mod process_tests {
         assert!(validating.get());
         let detail = error.detail.unwrap();
         assert_eq!(detail["reason"], "omr-no-output");
-        assert!(detail["diagnostics"][0]["message"]
-            .as_str()
-            .unwrap()
-            .contains("unreadable passage"));
+        assert!(
+            detail["diagnostics"][0]["message"]
+                .as_str()
+                .unwrap()
+                .contains("unreadable passage")
+        );
     }
 }
 
@@ -114,7 +116,9 @@ fn diagnostics_include_unlabelled_startup_failures() {
     let diagnostics = diagnostics(log, Path::new("/tmp/jobs/one"));
     assert_eq!(diagnostics.len(), 2);
     assert!(diagnostics.iter().all(|d| d.severity == Severity::Error));
-    assert!(diagnostics
-        .iter()
-        .all(|d| !d.message.contains("/private/user")));
+    assert!(
+        diagnostics
+            .iter()
+            .all(|d| !d.message.contains("/private/user"))
+    );
 }

@@ -188,6 +188,9 @@ impl Library {
         destination: &Path,
         context: &RunContext,
     ) -> Result<OutputOutcome> {
+        if request.format == OutputFormat::Ossia {
+            return self.output_with_settings(engine, request, destination, context, None, None);
+        }
         let drawing = self.drawing_for_output(engine, request)?;
         self.output_with_drawing(engine, request, destination, context, drawing.as_ref())
     }
@@ -203,6 +206,9 @@ impl Library {
     ) -> Result<OutputOutcome> {
         let settings = if request.format == OutputFormat::Wav {
             let document = match request.source {
+                OutputSource::Draft { .. } => {
+                    return Err(AppError::invalid("draft sources require format ossia"));
+                }
                 OutputSource::Version { version_id } => {
                     self.version_snapshot(version_id)?.document_id()
                 }
@@ -236,15 +242,41 @@ impl Library {
         settings: Option<&ScoreSettings>,
     ) -> Result<OutputOutcome> {
         context.check()?;
+        if request.format == OutputFormat::Ossia {
+            let snapshot = self.output_snapshot(request)?;
+            let capture = self.prepare_score_package(&snapshot, request)?;
+            return self
+                .collect_score_package(capture, context)?
+                .publish_output(
+                    &request.source,
+                    snapshot.document_id(),
+                    engine.build_id(),
+                    destination,
+                    context,
+                );
+        }
+        request.validate_package_options()?;
         let pages = request.pages.as_deref();
         let page = pages.and_then(|pages| pages.first().copied()).unwrap_or(1);
         let paged = matches!(request.format, OutputFormat::Svg | OutputFormat::Png);
+        let archive = request.format.is_page_archive(destination);
+        if archive
+            && (request.crop.is_some()
+                || request.padding_staff_spaces.is_some()
+                || request.output_directory.is_some())
+        {
+            return Err(AppError::invalid(
+                "ZIP exports require full pages and a single file destination",
+            ));
+        }
         if page == 0
             || (pages.is_some()
                 && request.format != OutputFormat::Pdf
+                && !archive
                 && (!paged || pages.is_some_and(|pages| pages.len() != 1)))
             || (request.width.is_some() && request.format != OutputFormat::Png)
-            || (request.pdf_password.is_some() && request.format != OutputFormat::Pdf)
+            || ((request.pdf_password.is_some() || request.pdf_outline.is_some())
+                && request.format != OutputFormat::Pdf)
             || ((request.png_quality.is_some() || request.png_transparent.is_some())
                 && request.format != OutputFormat::Png)
         {
@@ -267,6 +299,9 @@ impl Library {
                 "PDF password must contain 1..128 characters",
             ));
         }
+        if request.reverb.is_some() && request.format != OutputFormat::Wav {
+            return Err(AppError::invalid("reverb supports only WAV"));
+        }
         if request.audio_range.is_some()
             && !matches!(request.format, OutputFormat::Midi | OutputFormat::Wav)
         {
@@ -276,6 +311,9 @@ impl Library {
             range.validate()?;
         }
         let (snapshot, engine_build_id, checked) = match &request.source {
+            OutputSource::Draft { .. } => {
+                return Err(AppError::invalid("draft sources require format ossia"));
+            }
             OutputSource::Job { job_id } => {
                 let (job, result) = self.checked_job(*job_id)?;
                 let snapshot = self.job_snapshot(job.job_id)?.ok_or_else(not_found)?;
@@ -330,23 +368,13 @@ impl Library {
                 }
                 result.musicxml
             }
+            OutputFormat::Ossia => unreachable!("packages are streamed separately"),
             OutputFormat::Ly => snapshot.bytes().to_vec(),
-            OutputFormat::Svg => {
-                let render =
-                    self.output_render(engine, &snapshot, checked, RenderFormat::Svg, context)?;
-                let asset = render
-                    .pages
-                    .iter()
-                    .find(|page_asset| page_asset.page == page)
-                    .ok_or_else(not_found)?;
-                crate::output::drawing_output::overlay_svg(
-                    &self.read_artifact(&asset.artifact)?,
-                    page,
-                    drawing,
-                )?
-            }
-            OutputFormat::Png => {
-                if checked.is_some() && engine_build_id != engine.build_id() {
+            OutputFormat::Svg | OutputFormat::Png => {
+                if request.format == OutputFormat::Png
+                    && checked.is_some()
+                    && engine_build_id != engine.build_id()
+                {
                     return Err(AppError::new(
                         ErrorCode::RuntimeIncompatible,
                         "check again with the current engine before generating PNG",
@@ -354,25 +382,37 @@ impl Library {
                 }
                 let render =
                     self.output_render(engine, &snapshot, checked, RenderFormat::Svg, context)?;
-                let asset = render
-                    .pages
-                    .iter()
-                    .find(|page_asset| page_asset.page == page)
-                    .ok_or_else(not_found)?;
-                let svg = crate::output::drawing_output::overlay_svg(
-                    &self.read_artifact(&asset.artifact)?,
-                    page,
-                    drawing,
-                )?;
-                let raster = engine.rasterize_svg_with_options(
-                    &svg,
-                    request.width.unwrap_or(1600),
-                    request.png_quality,
-                    request.png_transparent.unwrap_or(false),
-                    &self.artifact_root()?,
-                    context,
-                )?;
-                self.read_artifact(&raster)?
+                let image =
+                    |asset: &RenderPage| self.page_image(engine, request, asset, context, drawing);
+                if archive {
+                    let (bytes, sha256) = crate::output::page_output::publish_pages(
+                        destination,
+                        request,
+                        &render,
+                        context,
+                        image,
+                    )?;
+                    return Ok(OutputOutcome {
+                        diagnostics: None,
+                        source: request.source.clone(),
+                        document_id: snapshot.document_id(),
+                        source_hash: snapshot.source_hash().clone(),
+                        engine_build_id,
+                        format: request.format,
+                        page: None,
+                        path: path_text(destination),
+                        bytes,
+                        sha256,
+                        media_type: "application/zip".into(),
+                    });
+                }
+                image(
+                    render
+                        .pages
+                        .iter()
+                        .find(|asset| asset.page == page)
+                        .ok_or_else(not_found)?,
+                )?
             }
             OutputFormat::Midi
                 if request.expand_repeats.unwrap_or(true)
@@ -415,6 +455,9 @@ impl Library {
                     if let Some(pages) = pages {
                         bytes = ossia_engine::select_pdf_pages(&bytes, pages)?;
                     }
+                    if request.pdf_outline == Some(true) {
+                        bytes = engine.outline_pdf(&bytes, context)?;
+                    }
                     if let Some(password) = request.pdf_password.as_deref() {
                         ossia_engine::protect_pdf(&bytes, password)?
                     } else {
@@ -428,23 +471,19 @@ impl Library {
             }
             OutputFormat::Wav => {
                 let render = self.audio_render(engine, &snapshot, checked, context)?;
-                self.render_audio_output(
-                    engine,
-                    &snapshot,
-                    &render,
-                    request.audio_range,
-                    settings,
-                    context,
-                )?
+                self.render_audio_output(engine, &snapshot, &render, request, settings, context)?
             }
         };
         context.report_progress("writing", None);
         if request.format == OutputFormat::MusicXml {
-            publish_musicxml(destination, &bytes, context)?;
+            publish_new(destination, context, |file| {
+                file.write_all(&bytes).map_err(storage_error)
+            })?;
         } else {
             crate::output::crop_output::write_new(destination, &bytes)?;
         }
         let media_type = match request.format {
+            OutputFormat::Ossia => unreachable!("packages are streamed separately"),
             OutputFormat::Ly => "text/plain; charset=utf-8",
             OutputFormat::Svg => "image/svg+xml",
             OutputFormat::Png => "image/png",
@@ -510,13 +549,17 @@ impl Library {
     }
 }
 
-fn publish_musicxml(path: &Path, bytes: &[u8], context: &RunContext) -> Result<()> {
+pub(crate) fn publish_new<T>(
+    path: &Path,
+    context: &RunContext,
+    write: impl FnOnce(&mut File) -> Result<T>,
+) -> Result<T> {
     context.check()?;
     let parent = path
         .parent()
         .ok_or_else(|| AppError::invalid("output path requires a parent"))?;
     let mut file = tempfile::NamedTempFile::new_in(parent).map_err(storage_error)?;
-    file.write_all(bytes).map_err(storage_error)?;
+    let result = write(file.as_file_mut())?;
     file.as_file().sync_all().map_err(storage_error)?;
     context.check()?;
     file.persist_noclobber(path).map_err(|error| {
@@ -526,7 +569,7 @@ fn publish_musicxml(path: &Path, bytes: &[u8], context: &RunContext) -> Result<(
             storage_error(error.error)
         }
     })?;
-    Ok(())
+    Ok(result)
 }
 
 #[cfg(test)]

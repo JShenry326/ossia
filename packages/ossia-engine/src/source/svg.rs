@@ -1,4 +1,4 @@
-use super::{interaction, Derived};
+use super::{Derived, interaction};
 use crate::io_error;
 use ossia_score::SourceMap;
 use ossia_types::{AppError, ErrorCode};
@@ -15,8 +15,8 @@ pub(crate) fn svg_normalizer<'a>(
     move |svg| {
         let input = normalize_svg_colors(svg)?;
         use quick_xml::{
-            events::{BytesStart, Event},
             Reader, Writer,
+            events::{BytesStart, Event},
         };
         let mut overflow = ossia_score::overfull_page(&input, &derived_map);
         let mut reader = Reader::from_str(&input);
@@ -75,36 +75,30 @@ pub(crate) fn svg_normalizer<'a>(
                             let mut normalized = None;
                             if let Some(c) = links.captures(&value) {
                                 let file = c[1].replace('\\', "/");
-                                if file.rsplit('/').next() == Some("score.ly") {
-                                    if let (Ok(line), Ok(char_offset)) =
+                                if file.rsplit('/').next() == Some("score.ly")
+                                    && let (Ok(line), Ok(char_offset)) =
                                         (c[2].parse(), c[3].parse())
-                                    {
-                                        if let Some(byte) = derived_map
-                                            .anchor_byte(line, char_offset)
-                                            .and_then(|b| derived.original_byte(b))
-                                        {
-                                            if let Ok(p) = original_map.position(byte) {
-                                                let line_start = original[..byte]
-                                                    .rfind('\n')
-                                                    .map_or(0, |b| b + 1);
-                                                let display = original[line_start..byte]
-                                                    .chars()
-                                                    .fold(1, |n, c| {
-                                                        if c == '\t' {
-                                                            n + 8 - (n - 1) % 8
-                                                        } else {
-                                                            n + 1
-                                                        }
-                                                    });
-                                                normalized = Some(format!(
-                                                    "textedit://score.ly:{}:{}:{}",
-                                                    p.line,
-                                                    p.column - 1,
-                                                    display
-                                                ));
+                                    && let Some(byte) = derived_map
+                                        .anchor_byte(line, char_offset)
+                                        .and_then(|b| derived.original_byte(b))
+                                    && let Ok(p) = original_map.position(byte)
+                                {
+                                    let line_start =
+                                        original[..byte].rfind('\n').map_or(0, |b| b + 1);
+                                    let display =
+                                        original[line_start..byte].chars().fold(1, |n, c| {
+                                            if c == '\t' {
+                                                n + 8 - (n - 1) % 8
+                                            } else {
+                                                n + 1
                                             }
-                                        }
-                                    }
+                                        });
+                                    normalized = Some(format!(
+                                        "textedit://score.ly:{}:{}:{}",
+                                        p.line,
+                                        p.column - 1,
+                                        display
+                                    ));
                                 }
                             }
                             // Standard-library and inserted-text anchors must not point into user source.
@@ -115,10 +109,10 @@ pub(crate) fn svg_normalizer<'a>(
                         }
                         attrs.push((key, value));
                     }
-                    if e.name().as_ref() == "svg" {
-                        if let Some((paper, bounds)) = overflow.take() {
-                            expand_page(&mut attrs, paper, bounds);
-                        }
+                    if e.name().as_ref() == "svg"
+                        && let Some((paper, bounds)) = overflow.take()
+                    {
+                        expand_page(&mut attrs, paper, bounds);
                     }
                     for (key, value) in &attrs {
                         node.push_attribute((key.as_str(), value.as_str()));
@@ -159,10 +153,10 @@ fn expand_page(
             "height" => height / (paper.y1 - paper.y0),
             _ => continue,
         };
-        if scale != 1. {
-            if let Some(mm) = value.strip_suffix("mm").and_then(|v| v.parse::<f64>().ok()) {
-                *value = format!("{}mm", mm * scale);
-            }
+        if scale != 1.
+            && let Some(mm) = value.strip_suffix("mm").and_then(|v| v.parse::<f64>().ok())
+        {
+            *value = format!("{}mm", mm * scale);
         }
     }
 }
@@ -170,7 +164,7 @@ fn expand_page(
 /// Rewrite CSS color functions that SVG rasterizers reject, such as LilyPond's
 /// percentage alpha (`rgba(100%, 100%, 100%, 100.0000%)`).
 pub(crate) fn normalize_svg_colors(svg: &str) -> Result<String, AppError> {
-    use quick_xml::{events::Event, Reader, Writer};
+    use quick_xml::{Reader, Writer, events::Event};
     let mut reader = Reader::from_str(svg);
     let mut writer = Writer::new(Vec::new());
     loop {
@@ -215,10 +209,9 @@ fn write_color_element(
         if matches!(
             key.as_str(),
             "color" | "fill" | "stroke" | "stop-color" | "flood-color" | "lighting-color"
-        ) {
-            if let Some(normalized) = normalize_color_value(&value) {
-                value = normalized;
-            }
+        ) && let Some(normalized) = normalize_color_value(&value)
+        {
+            value = normalized;
         }
         node.push_attribute((key.as_str(), value.as_str()));
     }

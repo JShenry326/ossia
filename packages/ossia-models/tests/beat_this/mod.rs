@@ -1,4 +1,4 @@
-use super::{peaks, resize, Activations};
+use super::{Activations, peaks, resize};
 
 #[test]
 fn interpolation_preserves_endpoints_and_channels() {

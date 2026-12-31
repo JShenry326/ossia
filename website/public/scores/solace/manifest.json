@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "revision": "a5dcb3f6bf26e912683ab6e1c538bfcc922a0c7a540033086e76758bc7e9b7bf",
+  "instruments": [
+    "guitar",
+    "piano"
+  ],
+  "render": {
+    "renderKey": "307eac55dd85a5b9334fd825eda69ca148f543ce3c87d90439636ee4d057c1e1",
+    "manifest": {
+      "sourceHash": "ec18e67fa62b0987540ab77ac12a2120e57b4da2ef429b03ec4d68dd1aa73117",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "7111fbc35251c3d2d715b1314d385b0875f5c05728049fbfa47b2abbf6f347d4",
+          "bytes": 1055555
+        },
+        {
+          "page": 2,
+          "path": "pages/2.svg",
+          "sha256": "ef0f9b4ac7bc04435259271042a5af0d7c49db4f6b01e42ec62439a4f1d21470",
+          "bytes": 927343
+        },
+        {
+          "page": 3,
+          "path": "pages/3.svg",
+          "sha256": "e1ee7f19c82142944ce297922811b30695cc921e5c49c5c90a0f10af5ad0f7a7",
+          "bytes": 914010
+        },
+        {
+          "page": 4,
+          "path": "pages/4.svg",
+          "sha256": "b35748e77aa292d95a4b6b78bb38ee3f1b1280c277d9b9788b00e924dbf863ce",
+          "bytes": 915997
+        },
+        {
+          "page": 5,
+          "path": "pages/5.svg",
+          "sha256": "b01e75dc65d4bc9a0f6f1d0755653e383946f5301fe82eb4ff5bb3f521dcd5f1",
+          "bytes": 1011709
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "slug": "solace",
+  "title": {
+    "zh": "慰藉 · 墨西哥小夜曲",
+    "en": "Solace · A Mexican Serenade"
+  },
+  "order": 30,
+  "subtitle": {
+    "zh": "钢琴与吉他 · 六线谱",
+    "en": "Piano & guitar · TAB"
+  },
+  "author": {
+    "zh": "斯科特·乔普林",
+    "en": "Scott Joplin"
+  },
+  "categories": [
+    "guitar"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "Solace (1909), Mutopia No. 482, Magnus Lewis-Smith (public domain)",
+    "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=482",
+    "adaptation": {
+      "zh": "保留原钢琴谱的右手声部，将左手的哈巴涅拉节奏改编为标准调弦的尼龙弦吉他六线谱。反复段完整写出。",
+      "en": "The piano retains the original right-hand part. A nylon-string guitar in standard tuning takes the habanera rhythm of the left hand, written in TAB. Repeats are written out."
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "fb9f872142f1d634678572733b1087b2e739bd57ee07dc99f0d1db8b1f55a8eb",
+    "bytes": 3348
+  }
+}

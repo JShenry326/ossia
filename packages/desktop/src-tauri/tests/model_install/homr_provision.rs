@@ -22,15 +22,17 @@ async fn cancelled_download_does_not_install() {
     let stage = tempfile::tempdir().unwrap();
     let (sender, receiver) = tokio::sync::watch::channel(false);
     sender.send(true).unwrap();
-    assert!(prepare(
-        stage.path(),
-        stage.path(),
-        ossia_types::UpdateSource::Github,
-        receiver,
-        Arc::new(|_| {})
-    )
-    .await
-    .is_err());
+    assert!(
+        prepare(
+            stage.path(),
+            stage.path(),
+            ossia_types::UpdateSource::Github,
+            receiver,
+            Arc::new(|_| {})
+        )
+        .await
+        .is_err()
+    );
     assert_eq!(fs::read_dir(stage.path()).unwrap().count(), 0);
 }
 
@@ -45,22 +47,26 @@ fn extraction_rejects_unexpected_names_and_sizes() {
     zip.write_all(b"abc").unwrap();
     zip.finish().unwrap();
     let (_sender, cancelled) = tokio::sync::watch::channel(false);
-    assert!(extract(
-        &archive,
-        &stage.path().join("wrong"),
-        "other.onnx",
-        3,
-        &cancelled
-    )
-    .is_err());
-    assert!(extract(
-        &archive,
-        &stage.path().join("wrong"),
-        "model.onnx",
-        4,
-        &cancelled
-    )
-    .is_err());
+    assert!(
+        extract(
+            &archive,
+            &stage.path().join("wrong"),
+            "other.onnx",
+            3,
+            &cancelled
+        )
+        .is_err()
+    );
+    assert!(
+        extract(
+            &archive,
+            &stage.path().join("wrong"),
+            "model.onnx",
+            4,
+            &cancelled
+        )
+        .is_err()
+    );
     let output = stage.path().join("right");
     extract(&archive, &output, "model.onnx", 3, &cancelled).unwrap();
     assert_eq!(fs::read(output).unwrap(), b"abc");

@@ -76,7 +76,12 @@ pub async fn serve(config: Config) -> Result<()> {
             || uri.query().is_some()
             || origin.ends_with('/')
         {
-            return Err(startup_error("configuration", invalid("development Origin must be an explicit loopback HTTP origin without trailing slash")));
+            return Err(startup_error(
+                "configuration",
+                invalid(
+                    "development Origin must be an explicit loopback HTTP origin without trailing slash",
+                ),
+            ));
         }
     }
     let library = ossia_library::Library::open(&config.home)
@@ -157,7 +162,7 @@ pub async fn serve(config: Config) -> Result<()> {
                     ErrorCode::RuntimeUnavailable,
                     format!("cannot bind requested loopback IPv6 port {port}: {error}"),
                 ),
-            ))
+            ));
         }
     };
     let engine = crate::RuntimeEngine::new(
@@ -311,16 +316,6 @@ pub async fn ensure_runtime_owned(
     ensure_runtime_inner(config, executable, Some(parent_pid)).await
 }
 
-fn child_start_timeout(parent_pid: Option<u32>, client_1809: bool) -> Duration {
-    // A cold engine check after an upgrade took nearly 100s on Windows 10 1809.
-    // Keep the original deadline for CLI launches and library lock contention.
-    if client_1809 && parent_pid.is_some() {
-        Duration::from_secs(120)
-    } else {
-        Duration::from_secs(15)
-    }
-}
-
 async fn ensure_runtime_inner(
     config: &Config,
     executable: &Path,
@@ -335,7 +330,6 @@ async fn ensure_runtime_inner(
         _ => {}
     }
     let deadline = Instant::now() + Duration::from_secs(15);
-    let timeout = child_start_timeout(parent_pid, ossia_process::is_windows_1809_client());
     loop {
         let mut builder = tempfile::Builder::new();
         builder.prefix("ossia-startup-").suffix(".log");
@@ -417,12 +411,11 @@ async fn ensure_runtime_inner(
                 }
                 break;
             }
-            if started.elapsed() > timeout {
+            if started.elapsed() > Duration::from_secs(15) {
                 return Err(AppError::new(
                     ErrorCode::RuntimeUnavailable,
                     format!(
-                        "timed out waiting for the local runtime after {} seconds",
-                        timeout.as_secs()
+                        "runtime failed to start or another process holds the library; child exit: {exit:?}"
                     ),
                 ));
             }

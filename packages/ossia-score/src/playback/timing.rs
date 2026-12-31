@@ -1,5 +1,5 @@
-use super::{unsupported, MeasureTime, MidiCluster};
-use crate::{measure_ticks, MidiDivision, MidiFile};
+use super::{MeasureTime, MidiCluster, unsupported};
+use crate::{MidiDivision, MidiFile, measure_ticks};
 use ossia_types::AppError;
 use std::collections::BTreeMap;
 
@@ -17,7 +17,18 @@ pub fn playback_lead_in_ms(source: &str) -> u32 {
     words
         .windows(9)
         .find_map(|w| {
-            let [r"\new", "Devnull", "{", r"\grace", "{", "s4", "*", ratio, "}"] = w else {
+            let [
+                r"\new",
+                "Devnull",
+                "{",
+                r"\grace",
+                "{",
+                "s4",
+                "*",
+                ratio,
+                "}",
+            ] = w
+            else {
                 return None;
             };
             ratio.strip_suffix("/225")?.parse::<u32>().ok()
@@ -60,40 +71,162 @@ fn pickup_ticks(source: &str, ppqn: u64) -> Option<u64> {
     if !source.contains(r"\partial") {
         return None;
     }
-    let tokens = crate::tokenize(source);
-    let mut pickup = None;
-    for (i, _) in tokens
+    let syntax = crate::index::Syntax::new(source);
+    if syntax.malformed {
+        return None;
+    }
+    let mut definitions = BTreeMap::new();
+    let mut last = None;
+    for assignment in syntax.assignments() {
+        let opening = opening(
+            &syntax,
+            assignment.rhs..assignment.end,
+            &definitions,
+            ppqn,
+            0,
+        );
+        last = Some((assignment.end, opening));
+        definitions.insert(assignment.name, opening);
+    }
+    let end = syntax.tokens.len();
+    let start = syntax
+        .tokens
         .iter()
         .enumerate()
-        .filter(|(_, token)| token.command() == Some("partial"))
-    {
-        let mut args = tokens[i + 1..].iter().filter(|token| !token.trivia());
-        let raw = &args.next()?.raw;
-        let digits = raw.trim_end_matches('.');
-        let denominator: u64 = digits.parse().ok()?;
-        let dots = u32::try_from(raw.len().checked_sub(digits.len())?).ok()?;
-        let factor = 1u64.checked_shl(dots)?;
-        let mut numerator = ppqn
-            .checked_mul(4)?
-            .checked_mul(factor.checked_mul(2)?.checked_sub(1)?)?;
-        let mut denominator = denominator.checked_mul(factor)?;
-        // MusicXML pickups use scaled durations such as \partial 32*12.
-        if args.next().is_some_and(|t| t.raw == "*") {
-            let scale = args.next()?.raw.as_str();
-            let (n, d) = scale.split_once('/').unwrap_or((scale, "1"));
-            numerator = numerator.checked_mul(n.trim().parse().ok()?)?;
-            denominator = denominator.checked_mul(d.trim().parse().ok()?)?;
-        }
-        if numerator == 0 || denominator == 0 || numerator % denominator != 0 {
-            return None;
-        }
-        let ticks = numerator / denominator;
-        if pickup.is_some_and(|previous| previous != ticks) {
-            return None;
-        }
-        pickup = Some(ticks);
+        .find(|(i, t)| syntax.depth[*i] == 0 && t.command() == Some("score"))
+        .map(|(i, _)| i)
+        .or_else(|| last.map(|(end, _)| end))
+        .unwrap_or(0);
+    if start == end {
+        return last?.1?.pickup;
     }
-    pickup
+    opening(&syntax, start..end, &definitions, ppqn, 0)?.pickup
+}
+
+/// The main clock advances on notes, rests and skips, but not on grace
+/// expressions. Cache this prefix per definition to avoid expanding references.
+#[derive(Clone, Copy, Default)]
+struct Opening {
+    pickup: Option<u64>,
+    advanced: bool,
+}
+
+impl Opening {
+    fn merge(&mut self, other: Self) -> Option<()> {
+        if let Some(ticks) = other.pickup
+            && self.pickup.replace(ticks).is_some_and(|old| old != ticks)
+        {
+            return None;
+        }
+        self.advanced |= other.advanced;
+        Some(())
+    }
+}
+
+fn opening(
+    syntax: &crate::index::Syntax,
+    range: std::ops::Range<usize>,
+    definitions: &BTreeMap<String, Option<Opening>>,
+    ppqn: u64,
+    depth: usize,
+) -> Option<Opening> {
+    use crate::TokenKind;
+    if depth > 64 {
+        return None;
+    }
+    let tokens = &syntax.tokens;
+    let mut result = Opening::default();
+    let mut i = range.start;
+    while i < range.end && !result.advanced {
+        let t = &tokens[i];
+        if t.mode == crate::Mode::Text {
+            i += 1;
+            continue;
+        }
+        if t.raw == "<<" {
+            for (start, end) in
+                syntax.branches_with_references(i, |name| definitions.contains_key(name))?
+            {
+                result.merge(opening(syntax, start..end, definitions, ppqn, depth + 1)?)?;
+            }
+            i = syntax.close[i]? + 1;
+            continue;
+        }
+        match t.command() {
+            Some("partial") => result.merge(Opening {
+                pickup: Some(partial_duration(&tokens[i + 1..range.end], ppqn)?),
+                advanced: false,
+            })?,
+            Some("grace" | "acciaccatura" | "appoggiatura" | "slashedGrace" | "slashed-grace") => {
+                let arg = tokens.get(i + 1)?;
+                i = if arg.kind == TokenKind::ChordO {
+                    i + 2
+                        + tokens[i + 1..range.end]
+                            .iter()
+                            .position(|t| t.kind == TokenKind::ChordC)?
+                } else if arg.kind == TokenKind::Note
+                    || arg.kind == TokenKind::Rest
+                    || arg.kind == TokenKind::Skip
+                {
+                    i + 2
+                } else {
+                    syntax.expression(i + 1, range.end)?.1
+                };
+                continue;
+            }
+            Some("layout" | "midi" | "header" | "paper" | "with")
+                if tokens.get(i + 1).is_some_and(|t| t.raw == "{") =>
+            {
+                i = syntax.close[i + 1]?
+            }
+            Some("relative" | "fixed" | "key" | "transposition")
+                if tokens.get(i + 1).is_some_and(|t| t.kind == TokenKind::Note) =>
+            {
+                i += 1
+            }
+            Some("transpose") => i += 2,
+            Some("skip") => result.advanced = true,
+            Some(name) => {
+                if let Some(value) = definitions.get(name) {
+                    result.merge((*value)?)?;
+                }
+            }
+            None if matches!(
+                t.kind,
+                TokenKind::Note | TokenKind::Rest | TokenKind::Drum | TokenKind::Skip
+            ) =>
+            {
+                result.advanced = true
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    Some(result)
+}
+
+fn partial_duration(tokens: &[crate::Token], ppqn: u64) -> Option<u64> {
+    let mut args = tokens.iter();
+    let raw = &args.next()?.raw;
+    let digits = raw.trim_end_matches('.');
+    let denominator: u64 = digits.parse().ok()?;
+    let dots = u32::try_from(raw.len().checked_sub(digits.len())?).ok()?;
+    let factor = 1u64.checked_shl(dots)?;
+    let mut numerator = ppqn
+        .checked_mul(4)?
+        .checked_mul(factor.checked_mul(2)?.checked_sub(1)?)?;
+    let mut denominator = denominator.checked_mul(factor)?;
+    // MusicXML pickups use scaled durations such as \partial 32*12.
+    if args.next().is_some_and(|t| t.raw == "*") {
+        let scale = args.next()?.raw.as_str();
+        let (n, d) = scale.split_once('/').unwrap_or((scale, "1"));
+        numerator = numerator.checked_mul(n.trim().parse().ok()?)?;
+        denominator = denominator.checked_mul(d.trim().parse().ok()?)?;
+    }
+    if numerator == 0 || denominator == 0 || numerator % denominator != 0 {
+        return None;
+    }
+    Some(numerator / denominator)
 }
 
 pub(super) fn ppqn(midi: &MidiFile) -> Result<u64, AppError> {

@@ -41,10 +41,12 @@ fn releases_zero_velocity_and_running_status_have_exact_times() {
     assert_eq!(report.status, AnalysisStatus::Complete);
     assert_eq!(report.notes.len(), 2);
     assert_eq!(report.notes[1].start, Some(QuarterTime::new(1, 1).unwrap()));
-    assert!(report
-        .notes
-        .iter()
-        .all(|n| n.duration == Some(QuarterTime::new(1, 1).unwrap())));
+    assert!(
+        report
+            .notes
+            .iter()
+            .all(|n| n.duration == Some(QuarterTime::new(1, 1).unwrap()))
+    );
 }
 #[test]
 fn overlapping_and_unreleased_notes_do_not_claim_duration() {
@@ -229,8 +231,10 @@ lower = \fixed c { c4 }
     assert_eq!(index.staves[1].voices, ["lower"]);
     let analysis = analyze_source(source);
     assert!(analysis.events.is_empty());
-    assert!(analysis
-        .reasons
-        .iter()
-        .any(|reason| reason.contains(r"\fixed")));
+    assert!(
+        analysis
+            .reasons
+            .iter()
+            .any(|reason| reason.contains(r"\fixed"))
+    );
 }

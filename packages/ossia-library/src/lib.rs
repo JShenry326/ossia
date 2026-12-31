@@ -15,7 +15,7 @@ mod music;
 mod output;
 mod recovery;
 mod snapshot;
-pub use snapshot::CopiedScore;
+pub use snapshot::{CopiedScore, PackageCapture, ScorePackage};
 mod storage;
 mod storage_manager;
 #[cfg(test)]
@@ -28,13 +28,13 @@ pub use website::{WebsiteDocument, WebsiteImport};
 pub use import_diagnostics::add_recognition_render_diagnostics;
 pub use ossia_engine::{CompileOptions, Engine, RunContext};
 pub use ossia_types::*;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::{
     fs::{self, File},
     path::Path,
     sync::Mutex,
 };
-use storage::{atomic_write, Store};
+use storage::{Store, atomic_write};
 
 pub use api::{
     BeginEditRequest, CheckRequest, CommitRequest, EngineBackend, ImportRequest, RestoreRequest,
@@ -128,7 +128,7 @@ impl Library {
         expect: Option<&MusicExpectation>,
         context: &RunContext,
     ) -> Result<ImportOutcome> {
-        self.import_checked(engine, request, expect, None, None, context)
+        self.import_checked(engine, request, expect, None, context)
     }
 
     /// Import and optionally verify against an immutable reference performance.
@@ -139,7 +139,7 @@ impl Library {
         reference: Option<&ReferenceMusic>,
         context: &RunContext,
     ) -> Result<ImportOutcome> {
-        self.import_checked(engine, request, None, reference, None, context)
+        self.import_checked(engine, request, None, reference, context)
     }
 
     fn import_checked(
@@ -148,7 +148,6 @@ impl Library {
         request: ImportRequest<'_>,
         expect: Option<&MusicExpectation>,
         reference: Option<&ReferenceMusic>,
-        website: Option<&WebsiteImport>,
         context: &RunContext,
     ) -> Result<ImportOutcome> {
         context.check()?;
@@ -297,9 +296,6 @@ impl Library {
         let now = db::now();
         tx.execute("INSERT INTO documents(document_id,title,input_format,source_path,initial_hash,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?6)",
             params![id.to_string(),request.title,db::encode(&request.format)?,relative,hash.to_string(),now]).map_err(storage_error)?;
-        if let Some(website) = website {
-            website::record(&tx, id, website)?;
-        }
         if svg {
             db::record_render(&tx, id, &render)?;
             db::set_current_render(&tx, id, &render)?;

@@ -1,5 +1,5 @@
 use ossia_engine::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fs;
 #[cfg(unix)]
 use std::{
@@ -16,20 +16,52 @@ const SOURCE: &str = "\\version \"2.26.0\"\n\\score { { c'1 } \\layout {} }\n";
 fn import_report_distinguishes_unavailable_measure_count_from_zero() {
     let f = fixture();
     for (source, expected) in [
-        ("Music = { c'1 | d'1 | } \\score { \\new Staff \\Music }", json!(2)),
-        ("Music = { c'1 | d'1 } \\score { \\new Staff \\Music }", json!(2)),
-        ("Music = { \\repeat unfold 2 { c'1 | } } \\score { \\new Staff \\Music }", Value::Null),
-        ("Unused = { c1 | c1 | c1 | } Music = { c'1 | } \\score { \\new Staff \\Music }", json!(1)),
-        ("Upper = { c'1 | } Lower = { c1 } \\score { << \\new Staff \\Upper \\new Staff \\Lower >> }", json!(1)),
+        (
+            "Music = { c'1 | d'1 | } \\score { \\new Staff \\Music }",
+            json!(2),
+        ),
+        (
+            "Music = { c'1 | d'1 } \\score { \\new Staff \\Music }",
+            json!(2),
+        ),
+        (
+            "Music = { \\repeat unfold 2 { c'1 | } } \\score { \\new Staff \\Music }",
+            Value::Null,
+        ),
+        (
+            "Unused = { c1 | c1 | c1 | } Music = { c'1 | } \\score { \\new Staff \\Music }",
+            json!(1),
+        ),
+        (
+            "Upper = { c'1 | } Lower = { c1 } \\score { << \\new Staff \\Upper \\new Staff \\Lower >> }",
+            json!(1),
+        ),
     ] {
-        let report = f.engine.convert(source.as_bytes(), InputFormat::Ly, None, &RunContext::default()).unwrap();
+        let report = f
+            .engine
+            .convert(
+                source.as_bytes(),
+                InputFormat::Ly,
+                None,
+                &RunContext::default(),
+            )
+            .unwrap();
         let report = serde_json::to_value(report).unwrap();
         assert_eq!(report["measures"], expected, "{source}");
-        assert_eq!(report["measureCountReason"].is_string(), expected.is_null(), "{source}");
+        assert_eq!(
+            report["measureCountReason"].is_string(),
+            expected.is_null(),
+            "{source}"
+        );
         assert_eq!(report["modelsUsed"], json!([]));
         let mut older = report;
         older.as_object_mut().unwrap().remove("modelsUsed");
-        assert!(serde_json::from_value::<ImportReport>(older).unwrap().models_used.is_none());
+        assert!(
+            serde_json::from_value::<ImportReport>(older)
+                .unwrap()
+                .models_used
+                .is_none()
+        );
     }
 }
 
@@ -264,24 +296,29 @@ fn import_confirmation_handles_progress_and_converter_failures() {
             .unwrap()
             .confirmed
     );
-    assert!(f
-        .engine
-        .convert(b"other loss", InputFormat::MusicXml, Some(&token), &context)
-        .is_err());
+    assert!(
+        f.engine
+            .convert(b"other loss", InputFormat::MusicXml, Some(&token), &context)
+            .is_err()
+    );
     let negative = f
         .engine
         .convert(b"negative", InputFormat::MusicXml, None, &context)
         .unwrap();
     assert_eq!(negative.status, ImportStatus::NeedsConfirmation);
     assert!(negative.source.is_some());
-    assert!(negative
-        .losses
-        .iter()
-        .any(|loss| loss.contains("Negative skip")));
-    assert!(negative
-        .diagnostics
-        .iter()
-        .any(|diagnostic| diagnostic.message.contains("Negative skip")));
+    assert!(
+        negative
+            .losses
+            .iter()
+            .any(|loss| loss.contains("Negative skip"))
+    );
+    assert!(
+        negative
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.message.contains("Negative skip"))
+    );
     let negative_token = negative.confirmation.clone().unwrap();
     assert!(
         f.engine
@@ -427,10 +464,12 @@ fn invalid_resource_inventories_fail_without_running_tools() {
             }]
         });
         fs::write(dir.path().join("resources.json"), inventory.to_string()).unwrap();
-        assert!(Engine::verify(dir.path(), dir.path(), &context)
-            .unwrap_err()
-            .message
-            .contains("damaged"));
+        assert!(
+            Engine::verify(dir.path(), dir.path(), &context)
+                .unwrap_err()
+                .message
+                .contains("damaged")
+        );
     }
 }
 
@@ -581,18 +620,22 @@ fn prepared_resource_verification_checks_versions_tools_and_build_identity() {
     let mut other = target.clone();
     other["engineBuildId"] = json!("other-build");
     write_inventory(root, &other);
-    assert!(Engine::verify(root, &scratch, &RunContext::default())
-        .unwrap_err()
-        .message
-        .contains("locked build"));
+    assert!(
+        Engine::verify(root, &scratch, &RunContext::default())
+            .unwrap_err()
+            .message
+            .contains("locked build")
+    );
     let musicxml2ly = target["tools"]["musicxml2ly"].as_object().unwrap().clone();
     let arg = musicxml2ly["args"].as_array().unwrap()[0].as_str().unwrap();
     fs::remove_file(root.join(arg)).unwrap();
     write_inventory(root, &target);
-    assert!(Engine::verify(root, &scratch, &RunContext::default())
-        .unwrap_err()
-        .message
-        .contains("tool is missing"));
+    assert!(
+        Engine::verify(root, &scratch, &RunContext::default())
+            .unwrap_err()
+            .message
+            .contains("tool is missing")
+    );
     assert!(fs::read_dir(&scratch).unwrap().next().is_none());
 }
 
@@ -622,10 +665,12 @@ fn migration_without_a_python_converter_reports_review_and_refusal() {
     let report = f.engine.migrate_lilypond(input, &context).unwrap();
     assert_eq!(report.status, ImportStatus::NeedsConfirmation);
     assert!(report.losses.iter().any(|s| s.contains("subdivideBeams")));
-    assert!(report
-        .diagnostics
-        .iter()
-        .any(|d| d.severity == Severity::Warning));
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Warning)
+    );
     assert!(report.confirmation.is_some());
     assert_eq!(report.input_hash, ContentHash::of(input));
     assert_eq!(
@@ -638,14 +683,17 @@ fn migration_without_a_python_converter_reports_review_and_refusal() {
     assert_eq!(report.status, ImportStatus::Refused);
     assert!(report.confirmation.is_none());
     assert!(report.blocking.iter().any(|s| s.contains("2.25.25")));
-    assert!(report
-        .diagnostics
-        .iter()
-        .any(|d| d.severity == Severity::Error));
-    assert!(f
-        .engine
-        .migrate_lilypond(b"\\version \"2.13.0\"", &context)
-        .is_err());
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Error)
+    );
+    assert!(
+        f.engine
+            .migrate_lilypond(b"\\version \"2.13.0\"", &context)
+            .is_err()
+    );
     context.cancellation.cancel();
     assert_eq!(
         f.engine.migrate_lilypond(input, &context).unwrap_err().code,
@@ -663,7 +711,8 @@ fn ordinary_lilypond_import_migrates_all_supported_versions() {
             .convert(input, InputFormat::Ly, confirmation, &context)
     };
     for version in [
-        "2.14.0", "2.16.0", "2.22.2", "2.23.99", "2.24.0", "2.24.4", "2.25.1", "2.26.0", "2.27.5",
+        "2.14", "2.24", "2.14.0", "2.16.0", "2.22.2", "2.23.99", "2.24.0", "2.24.4", "2.25.1",
+        "2.26.0", "2.27.5",
     ] {
         let input = format!("\\version \"{version}\"\r\n{{ c'4 }}");
         let report = convert(input.as_bytes(), None).unwrap();
@@ -707,4 +756,72 @@ fn ordinary_lilypond_import_migrates_all_supported_versions() {
         convert(stopped, Some(token)).unwrap_err().code,
         ErrorCode::ImportRefused
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn staff_timing_import_preserves_music_and_requires_review() {
+    let f = fixture();
+    let music = r#"\score { << \new Staff = "Lead" { \repeat volta 2 { c1 | r2. | r2. | } c1 } \new Staff = "Bass" { \repeat volta 2 { c1 | c1 | c1 | } c1 } >> }"#;
+    let input = format!("\\version \"{LILYPOND_VERSION}\"\n{music}");
+    let report = f
+        .engine
+        .convert(
+            input.as_bytes(),
+            InputFormat::Ly,
+            None,
+            &RunContext::default(),
+        )
+        .unwrap();
+    assert_eq!(report.status, ImportStatus::NeedsConfirmation);
+    assert!(report.losses[0].contains("measures 2–3"));
+    assert!(report.losses[0].contains("repeat ends at measure 3"));
+    let migration = f
+        .engine
+        .migrate_lilypond(input.as_bytes(), &RunContext::default())
+        .unwrap();
+    assert_eq!(migration.status, report.status);
+    assert_eq!(migration.losses, report.losses);
+    assert!(report.diagnostics[0].position.is_some());
+    let confirmed = f
+        .engine
+        .convert(
+            input.as_bytes(),
+            InputFormat::Ly,
+            report.confirmation.as_ref(),
+            &RunContext::default(),
+        )
+        .unwrap();
+    assert!(confirmed.confirmed);
+    assert_eq!(confirmed.source.unwrap(), input);
+}
+
+#[cfg(unix)]
+#[test]
+fn staff_timing_warnings_follow_numeric_measure_order() {
+    let f = fixture();
+    let music = format!(
+        r#"\version "{LILYPOND_VERSION}"
+    \score {{ <<
+       \new Staff {{ \repeat volta 2 {{ c1 | d2. | }} {} e2. | }}
+       \new Staff {{ \repeat volta 2 {{ c1 | d1 | }} {} e1 | }}
+    >> }}"#,
+        "c1 | ".repeat(7),
+        "d1 | ".repeat(7)
+    );
+    let report = f
+        .engine
+        .convert(
+            music.as_bytes(),
+            InputFormat::Ly,
+            None,
+            &RunContext::default(),
+        )
+        .unwrap();
+    assert!(
+        report.losses[0].contains("measure 2:"),
+        "{:?}",
+        report.losses
+    );
+    assert!(report.losses[1].contains("measure 10:"));
 }

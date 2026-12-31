@@ -4,6 +4,7 @@ use ossia_score::SourceMap;
 use ossia_types::{AppError, ErrorCode};
 
 mod attributes;
+mod credits;
 mod diagnostics;
 mod directions;
 mod events;

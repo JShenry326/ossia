@@ -279,6 +279,7 @@ export function ScoreCard({
                       className="score-icon-button"
                       aria-label={t('qrCodeAction')}
                       disabled={busy}
+                      onFocus={() => setQrOpen(true)}
                       onPointerDown={(event) => {
                         // Keep the hover preview open without moving keyboard focus.
                         if (event.pointerType === 'mouse') event.preventDefault();

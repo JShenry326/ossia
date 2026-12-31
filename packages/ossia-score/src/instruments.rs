@@ -1,7 +1,7 @@
 use crate::MidiFile;
 pub use ossia_types::{
-    sample_for_name as named_sample_instrument, sample_for_program as program_sample_instrument,
-    SampleInstrument,
+    SampleInstrument, sample_for_name as named_sample_instrument,
+    sample_for_program as program_sample_instrument,
 };
 
 /// Select a sample bank from explicit metadata, defaulting to piano.

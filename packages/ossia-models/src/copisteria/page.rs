@@ -1,10 +1,10 @@
 //! Run the local detector and context model for one grayscale page.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{
-    assign_staff, box_staves, build_box_systems, build_ink_systems, fill_box_gaps, ink_mask,
-    ink_staves, interpret_context, merge_detections, missed_bar_lines, page_features, read_context,
-    snap_box_bars, systems::build_ink_systems_with_cuts, unframe_page, BoxStaff, BoxSystem,
-    Evidence, ModelMetadata, Reading, Symbol, SymbolDetector,
+    BoxStaff, BoxSystem, Evidence, ModelMetadata, Reading, Symbol, SymbolDetector, assign_staff,
+    box_staves, build_box_systems, build_ink_systems, fill_box_gaps, ink_mask, ink_staves,
+    interpret_context, merge_detections, missed_bar_lines, page_features, read_context,
+    snap_box_bars, systems::build_ink_systems_with_cuts, unframe_page,
 };
 use anyhow::{Context, Result};
 use std::{collections::BTreeMap, path::Path};

@@ -61,11 +61,11 @@ pub fn resolve_locator(index: &ScoreIndex, locator: &Locator) -> Result<LocatedR
                 );
             }
         }
-        if locator.voice.is_none() {
-            if let Some(display) = index.display.by_staff.get(&staff.staff_index) {
-                spans.extend(display.iter().filter(in_range).map(|m| m.span));
-                spans.sort_by_key(|span| span.byte_start);
-            }
+        if locator.voice.is_none()
+            && let Some(display) = index.display.by_staff.get(&staff.staff_index)
+        {
+            spans.extend(display.iter().filter(in_range).map(|m| m.span));
+            spans.sort_by_key(|span| span.byte_start);
         }
     }
     let capability = if reason.is_some() {

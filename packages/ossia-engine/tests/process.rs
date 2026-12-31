@@ -37,12 +37,14 @@ fn process_log_uses_log_directory_and_is_removed() {
         }
         assert_eq!(fs::read_dir(&logs).unwrap().count(), 1);
         assert!(!scratch.path().join("process.log").exists());
-        assert!(worker
-            .join()
-            .unwrap()
-            .unwrap()
-            .log
-            .contains("process-log-test"));
+        assert!(
+            worker
+                .join()
+                .unwrap()
+                .unwrap()
+                .log
+                .contains("process-log-test")
+        );
         assert_eq!(fs::read_dir(&logs).unwrap().count(), 0);
     });
 }
@@ -93,69 +95,6 @@ fn engine_executable_paths_do_not_use_windows_verbatim_prefixes() {
 
 #[cfg(windows)]
 #[test]
-fn guile_jit_workaround_only_applies_to_1809_clients_without_an_override() {
-    for (client_1809, inherited, expected) in [
-        (true, None, Some("-1")),
-        (true, Some("1000"), None),
-        (true, Some(""), None),
-        (false, None, None),
-    ] {
-        let mut command = Command::new("lilypond.exe");
-        configure_guile(
-            &mut command,
-            client_1809,
-            inherited.map(std::ffi::OsStr::new),
-        );
-        let setting = command
-            .get_envs()
-            .find(|(key, _)| *key == "GUILE_JIT_THRESHOLD")
-            .map(|(_, value)| value.unwrap().to_str().unwrap());
-        assert_eq!(
-            setting, expected,
-            "client {client_1809}, override {inherited:?}"
-        );
-    }
-}
-
-#[cfg(windows)]
-#[test]
-fn bundled_python_can_find_the_desktop_runtime() {
-    let root = tempfile::tempdir().unwrap();
-    let scratch = Scratch::new(root.path()).unwrap();
-    let executable = std::env::current_exe().unwrap();
-    let python = root.path().join("python.exe");
-    fs::copy(&executable, &python).unwrap();
-    let inherited = std::env::var_os("PATH").unwrap();
-    let output = run(
-        &python,
-        &[],
-        &[
-            "--ignored",
-            "--exact",
-            "process::tests::fixture_python_path",
-        ],
-        &scratch,
-        None,
-        &RunContext::new(Duration::from_secs(5)),
-    )
-    .unwrap();
-    assert!(output.success, "{}", output.log);
-    let path = fs::read_to_string(scratch.path().join("python-path")).unwrap();
-    let mut dirs = std::env::split_paths(&path);
-    assert_eq!(dirs.next().unwrap(), executable.parent().unwrap());
-    assert!(dirs.eq(std::env::split_paths(&inherited)));
-    assert_eq!(std::env::var_os("PATH").unwrap(), inherited);
-}
-
-#[cfg(windows)]
-#[test]
-#[ignore = "subprocess fixture for the bundled Python runtime"]
-fn fixture_python_path() {
-    fs::write("python-path", std::env::var("PATH").unwrap()).unwrap();
-}
-
-#[cfg(windows)]
-#[test]
 fn scratch_fontconfig_uses_system_fonts_and_isolated_cache() {
     let root = tempfile::tempdir().unwrap();
     let scratch = Scratch::new(root.path()).unwrap();
@@ -199,9 +138,11 @@ fn fixture_fontconfig() {
     );
     let expected = std::env::current_dir().unwrap().join("fonts.conf");
     assert_eq!(configured, expected);
-    assert!(fs::read_to_string(expected)
-        .unwrap()
-        .contains("<cachedir prefix=\"xdg\">fontconfig</cachedir>"));
+    assert!(
+        fs::read_to_string(expected)
+            .unwrap()
+            .contains("<cachedir prefix=\"xdg\">fontconfig</cachedir>")
+    );
     println!("fontconfig-ok");
 }
 

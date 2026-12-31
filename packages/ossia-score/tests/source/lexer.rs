@@ -1,4 +1,4 @@
-use ossia_score::{build_index, serialize, tokenize, TokenKind};
+use ossia_score::{TokenKind, build_index, serialize, tokenize};
 
 #[test]
 fn text_blocks_do_not_hide_subsequent_music() {
@@ -8,7 +8,9 @@ fn text_blocks_do_not_hide_subsequent_music() {
         r"\paper { }",
     ] {
         for score in [r"\new Staff \Music", r"\new Staff { \new Voice \Music }"] {
-            let source = format!("\u{feff}{prefix}\r\nUnused = {{ r1 | }}\r\nMusic = {{ \\clef treble \\time 4/4 c4 d e f | g4 a b c' | }}\r\n\\score {{ {score} \\layout {{ }} }}");
+            let source = format!(
+                "\u{feff}{prefix}\r\nUnused = {{ r1 | }}\r\nMusic = {{ \\clef treble \\time 4/4 c4 d e f | g4 a b c' | }}\r\n\\score {{ {score} \\layout {{ }} }}"
+            );
             let tokens = tokenize(&source);
             assert_eq!(serialize(&tokens), source);
             assert_eq!(

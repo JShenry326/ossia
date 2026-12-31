@@ -1,7 +1,7 @@
 use crate::read_performance_midi;
 use midly::{
-    num::{u15, u28, u4, u7},
     Format, Header, MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind,
+    num::{u4, u7, u15, u28},
 };
 
 fn melody(programs_and_notes: &[(u8, u8, u8)]) -> Vec<u8> {
@@ -370,9 +370,11 @@ fn drum_kit_changes_are_reported_without_assuming_melodic_programs() {
     )
     .unwrap();
     assert_eq!(performance.notes.len(), 3);
-    assert!(losses
-        .iter()
-        .any(|loss| loss.contains("kit programs") && loss.contains("25") && loss.contains("40")));
+    assert!(
+        losses.iter().any(|loss| loss.contains("kit programs")
+            && loss.contains("25")
+            && loss.contains("40"))
+    );
 }
 
 #[test]
@@ -498,7 +500,7 @@ fn gm_program_lookup_matches_only_complete_midi_instrument_names() {
 
 #[test]
 fn sample_catalog_does_not_confuse_named_banks_and_gm_identity() {
-    use ossia_types::{gm_program_name, sample_for_name, sample_for_program, SampleInstrument};
+    use ossia_types::{SampleInstrument, gm_program_name, sample_for_name, sample_for_program};
     for (name, bank) in [
         (" UKE ", SampleInstrument::Ukulele),
         ("木吉他", SampleInstrument::Guitar),

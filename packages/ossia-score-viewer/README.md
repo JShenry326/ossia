@@ -40,8 +40,11 @@ matching the engraving. It is cleared when the player unmounts.
 
 The viewer shares the editor toolbar, help, appearance settings and export
 preview. Visitors can adjust export settings in memory and preview local
-drawings. Closing the dialog clears the PDF password. Version changes,
-sound edits and file export are disabled. The full-page stylesheet
+drawings. Closing the dialog clears the PDF password. Scores with a published
+package download the published `.ossia` file directly by default. Selecting
+annotations or drawings adds just those items in a browser worker. Practice
+settings stay out of the file. Other formats are preview-only. Version changes and
+sound edits are disabled. The full-page stylesheet
 sets document sizing, theme and scrolling.
 Shortcuts apply to the current document. Use one full-page viewer per document.
 

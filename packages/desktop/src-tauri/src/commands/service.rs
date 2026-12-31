@@ -1,9 +1,9 @@
 use crate::{
-    config,
+    Management, config,
     runtime::{snapshot, snapshot_from_discovery, stop_runtime},
-    storage, Management,
+    storage,
 };
-use ossia_backend::{server, AppError, DoctorReport, ErrorCode, ManagementSnapshot, Result};
+use ossia_backend::{AppError, DoctorReport, ErrorCode, ManagementSnapshot, Result, server};
 
 #[tauri::command]
 pub(crate) async fn management_status(
@@ -62,7 +62,7 @@ async fn open_directory(home: std::path::PathBuf) -> Result<()> {
 fn open_in_file_manager(directory: &std::path::Path) -> Result<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::{
-        Shell::{ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW},
+        Shell::{SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW},
         WindowsAndMessaging::SW_SHOWNORMAL,
     };
 

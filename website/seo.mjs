@@ -39,7 +39,7 @@ const pages = {
   '/faq/': {
     en: [
       'Ossia Help',
-      'Learn how to install Ossia, connect AI agents, transcribe PDFs and audio, manage scores, practice and choose local or online models.',
+      'Learn how to install Ossia, connect AI agents, transcribe PDFs and audio, manage scores, practice, choose local models and protect your files.',
     ],
     zh: [
       '使用帮助 | Ossia',
@@ -231,13 +231,19 @@ export function localize(html, filename, lang, scores) {
 
 // Only group verified editions of the same work. Titles alone are ambiguous.
 const editions = [
+  ['fur-elise', 'fur-elise-jianpu'],
   ['bach-bwv-846-jianpu', 'bach-bwv-846-harmony'],
   ['bach-bwv-208', 'bach-bwv-208-duet'],
 ];
 
 const composers = new Map([
+  ['Erik Satie', ['萨蒂', 'Satie']],
+  ['Scott Joplin', ['乔普林', 'Joplin']],
+  ['Fernando Sor', ['索尔', 'Sor']],
+  ['Wolfgang Amadeus Mozart', ['莫扎特', 'Mozart']],
   ['Johann Sebastian Bach', ['巴赫', 'Bach']],
   ['Ludwig van Beethoven', ['贝多芬', 'Beethoven']],
+  ['Frédéric Chopin', ['肖邦', 'Chopin']],
   ['Johann Pachelbel', ['帕赫贝尔', 'Pachelbel']],
   ['Ryuichi Sakamoto', ['坂本龙一', 'Ryuichi Sakamoto']],
   ['Victor Butzelaar', ['Victor Butzelaar', 'Victor Butzelaar']],

@@ -1,7 +1,7 @@
 use ossia_score::{Mode, TokenKind};
 use std::ops::Range;
 
-/// Read consistent top-level three-part declarations, ignoring comments and strings.
+/// Read consistent top-level declarations (missing patch means zero), ignoring comments and strings.
 pub fn declared_version(source: &str) -> Result<([u32; 3], String), String> {
     inspect(source, |_| {})
 }
@@ -30,16 +30,24 @@ fn inspect(
         let v = tokens
             .next()
             .filter(|t| t.kind == TokenKind::String)
-            .ok_or("Invalid LilyPond version declaration. Use a quoted three-part version.")?;
+            .ok_or(
+            "Invalid LilyPond version declaration. Use a quoted version such as 2.24 or 2.24.0.",
+        )?;
         let value = &v.raw[1..v.raw.len() - 1];
         let mut parts = value.split('.');
         let mut version = [0; 3];
-        for part in &mut version {
-            *part = parts.next()
+        for (i, part) in version.iter_mut().enumerate() {
+            let next = parts.next();
+            if i == 2 && next.is_none() {
+                break;
+            }
+            *part = next
                 .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
                 .and_then(|s| s.parse().ok())
                 .ok_or_else(|| {
-                    format!("Invalid LilyPond version {value}. Use a three-part version such as 2.24.0.")
+                    format!(
+                        "Invalid LilyPond version {value}. Use a version such as 2.24 or 2.24.0."
+                    )
                 })?;
         }
         if parts.next().is_some() {

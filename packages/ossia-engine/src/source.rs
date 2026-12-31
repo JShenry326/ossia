@@ -457,15 +457,14 @@ fn matching_brace(tokens: &[Lexeme], open: usize) -> Option<usize> {
 }
 
 pub(crate) fn validate_render_structure(source: &str) -> Result<(), AppError> {
-    if let Ok(tokens) = scan(source) {
-        if tokens.iter().filter(|t| t.raw == "\\score").count() > 1
+    if let Ok(tokens) = scan(source)
+        && (tokens.iter().filter(|t| t.raw == "\\score").count() > 1
             || tokens.iter().filter(|t| t.raw == "\\book").count() > 1
-            || tokens.iter().any(|t| t.raw == "\\bookpart")
-        {
-            return Err(AppError::unsupported(
-                "multiple score/book outputs are not uniquely attributable",
-            ));
-        }
+            || tokens.iter().any(|t| t.raw == "\\bookpart"))
+    {
+        return Err(AppError::unsupported(
+            "multiple score/book outputs are not uniquely attributable",
+        ));
     }
     Ok(())
 }

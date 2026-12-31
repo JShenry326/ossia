@@ -1,8 +1,10 @@
 //! Shared validation for offline files and source-free website handshakes.
 use crate::{AppError, Result};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::Read;
+
+pub use ossia_types::MAX_PACKAGE_BYTES;
 
 /// Leave room for IPC framing below the 64 MiB frame limit.
 pub const MAX_FILE_BYTES: usize = 56 * 1024 * 1024;
@@ -39,7 +41,7 @@ impl Package {
     pub fn into_request(self) -> Value {
         json!({
             "slug": self.slug, "revision": self.revision,
-            "snapshot": self.snapshot, "embedded": self.embedded
+            "snapshot": self.snapshot
         })
     }
 
@@ -69,6 +71,16 @@ impl Package {
     }
 
     fn decode_payload(bytes: &[u8], offline: bool) -> Result<Self> {
+        // Other file versions may not have the v1 fields. Keep the website handshake strict.
+        if offline {
+            #[derive(Deserialize)]
+            struct Header {
+                v: u32,
+            }
+            let header: Header = serde_json::from_slice(bytes)
+                .map_err(|_| AppError::invalid("invalid Ossia import package"))?;
+            ossia_types::check_package_version(header.v, 1)?;
+        }
         let package: Self = serde_json::from_slice(bytes)
             .map_err(|_| AppError::invalid("invalid Ossia import package"))?;
         if package.v != 1 {

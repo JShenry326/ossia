@@ -1,5 +1,5 @@
 use super::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs};
 
 fn skill_path(ctx: &AgentContext) -> PathBuf {
@@ -74,9 +74,11 @@ fn lifecycle_preserves_unrelated_configuration_and_checks_ownership() {
         adapter.status(&ctx, Some(&record)).unwrap().state,
         AgentState::Installed
     );
-    assert!(fs::read_to_string(skill_path(&ctx))
-        .unwrap()
-        .contains("ossia_guide"));
+    assert!(
+        fs::read_to_string(skill_path(&ctx))
+            .unwrap()
+            .contains("ossia_guide")
+    );
     record.entries = adapter.sync(&ctx, &record).unwrap().unwrap();
     let mut value = read(&ctx).unwrap();
     value["theme"] = json!("light");
@@ -236,8 +238,10 @@ fn shared_integration_presents_each_detected_host() {
     assert_eq!(agent.hosts.len(), 2);
     assert_eq!(agent.hosts[0].name, "Antigravity Desktop");
     assert_eq!(agent.hosts[1].name, "Antigravity CLI");
-    assert!(agent
-        .hosts
-        .iter()
-        .all(|h| h.state == AgentState::Installed && h.config_path == "shared/mcp_config.json"));
+    assert!(
+        agent
+            .hosts
+            .iter()
+            .all(|h| h.state == AgentState::Installed && h.config_path == "shared/mcp_config.json")
+    );
 }

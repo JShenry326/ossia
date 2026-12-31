@@ -48,8 +48,8 @@
     "piano"
   ],
   "import": {
-    "source": "score.ly",
-    "sourceHash": "6c157d1133ffd0bf6afd247f94a86331253a1d59b8dc886f9142b79c014ae02b",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "08ecaf12f31cdeb76def4209bc1b7f474d2fcd39a48a6a4f41d68d307ffdc1c9",
+    "bytes": 2564
   }
 }

@@ -99,6 +99,7 @@ function resolveAnchor({ restoring = false } = {}) {
     const downloadSections = [
       'download',
       'guide',
+      'requirements',
       'mac-install',
       'win',
       'agent',

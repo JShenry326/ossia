@@ -68,228 +68,64 @@ fn bound_guide_command_preserves_paths_and_resource_options() {
 }
 
 #[test]
-fn executable_copy_tracks_resources_updates_and_detects_modified_copies() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    std::fs::create_dir(&home).unwrap();
-    let source = work.path().join("original executable");
-    std::fs::write(&source, b"version one").unwrap();
-    publish_copy(&home, &source).unwrap();
-    assert_eq!(resource_executable(&cli_path(&home)).unwrap(), source);
-    publish_copy(&home, &source).unwrap();
-    std::fs::write(&source, b"version two").unwrap();
-    publish_copy(&home, &source).unwrap();
-    assert_eq!(std::fs::read(cli_path(&home)).unwrap(), b"version two");
-    std::fs::write(cli_path(&home), b"foreign executable").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert!(resource_executable(&cli_path(&home)).is_err());
-    assert_eq!(
-        std::fs::read(cli_path(&home)).unwrap(),
-        b"foreign executable"
-    );
+fn migrate_legacy_copy_and_retarget_after_moves() {
+    let home = tempfile::tempdir().unwrap();
+    let entry = cli_path(home.path());
+    let app = home.path().join("app/ossia.exe");
+    let moved = home.path().join("other location/ossia.exe");
+    fs::write(&entry, b"old app").unwrap();
+    fs::write(
+        home.path().join("cli-origin.json"),
+        serde_json::json!({
+            "source":app, "sha256":ContentHash::of(b"old app")
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert_eq!(resource_executable(&entry).unwrap(), app);
+    let publish = |path: &Path| publish_launcher(home.path(), path, b"launcher");
+    fs::write(&entry, b"foreign").unwrap();
+    assert!(publish(&app).is_err());
+    assert_eq!(fs::read(&entry).unwrap(), b"foreign");
+    fs::write(&entry, b"old app").unwrap();
+    publish(&app).unwrap();
+    publish(&moved).unwrap();
+    assert_eq!(fs::read(&entry).unwrap(), b"launcher");
+    let record = fs::read_to_string(home.path().join("cli-launcher.txt")).unwrap();
+    assert_eq!(record.lines().next().unwrap(), moved.to_str().unwrap());
+    fs::write(&entry, b"foreign").unwrap();
+    assert!(publish(&app).is_err());
+    assert_eq!(fs::read(&entry).unwrap(), b"foreign");
 }
 
 #[test]
-fn interrupted_upgrade_retries_only_the_known_executable() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    let source = work.path().join("ossia.exe");
-    fs::write(&source, b"new").unwrap();
-    publish_copy(&home, &source).unwrap();
-
-    // Simulate shutdown between publishing the new origin and the EXE rename.
-    let path = home.join("cli-origin.json");
-    let complete = fs::read(&path).unwrap();
-    let mut record: serde_json::Value = serde_json::from_slice(&complete).unwrap();
-    record["replacing"] = serde_json::to_value(ContentHash::of(b"old")).unwrap();
-    fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
-    let cli = cli_path(&home);
-    fs::write(&cli, b"foreign").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert_eq!(fs::read(&cli).unwrap(), b"foreign");
-    fs::write(&cli, b"old").unwrap();
-    publish_copy(&home, &source).unwrap();
-    assert_eq!(fs::read(&cli).unwrap(), b"new");
-    assert_eq!(fs::read(path).unwrap(), complete);
-}
-
-#[test]
-fn interrupted_runtime_update_recovers_only_recorded_versions() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    let source = work.path().join("ossia.exe");
-    let first = "msvcp140.dll";
-    let second = "vcruntime140.dll";
-    fs::write(&source, b"same executable").unwrap();
-    for dll in [first, second] {
-        fs::write(work.path().join(dll), b"old").unwrap();
-    }
-    publish_copy(&home, &source).unwrap();
-
-    // Simulate a shutdown after recording both updates but replacing just one DLL.
-    let path = home.join("cli-origin.json");
-    let mut record: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    record["replacing_runtime"] = record["runtime"].clone();
-    for dll in [first, second] {
-        record["runtime"][dll] = serde_json::to_value(ContentHash::of(b"new")).unwrap();
-        fs::write(work.path().join(dll), b"new").unwrap();
-    }
-    fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
-    fs::write(home.join(first), b"new").unwrap();
-    fs::write(home.join(second), b"foreign").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert_eq!(fs::read(home.join(second)).unwrap(), b"foreign");
-    fs::write(home.join(second), b"old").unwrap();
-    publish_copy(&home, &source).unwrap();
-    let final_record: serde_json::Value =
-        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    assert!(final_record.get("replacing_runtime").is_none());
-    for dll in [first, second] {
-        assert_eq!(fs::read(home.join(dll)).unwrap(), b"new");
-        fs::write(work.path().join(dll), b"next").unwrap();
-    }
-    publish_copy(&home, &source).unwrap();
-    for dll in [first, second] {
-        assert_eq!(fs::read(home.join(dll)).unwrap(), b"next");
-    }
-}
-
-#[test]
-fn windows_copy_repairs_and_refreshes_the_bundled_runtime() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("中文 library");
-    fs::create_dir(&home).unwrap();
-    let source = work.path().join("ossia.exe");
-    fs::write(&source, b"version one").unwrap();
-    publish_copy(&home, &source).unwrap();
-    let runtime = [
-        "msvcp140.dll",
-        "msvcp140_1.dll",
-        "vcruntime140.dll",
-        "vcruntime140_1.dll",
-    ];
-    for name in runtime {
-        fs::write(work.path().join(name), name).unwrap();
-    }
-    fs::write(work.path().join("unrelated.dll"), "other").unwrap();
-    publish_copy(&home, &source).unwrap();
-    for name in runtime {
-        assert_eq!(fs::read_to_string(home.join(name)).unwrap(), name);
-    }
-    assert!(!home.join("unrelated.dll").exists());
-    fs::remove_file(home.join(runtime[1])).unwrap();
-    fs::write(work.path().join(runtime[0]), "updated").unwrap();
-    fs::write(&source, b"version two").unwrap();
-    publish_copy(&home, &source).unwrap();
-    assert_eq!(fs::read(home.join(runtime[0])).unwrap(), b"updated");
-    assert_eq!(
-        fs::read_to_string(home.join(runtime[1])).unwrap(),
-        runtime[1]
-    );
-    assert_eq!(resource_executable(&cli_path(&home)).unwrap(), source);
-    publish_copy(&home, &cli_path(&home)).unwrap();
-    assert_eq!(resource_executable(&cli_path(&home)).unwrap(), source);
-}
-
-#[test]
-fn windows_copy_refuses_to_replace_foreign_or_modified_libraries() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    fs::create_dir(&home).unwrap();
-    let source = work.path().join("ossia.exe");
-    fs::write(&source, b"version one").unwrap();
-    let dll = "vcruntime140.dll";
-    fs::write(work.path().join(dll), "runtime").unwrap();
-    fs::write(home.join(dll), "unmanaged").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert_eq!(fs::read(home.join(dll)).unwrap(), b"unmanaged");
-    assert!(!cli_path(&home).exists());
-    fs::remove_file(home.join(dll)).unwrap();
-    publish_copy(&home, &source).unwrap();
-    fs::write(home.join(dll), "modified").unwrap();
-    fs::write(&source, b"version two").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert_eq!(fs::read(home.join(dll)).unwrap(), b"modified");
-    assert_eq!(fs::read(cli_path(&home)).unwrap(), b"version one");
-}
-
-#[test]
-fn matching_user_dll_is_not_adopted_on_upgrade() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    fs::create_dir(&home).unwrap();
-    let source = work.path().join("ossia.exe");
-    fs::write(&source, b"version one").unwrap();
-    let dll = "msvcp140.dll";
-    fs::write(work.path().join(dll), b"same").unwrap();
-    fs::write(home.join(dll), b"same").unwrap();
-    publish_copy(&home, &source).unwrap();
-    fs::write(work.path().join(dll), b"new").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert_eq!(fs::read(home.join(dll)).unwrap(), b"same");
-}
-
-#[test]
-fn developer_build_preserves_ownership_of_the_installed_runtime() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    fs::create_dir(&home).unwrap();
-    let source = work.path().join("ossia.exe");
-    fs::write(&source, b"version one").unwrap();
-    let dll = "msvcp140.dll";
-    fs::write(work.path().join(dll), b"first").unwrap();
-    publish_copy(&home, &source).unwrap();
-    fs::remove_file(work.path().join(dll)).unwrap();
-    fs::write(&source, b"dev").unwrap();
-    publish_copy(&home, &source).unwrap();
-    fs::write(work.path().join(dll), b"next").unwrap();
-    fs::write(&source, b"version two").unwrap();
-    publish_copy(&home, &source).unwrap();
-    assert_eq!(fs::read(home.join(dll)).unwrap(), b"next");
-}
-
-#[cfg(windows)]
-#[test]
-fn busy_executable_rolls_back_runtime_and_origin() {
-    use std::os::windows::fs::OpenOptionsExt;
-
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    fs::create_dir(&home).unwrap();
-    let source = work.path().join("ossia.exe");
-    let dll = "msvcp140.dll";
-    fs::write(&source, b"v1").unwrap();
-    fs::write(work.path().join(dll), b"first").unwrap();
-    publish_copy(&home, &source).unwrap();
-    let origin = fs::read(home.join("cli-origin.json")).unwrap();
-    let running = fs::OpenOptions::new()
-        .read(true)
-        .share_mode(1)
-        .open(cli_path(&home))
+fn interrupted_launcher_updates_accept_only_the_previous_and_new_entries() {
+    for bytes in [b"old".as_slice(), b"new", b"user"] {
+        let home = tempfile::tempdir().unwrap();
+        let target = home.path().join("app/ossia.exe");
+        let entry = cli_path(home.path());
+        let record = home.path().join("cli-launcher.txt");
+        let ready = format!(
+            "{}\n{}\n",
+            target.display(),
+            ContentHash::of(b"new").as_str()
+        );
+        fs::write(
+            &record,
+            format!("{ready}{}\n", ContentHash::of(b"old").as_str()),
+        )
         .unwrap();
-    fs::write(&source, b"v2").unwrap();
-    fs::write(work.path().join(dll), b"second").unwrap();
-    assert!(publish_copy(&home, &source).is_err());
-    assert_eq!(fs::read(home.join(dll)).unwrap(), b"first");
-    assert_eq!(fs::read(home.join("cli-origin.json")).unwrap(), origin);
-    drop(running);
-    publish_copy(&home, &source).unwrap();
-    assert_eq!(fs::read(home.join(dll)).unwrap(), b"second");
-}
-
-#[test]
-fn publishing_does_not_wait_for_agent_detection() {
-    let work = tempfile::tempdir().unwrap();
-    let home = work.path().join("library");
-    let source = work.path().join("ossia.exe");
-    fs::write(&source, b"executable").unwrap();
-    let lock = crate::record::lock(&home).unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    let task = std::thread::spawn(move || tx.send(publish_copy(&home, &source)).unwrap());
-    let result = rx.recv_timeout(std::time::Duration::from_secs(3));
-    drop(lock);
-    task.join().unwrap();
-    result.unwrap().unwrap();
+        fs::write(&entry, bytes).unwrap();
+        let result = publish_launcher(home.path(), &target, b"new");
+        if bytes == b"user" {
+            assert!(result.is_err());
+            assert_eq!(fs::read(entry).unwrap(), bytes);
+        } else {
+            result.unwrap();
+            assert_eq!(fs::read(entry).unwrap(), b"new");
+            assert_eq!(fs::read_to_string(record).unwrap(), ready);
+        }
+    }
 }
 
 #[test]
@@ -308,4 +144,69 @@ fn guide_command_normalizes_verbatim_environment_paths() {
     assert!(!command.contains(r"\\?\"));
     assert!(command.contains(&path_text(&verbatim_home)));
     assert!(command.contains(&normalize_path(&env["OSSIA_ENGINE_ROOT"])));
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_launcher_forwards_arguments_and_exit_status() {
+    use std::{
+        io::Write,
+        process::{Command, Stdio},
+    };
+    let work = tempfile::tempdir().unwrap();
+    let home = work.path().join("中文 library");
+    let target = std::env::current_exe().unwrap();
+    publish(&home, &target).unwrap();
+    let launcher = cli_path(&home);
+    assert!(fs::read(&launcher).unwrap() != fs::read(&target).unwrap());
+    let mut child = Command::new(&launcher)
+        .current_dir(work.path())
+        .args(["--exact", "launcher::tests::windows_child", "--nocapture"])
+        .env("OSSIA_TEST_FORWARD", "yes")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    writeln!(child.stdin.take().unwrap(), "中文 payload").unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(37));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("from child 中文 payload"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("child error"));
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_child() {
+    if std::env::var("OSSIA_TEST_FORWARD").as_deref() == Ok("yes") {
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input).unwrap();
+        println!("from child {input}");
+        eprintln!("child error");
+        std::process::exit(37);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn locked_launcher_retargets_then_updates_after_exit() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let work = tempfile::tempdir().unwrap();
+    let home = work.path();
+    let app = home.join("app/ossia.exe");
+    let moved = home.join("moved/ossia.exe");
+    let entry = cli_path(home);
+    publish_launcher(home, &app, b"old").unwrap();
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(&entry)
+        .unwrap();
+    publish_launcher(home, &moved, b"new").unwrap();
+    assert_eq!(fs::read(&entry).unwrap(), b"old");
+    let record = fs::read_to_string(home.join("cli-launcher.txt")).unwrap();
+    assert_eq!(record.lines().next(), moved.to_str());
+    drop(lock);
+    publish_launcher(home, &moved, b"new").unwrap();
+    assert_eq!(fs::read(&entry).unwrap(), b"new");
 }

@@ -63,9 +63,11 @@ async fn update_publishes_new_revision_while_old_is_used_and_cancel_preserves_it
     std::fs::write(stage.path().join("model"), b"replacement").unwrap();
     let (sender, receiver) = tokio::sync::watch::channel(false);
     sender.send(true).unwrap();
-    assert!(publish(home.path(), stage, receiver, state, 0, &new)
-        .await
-        .is_err());
+    assert!(
+        publish(home.path(), stage, receiver, state, 0, &new)
+            .await
+            .is_err()
+    );
     assert_eq!(std::fs::read(old.join("model")).unwrap(), b"old");
     assert_eq!(std::fs::read(new.join("model")).unwrap(), b"new");
     drop(user);

@@ -149,29 +149,27 @@ impl Integrator {
                     continue;
                 };
                 let ctx = AgentContext::new(self, &detected);
-                if retry_group {
-                    if let Some(previous) = store.records.get(&management_id) {
-                        match adapter.status(&ctx, Some(previous)) {
-                            Ok(status)
-                                if status.state == AgentState::Disabled
-                                    || (status.state == AgentState::Installed
-                                        && !store.group_problems.contains_key(&management_id)) =>
-                            {
-                                continue
-                            }
-                            Err(error) => {
-                                problems.push(AgentProblem {
-                                    agent_id: id.clone(),
-                                    message: format!(
-                                        "{}: {}",
-                                        adapter.profile(),
-                                        normalize_path(&error.message)
-                                    ),
-                                });
-                                continue;
-                            }
-                            _ => {}
+                if retry_group && let Some(previous) = store.records.get(&management_id) {
+                    match adapter.status(&ctx, Some(previous)) {
+                        Ok(status)
+                            if status.state == AgentState::Disabled
+                                || (status.state == AgentState::Installed
+                                    && !store.group_problems.contains_key(&management_id)) =>
+                        {
+                            continue;
                         }
+                        Err(error) => {
+                            problems.push(AgentProblem {
+                                agent_id: id.clone(),
+                                message: format!(
+                                    "{}: {}",
+                                    adapter.profile(),
+                                    normalize_path(&error.message)
+                                ),
+                            });
+                            continue;
+                        }
+                        _ => {}
                     }
                 }
                 let action = if change.enabled {

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "revision": "08620186c8906dd7d19819776cf63fd67ab235d4cd9e0d2e8c09cc853dcccb3d",
+  "instruments": [
+    "cello",
+    "violin"
+  ],
+  "render": {
+    "renderKey": "529b4301d7e8e915e59dc88ec0964f9ae2e2eba77f8ef7f44c7192c903cd7ad0",
+    "manifest": {
+      "sourceHash": "b3857e5080814257b1f289295cc4fdcdabba088c85a38f4bbc93fbf572a33f49",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "b40e1ddb1587b6fc544294c8bff4a1a613587171d3ebd9749737a18e631141a6",
+          "bytes": 117899
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "2c21b8cd500ac23ee51cf4efc78f5e3fb16f217e656660c257cad1ce5f4eef55",
+    "bytes": 1149
+  },
+  "slug": "my-pretty-maid",
+  "title": {
+    "zh": "美丽的姑娘",
+    "en": "My Pretty Maid"
+  },
+  "order": 22,
+  "subtitle": {
+    "zh": "小提琴与大提琴 · 简谱",
+    "en": "Violin & cello · Jianpu"
+  },
+  "author": {
+    "zh": "传统曲调",
+    "en": "Traditional"
+  },
+  "source": {
+    "zh": "《宝宝的歌剧》· 1877",
+    "en": "The Baby’s Opera (1877)"
+  },
+  "categories": [
+    "jianpu"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "The Baby’s Opera (1877), My Pretty Maid",
+    "sourceUrl": "https://www.gutenberg.org/files/25418/25418-h/images/myprettymaidmusic.jpg",
+    "adaptation": {
+      "zh": "小提琴演奏问答式旋律，大提琴将原谱低声部的和弦拆成单音。",
+      "en": "The violin plays the question and answer phrases. The cello outlines the printed accompaniment in single notes."
+    }
+  }
+}

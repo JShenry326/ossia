@@ -148,16 +148,20 @@ fn management_pages_split_active_archived_scores_and_keep_previews_available() {
     assert_eq!(archived.total, 1);
     assert_eq!(archived.items[0].document_id, first.document_id);
     assert!(archived.items[0].archived_at.is_some());
-    assert!(library
-        .management_score_preview(first.document_id)
-        .unwrap()
-        .is_some());
+    assert!(
+        library
+            .management_score_preview(first.document_id)
+            .unwrap()
+            .is_some()
+    );
 
     library.purge(first.document_id).unwrap();
-    assert!(library
-        .management_score_preview(first.document_id)
-        .unwrap()
-        .is_none());
+    assert!(
+        library
+            .management_score_preview(first.document_id)
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]
@@ -172,8 +176,10 @@ fn management_preview_is_absent_without_a_last_render() {
             [document.document_id.to_string()],
         )
         .unwrap();
-    assert!(library
-        .management_score_preview(document.document_id)
-        .unwrap()
-        .is_none());
+    assert!(
+        library
+            .management_score_preview(document.document_id)
+            .unwrap()
+            .is_none()
+    );
 }

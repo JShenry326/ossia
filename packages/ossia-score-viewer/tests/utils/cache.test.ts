@@ -46,3 +46,15 @@ test('an older completion cannot remove a replacement request', async () => {
   await first;
   expect(requests.get('score')).toBe(replacement);
 });
+
+test('forgetting one entry releases its bytes without evicting other entries', () => {
+  const cache = new LruCache<string, number>(3, 10, (bytes) => bytes);
+  cache.set('old', 6);
+  cache.set('other', 4);
+  cache.delete('old');
+  cache.delete('old');
+  cache.set('new', 6);
+  expect(cache.has('old')).toBe(false);
+  expect(cache.get('other')).toBe(4);
+  expect(cache.get('new')).toBe(6);
+});

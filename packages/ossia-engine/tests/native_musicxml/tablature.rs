@@ -44,9 +44,11 @@ harmony = \chordmode { f1/a b1:m }
             assert_eq!(value(frame, "frame-strings"), "6");
             let frame_notes = named(frame, "frame-note");
             assert_eq!(frame_notes.len(), 5);
-            assert!(frame_notes
-                .iter()
-                .any(|&n| value(n, "string") == "5" && value(n, "fret") == "0"));
+            assert!(
+                frame_notes
+                    .iter()
+                    .any(|&n| value(n, "string") == "5" && value(n, "fret") == "0")
+            );
             for note in &notes[..2] {
                 assert_eq!(named(named(*note, "notations")[0], "arpeggiate").len(), 1);
             }

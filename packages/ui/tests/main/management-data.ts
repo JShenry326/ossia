@@ -36,11 +36,6 @@ export function managementData({
   releaseNotesState,
   applyResult,
   githubTokenMasked = null,
-  ossiaOmrProvider = 'custom',
-  ossiaOmrEnabled = false,
-  ossiaOmrUrl = null,
-  ossiaOmrTokenMasked = null,
-  ossiaOmrCustomTokenMasked = null,
   codexConfigPath = '/Users/example/.codex/config.toml',
 }: {
   pendingRemoval?: boolean;
@@ -76,11 +71,6 @@ export function managementData({
   releaseNotesState?: UpdateSnapshot;
   applyResult?: UpdateSnapshot;
   githubTokenMasked?: string | null;
-  ossiaOmrProvider?: 'ossia' | 'custom';
-  ossiaOmrEnabled?: boolean;
-  ossiaOmrUrl?: string | null;
-  ossiaOmrTokenMasked?: string | null;
-  ossiaOmrCustomTokenMasked?: string | null;
   codexConfigPath?: string;
 } = {}) {
   const preferences: ManagementPreferences = {
@@ -98,13 +88,7 @@ export function managementData({
     updateChannelPreference: 'auto',
     updateSource: updateState?.source ?? 'ossia',
     githubTokenMasked,
-    ossiaOmrProvider,
     audiverisEnabled: false,
-    ossiaOmrEnabled,
-    ossiaOmrOfficialUrl: 'https://ossia.maisow.com/omr',
-    ossiaOmrUrl,
-    ossiaOmrTokenMasked,
-    ossiaOmrCustomTokenMasked,
     launchAtLogin: false,
     launchAtLoginEditable: true,
     appVersion: '0.1.0',

@@ -1,4 +1,4 @@
-use crate::{invalid, storage, Result};
+use crate::{Result, invalid, storage};
 use std::path::Path;
 
 pub(crate) fn read_input_file(path: &str, operation: &str) -> Result<Vec<u8>> {

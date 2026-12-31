@@ -1,0 +1,45 @@
+.export-failure {
+  line-height: 1.55;
+  padding: 0.85rem;
+}
+.export-failure > svg {
+  margin-block-start: 0.12rem;
+}
+.export-failure > div {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+.export-failure strong {
+  display: block;
+  margin-block-end: 0.25rem;
+  font-size: 0.9rem;
+}
+.export-failure summary {
+  margin-block-start: 0.5rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+.export-failure table {
+  width: 100%;
+  margin-block-start: 0.55rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.export-failure caption {
+  color: var(--ink-soft);
+  text-align: start;
+  font-size: 0.76rem;
+}
+.export-failure th,
+.export-failure td {
+  padding-block: 0.3rem;
+  border-block-start: 1px solid var(--rule);
+}
+.export-failure th {
+  text-align: start;
+  font-weight: 400;
+}
+.export-failure td {
+  text-align: end;
+}

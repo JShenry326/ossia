@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { APP_VERSION, BUILD_STAMP, ROOT, run, specFor } from './common.mjs';
+import { windowsRuntimeIdentity } from './windows-runtime.mjs';
 
 function licenseFiles(dir) {
   if (!fs.existsSync(dir)) return [];
@@ -165,7 +166,7 @@ function notices(manifest) {
   ];
   if (manifest.target === 'mingw-x86_64') {
     lines.push(
-      'The Microsoft Visual C++ runtime DLLs beside ossia.exe are distributed under the [Microsoft Visual Studio redistribution terms](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution).',
+      'The Windows package includes Microsoft Visual C++ x64 runtime libraries from the Visual Studio Redistributable.',
       '',
     );
   }
@@ -333,6 +334,7 @@ export function materials(stage, target, entry) {
   const commit = run('git', ['rev-parse', 'HEAD']).trim();
   const audio = path.join(ROOT, 'packages/ui/public/audio');
   const manifest = {
+    ...(target === 'mingw-x86_64' && { windowsRuntime: windowsRuntimeIdentity() }),
     sampleLibraries: collectAudioLicenses(audio, licenses),
     documentation: { ...documentation, contentHash: docsManifest.contentHash },
     schemaVersion: 2,

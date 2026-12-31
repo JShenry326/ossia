@@ -1,6 +1,6 @@
 //! Attach octave and pedal lines to notes on their source staff.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::ties::{event, geometry, Location};
+use super::ties::{Location, event, geometry};
 use super::{Direction, EventKind, ScoreAssembly};
 use std::collections::HashMap;
 

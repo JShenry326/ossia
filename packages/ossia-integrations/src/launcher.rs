@@ -1,7 +1,7 @@
 //! Stable CLI entry published in the selected data directory.
 use crate::record::storage;
-use ossia_types::{normalize_path, path_text, AppError, ContentHash, ErrorCode};
-use serde::{Deserialize, Serialize};
+use ossia_types::{AppError, ContentHash, ErrorCode, normalize_path, path_text};
+use serde::Deserialize;
 use std::{
     collections::BTreeMap,
     fs,
@@ -35,24 +35,32 @@ pub fn publish(home: &Path, executable: &Path) -> Result<(), AppError> {
         fs::rename(link, entry).map_err(storage)?;
     }
     #[cfg(windows)]
-    publish_copy(&home.canonicalize().map_err(storage)?, &executable)?;
+    publish_launcher(
+        home,
+        &executable,
+        include_bytes!(concat!(env!("OUT_DIR"), "/ossia-cli.exe")),
+    )?;
 
     Ok(())
 }
 
-#[derive(Serialize, Deserialize)]
+// Older Windows releases published a copy of the application itself.
+#[derive(Deserialize)]
 struct Origin {
     source: PathBuf,
     sha256: ContentHash,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    runtime: BTreeMap<String, ContentHash>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    replacing: Option<ContentHash>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    replacing_runtime: BTreeMap<String, ContentHash>,
 }
 
-/// Resolve bundled resources relative to the original app when running a CLI copy.
+fn legacy_origin(home: &Path) -> Result<Option<Origin>, AppError> {
+    match fs::read(home.join("cli-origin.json")) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(storage),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(storage(error)),
+    }
+}
+
+/// Resolve bundled resources for legacy CLI copies. Launchers run the original
+/// executable directly, so its own directory already contains the resources.
 pub fn resource_executable(executable: &Path) -> Result<PathBuf, AppError> {
     let parent = executable
         .parent()
@@ -60,10 +68,8 @@ pub fn resource_executable(executable: &Path) -> Result<PathBuf, AppError> {
     if executable.file_name() != cli_path(parent).file_name() {
         return Ok(executable.into());
     }
-    let origin = match fs::read(parent.join("cli-origin.json")) {
-        Ok(bytes) => serde_json::from_slice::<Origin>(&bytes).map_err(storage)?,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(executable.into()),
-        Err(error) => return Err(storage(error)),
+    let Some(origin) = legacy_origin(parent)? else {
+        return Ok(executable.into());
     };
     if ContentHash::of(&fs::read(executable).map_err(storage)?) != origin.sha256 {
         return Err(foreign(executable));
@@ -75,134 +81,93 @@ pub fn resource_executable(executable: &Path) -> Result<PathBuf, AppError> {
 }
 
 #[cfg(any(windows, test))]
-fn publish_copy(home: &Path, executable: &Path) -> Result<(), AppError> {
+fn publish_launcher(home: &Path, executable: &Path, launcher: &[u8]) -> Result<(), AppError> {
+    use crate::record::{atomic_write, lock_file};
     let entry = cli_path(home);
-    if entry == executable {
+    if home
+        .canonicalize()
+        .map_err(storage)?
+        .join(entry.file_name().unwrap())
+        == executable
+    {
         return Ok(());
     }
-    use crate::transaction::{File, FileTransaction};
-
-    // Starting the CLI must not wait for unrelated Agent discovery.
-    let _lock = crate::record::lock_file(&home.join(".cli-publish.lock"))?;
-    let mut origin = File::read(home.join("cli-origin.json"))?;
-    if origin.link.is_some() {
-        return Err(foreign(&origin.path));
-    }
-    let previous: Option<Origin> = origin
-        .before
-        .as_deref()
-        .map(serde_json::from_slice)
-        .transpose()
-        .map_err(storage)?;
-
-    let sha256 = ContentHash::of(&fs::read(executable).map_err(storage)?);
-    let existing = match fs::symlink_metadata(&entry) {
-        Ok(meta) if meta.is_file() && !meta.file_type().is_symlink() => {
-            let hash = ContentHash::of(&fs::read(&entry).map_err(storage)?);
-            let managed = previous
-                .as_ref()
-                .is_some_and(|p| p.sha256 == hash || p.replacing.as_ref() == Some(&hash));
-            if hash != sha256 && !managed {
-                return Err(foreign(&entry));
-            }
-            Some(hash)
-        }
+    let _lock = lock_file(&home.join(".cli-publish.lock"))?;
+    let record = home.join("cli-launcher.txt");
+    let source = executable
+        .to_str()
+        .filter(|s| !s.contains(['\n', '\r']))
+        .ok_or_else(|| storage("invalid CLI target"))?;
+    let digest = ContentHash::of(launcher);
+    let current = match fs::symlink_metadata(&entry) {
+        Ok(meta) if meta.is_file() => Some(ContentHash::of(&fs::read(&entry).map_err(storage)?)),
         Ok(_) => return Err(foreign(&entry)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(error) => return Err(storage(error)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(storage(e)),
     };
-    // Never rewrite a running, unchanged executable. Still repair missing DLLs.
-    let staged = if existing.as_ref() == Some(&sha256) {
-        None
-    } else {
-        let file = tempfile::NamedTempFile::new_in(home).map_err(storage)?;
-        fs::copy(executable, file.path()).map_err(storage)?;
-        if ContentHash::of(&fs::read(file.path()).map_err(storage)?) != sha256 {
-            return Err(storage("Ossia executable changed while publishing its CLI"));
+    let previous = match fs::symlink_metadata(&record) {
+        Ok(meta) if meta.is_file() => Some(fs::read_to_string(&record).map_err(storage)?),
+        Ok(_) => return Err(foreign(&record)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(storage(e)),
+    };
+    if let Some(text) = &previous {
+        let mut lines = text.lines();
+        let path = Path::new(lines.next().unwrap_or_default());
+        let hashes: Vec<_> = lines.collect();
+        if !path.is_absolute()
+            || !(1..=2).contains(&hashes.len())
+            || hashes
+                .iter()
+                .any(|h| ContentHash::try_from(h.to_string()).is_err())
+            || current
+                .as_ref()
+                .is_some_and(|h| !hashes.contains(&h.as_str()) && h != &digest)
+        {
+            return Err(foreign(&record));
         }
-        Some(file)
-    };
+    } else if let Some(hash) = &current
+        && hash != &digest
+        && legacy_origin(home)?.is_none_or(|origin| origin.sha256 != *hash)
+    {
+        return Err(foreign(&entry));
+    }
 
-    let mut files = Vec::new();
-    let mut runtime = BTreeMap::new();
-    let mut replacing_runtime = BTreeMap::new();
-    // The loader needs the CRT before the CLI can read its resource origin.
-    for name in include_str!("../resources/windows-crt.txt").lines() {
-        let old = previous.as_ref().and_then(|p| p.runtime.get(name));
-        let source = executable.with_file_name(name);
-        let bundled = source.try_exists().map_err(storage)?;
-        if !bundled && old.is_none() {
-            continue;
+    let ready = format!("{source}\n{}\n", digest.as_str());
+    if current.as_ref() == Some(&digest) {
+        if previous.as_deref() != Some(&ready) {
+            atomic_write(&record, ready.as_bytes())?;
         }
-        let mut dll = File::read(home.join(name))?;
-        if dll.link.is_some() {
-            return Err(foreign(&dll.path));
-        }
-        let existing = dll.before.as_deref().map(ContentHash::of);
-        let managed = existing.as_ref().is_some_and(|hash| {
-            Some(hash) == old
-                || previous
-                    .as_ref()
-                    .and_then(|p| p.replacing_runtime.get(name))
-                    == Some(hash)
-        });
-        if !bundled {
-            // A development build without app-local libraries must not disown
-            // an unchanged runtime installed by an earlier packaged build.
-            if let Some(hash) = existing.filter(|_| managed) {
-                runtime.insert(name.to_owned(), hash);
-            }
-            continue;
-        }
-        let bytes = fs::read(&source).map_err(storage)?;
-        if existing.is_some() && !managed {
-            if dll.before.as_ref() == Some(&bytes) {
-                continue; // Reuse an identical foreign DLL without adopting it.
-            }
-            return Err(foreign(&dll.path));
-        }
-        let hash = ContentHash::of(&bytes);
-        if let Some(old) = existing.filter(|old| *old != hash) {
-            replacing_runtime.insert(name.to_owned(), old);
-        }
-        runtime.insert(name.to_owned(), hash);
-        dll.after = Some(bytes);
-        files.push(dll);
+        return Ok(());
     }
-    // Write the new hashes before touching the DLLs or EXE. A restart can
-    // then resume a partial update, accepting only the exact old or new files.
-    let mut record = Origin {
-        source: executable.into(),
-        replacing: existing.clone().filter(|hash| hash != &sha256),
-        sha256,
-        runtime,
-        replacing_runtime,
-    };
-    origin.after = Some(serde_json::to_vec(&record).map_err(storage)?);
-    let completed = if record.replacing.is_some() || !record.replacing_runtime.is_empty() {
-        record.replacing = None;
-        record.replacing_runtime.clear();
-        Some(File {
-            path: origin.path.clone(),
-            link: None,
-            before: origin.after.clone(),
-            after: Some(serde_json::to_vec(&record).map_err(storage)?),
-        })
+    // Install the target first. A running old launcher can use the new path,
+    // and a retry accepts only the two known hashes across the atomic rename.
+    if let Some(old) = &current {
+        atomic_write(&record, format!("{ready}{}\n", old.as_str()).as_bytes())?;
     } else {
-        None
-    };
-    // Roll back the small files if Windows refuses to replace a busy EXE.
-    let changes = FileTransaction::default();
-    changes.apply(std::iter::once(origin).chain(files))?;
-    if let Some(file) = staged {
-        let result = if existing.is_none() {
-            file.persist_noclobber(&entry)
-        } else {
-            file.persist(&entry)
-        };
-        changes.finish(result.map(|_| ()).map_err(|e| storage(e.error)))?;
+        atomic_write(&record, ready.as_bytes())?;
     }
-    changes.apply(completed)
+    if let Err(error) = atomic_write(&entry, launcher) {
+        // Windows can lock the launcher that started this backend. Retarget
+        // that known launcher now and retry its replacement on the next run.
+        // Never defer migration of a legacy application copy.
+        if cfg!(windows)
+            && let Some(old) = &current
+            && previous.as_deref().and_then(|s| s.lines().nth(1)) == Some(old.as_str())
+            && fs::OpenOptions::new()
+                .write(true)
+                .open(&entry)
+                .is_err_and(|e| matches!(e.raw_os_error(), Some(5 | 32)))
+            && ContentHash::of(&fs::read(&entry).map_err(storage)?) == *old
+        {
+            return atomic_write(&record, format!("{source}\n{}\n", old.as_str()).as_bytes());
+        }
+        return Err(error);
+    }
+    if current.is_some() {
+        atomic_write(&record, ready.as_bytes())?;
+    }
+    Ok(())
 }
 
 fn foreign(entry: &Path) -> AppError {

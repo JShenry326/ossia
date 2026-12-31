@@ -1,8 +1,8 @@
 //! Replay retained Beat This! activations without access to the reference annotations.
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use ossia_midi2xml::{
-    decode_pulses, infer_meter_grid, quantize_piano_performance, read_performance_midi,
-    write_musicxml_with_pickup, NotationInstrument, PulseTrack,
+    NotationInstrument, PulseTrack, decode_pulses, infer_meter_grid, quantize_piano_performance,
+    read_performance_midi, write_musicxml_with_pickup,
 };
 use ossia_types::BeatThisOutput;
 use serde_json::json;

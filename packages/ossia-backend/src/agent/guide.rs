@@ -1,4 +1,4 @@
-use crate::{path_text, storage, Result, GUIDE};
+use crate::{GUIDE, Result, path_text, storage};
 use serde::Serialize;
 use std::{
     io::Write,

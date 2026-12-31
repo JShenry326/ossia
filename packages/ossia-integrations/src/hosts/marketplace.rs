@@ -305,10 +305,10 @@ impl Marketplace {
     ) -> Result<Vec<ManagedEntry>, AppError> {
         let result =
             PluginPlan::prepare(files).and_then(|plan| plan.activate(|| self.activate(ctx)));
-        if result.is_err() {
-            if let Some(version) = previous_version {
-                let _ = self.activate_version(ctx, &version);
-            }
+        if result.is_err()
+            && let Some(version) = previous_version
+        {
+            let _ = self.activate_version(ctx, &version);
         }
         result
     }

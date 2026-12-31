@@ -493,7 +493,7 @@ test.describe('touchscreen drawing tools', () => {
     await expect(dot).toHaveCount(0);
   });
 
-  test('stylus-only drawing ignores stray touches, preserves pen dots and restores pinch after writing', async ({
+  test('stylus-only drawing allows finger panning until the pen takes over and restores pinch after writing', async ({
     context,
     page,
   }) => {
@@ -522,6 +522,9 @@ test.describe('touchscreen drawing tools', () => {
     await touch('touchEnd');
     await touch('touchStart', x + 50);
     await touch('touchMove', x + 100);
+    await expect.poll(async () => (await host.boundingBox())!.x).toBeCloseTo(bounds.x + 50);
+    await touch('touchMove', x + 50);
+    await expect.poll(async () => (await host.boundingBox())!.x).toBeCloseTo(bounds.x);
     await cdp.send('Input.dispatchMouseEvent', {
       type: 'mousePressed',
       x,
@@ -566,7 +569,14 @@ test.describe('touchscreen drawing tools', () => {
     await touch('touchMove', x - 90, x - 10);
     await touch('touchEnd');
     await expect.poll(async () => (await host.boundingBox())!.x).toBeLessThan(zoomed.x - 40);
+    const panned = (await host.boundingBox())!;
+    await touch('touchStart', x);
+    await touch('touchMove', x + 50);
+    await touch('touchEnd');
+    await expect.poll(async () => (await host.boundingBox())!.x).toBeCloseTo(panned.x + 50);
+    await expect(page.locator('.score-freehand-layer circle')).toHaveCount(1);
     await pen.tap();
+    await expect(pen).toHaveAttribute('aria-pressed', 'true');
     await option.tap();
     await expect(option).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByText('已允许手指绘制和擦除')).toBeVisible();

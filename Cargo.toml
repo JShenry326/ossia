@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = ["packages/ossia-*", "packages/desktop/src-tauri", "benchmarks"]
 exclude = ["packages/ossia-score-viewer"]
 default-members = [
@@ -15,17 +15,23 @@ default-members = [
 
 [workspace.package]
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 license = "GPL-3.0-or-later"
+# Keep Cargo's resolver on the CI toolchain baseline. Tauri pulls in
+# cargo-platform via cargo_metadata. Version 0.3.5 requires Rust 1.97,
+# so let Cargo select the newest release compatible with rust-version.
 rust-version = "1.92"
 
+# Update these transitive dependencies through their parents. Axum 0.8.9
+# pins matchit to 0.8.4 and cfg-expr 0.20.11 pins target-lexicon to 0.13.5.
+# Recheck both pins when updating axum or the GTK build dependencies.
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 uuid = { version = "1", features = ["serde", "v4"] }
 regex = "1"
-quick-xml = "0.42"
+quick-xml = "0.43"
 tempfile = "3"
 
 [profile.dev]

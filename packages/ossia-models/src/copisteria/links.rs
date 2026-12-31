@@ -1,7 +1,7 @@
 //! Infer whether adjacent staves share a system using Copisteria's link model.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
-use super::{ink::percentile, ink_run, BoxStaff, InkMask, ModelMetadata, Symbol};
-use anyhow::{bail, Result};
+use super::{BoxStaff, InkMask, ModelMetadata, Symbol, ink::percentile, ink_run};
+use anyhow::{Result, bail};
 
 fn upper(mut values: Vec<f64>) -> f64 {
     values.sort_by(f64::total_cmp);

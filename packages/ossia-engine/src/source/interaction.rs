@@ -1,5 +1,5 @@
 use super::Edit;
-use ossia_score::{source_elements, tokenize, TokenKind};
+use ossia_score::{TokenKind, source_elements, tokenize};
 
 pub(super) fn edits(source: &str, preamble: usize) -> Vec<Edit> {
     let mut edits = vec![Edit {
@@ -129,13 +129,13 @@ pub(super) fn attributes(
     }
     if fields.len() >= 8 && !fields[7].is_empty() {
         let mut note = fields[7];
-        if let Some((timing, drum)) = note.rsplit_once(',') {
-            if timing.matches(',').count() == 4 {
-                if !drum.is_empty() {
-                    attrs.push(("data-ossia-unpitched".into(), drum.into()));
-                }
-                note = timing;
+        if let Some((timing, drum)) = note.rsplit_once(',')
+            && timing.matches(',').count() == 4
+        {
+            if !drum.is_empty() {
+                attrs.push(("data-ossia-unpitched".into(), drum.into()));
             }
+            note = timing;
         }
         attrs.push(("data-ossia-note".into(), note.into()));
     }

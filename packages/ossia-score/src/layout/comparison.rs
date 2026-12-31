@@ -1,7 +1,7 @@
 use super::{BBox, ScoreLayout};
-use crate::{selection::bounds, ScoreIndex};
+use crate::{ScoreIndex, selection::bounds};
 use ossia_types::{DifferenceKind, MeasureDifference, PageDifference, PageMark};
-use similar::{capture_diff_slices, Algorithm, DiffTag};
+use similar::{Algorithm, DiffTag, capture_diff_slices};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[derive(PartialEq, Eq, Hash)]
@@ -204,10 +204,10 @@ fn covered(
         for voice in staff.voices.iter().filter_map(|name| index.voice(name)) {
             for m in voice.indexed_measures() {
                 let n = ranges.partition_point(|(r, _)| r.end < m.measure_start);
-                if let Some(&(range, i)) = ranges.get(n) {
-                    if range.start <= m.measure_end {
-                        spans.push((m.span.byte_start, m.span.byte_end, i));
-                    }
+                if let Some(&(range, i)) = ranges.get(n)
+                    && range.start <= m.measure_end
+                {
+                    spans.push((m.span.byte_start, m.span.byte_end, i));
                 }
             }
         }

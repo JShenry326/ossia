@@ -6,6 +6,13 @@ use uuid::Uuid;
 async fn different_local_backends_exchange_scores_with_lan_off() {
     let a = common::Fixture::new(false).await;
     let b = common::Fixture::new(false).await;
+    // A long, low-redundancy source comment spans multiple compressed blocks.
+    let mut draft = common::SOURCE.to_vec();
+    draft.extend_from_slice(b"% ");
+    for i in 0..24_000u32 {
+        draft.extend_from_slice(ContentHash::of(&i.to_be_bytes()).as_str().as_bytes());
+    }
+    let expected = a.save(&draft);
     let source = a.runtime.info().instance_id.parse().unwrap();
     let listener = score_copy_listener(&a.runtime).unwrap();
     let task = tokio::spawn(serve_score_copies(a.runtime.clone(), listener));
@@ -21,7 +28,7 @@ async fn different_local_backends_exchange_scores_with_lan_off() {
         ticket: Uuid::new_v4(),
         origin: String::new(),
     };
-    let request = ScoreClaim {
+    let mut request = ScoreClaim {
         offer: offer.clone(),
         target: b.runtime.info().instance_id.parse().unwrap(),
         claim: Uuid::new_v4(),
@@ -35,13 +42,23 @@ async fn different_local_backends_exchange_scores_with_lan_off() {
         })
         .unwrap();
     assert!(a.runtime.read_copy(request.clone(), true).is_err());
-    let receiver = b.runtime.clone();
-    let result = tokio::task::spawn_blocking(move || {
-        receiver.score_copy(ScoreCopyRequest::Receive { request })
-    })
-    .await
-    .unwrap()
-    .unwrap();
+    let mut blocks = 0;
+    let result = loop {
+        let receiver = b.runtime.clone();
+        let next = request.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            receiver.score_copy(ScoreCopyRequest::Receive { request: next })
+        })
+        .await
+        .unwrap()
+        .unwrap();
+        blocks += 1;
+        match result {
+            ScoreCopyResult::Progress { offset, .. } => request.offset = offset,
+            _ => break result,
+        }
+    };
+    assert!(blocks > 1);
     let ScoreCopyResult::Copied { document_id, title } = result else {
         panic!("copy did not finish")
     };
@@ -53,7 +70,7 @@ async fn different_local_backends_exchange_scores_with_lan_off() {
             .get_document(document_id)
             .unwrap()
             .source_hash,
-        a.doc.source_hash
+        expected
     );
     task.abort();
     a.finish().await;

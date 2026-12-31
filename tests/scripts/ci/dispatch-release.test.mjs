@@ -13,9 +13,13 @@ const env = {
   DOCS_HASH: 'c'.repeat(64),
 };
 async function request(inputs = env, change = {}) {
+  const windows = inputs.RELEASE_PLATFORM === 'windows';
+  const workflow = windows ? 'windows-release.yml' : 'macos-release.yml';
   let title;
   return dispatchRelease(inputs, async (path, body) => {
-    if (path === '/workflows/mini-release.yml/dispatches') {
+    if (path === '/workflows/' + workflow + '/dispatches') {
+      assert.equal(body.inputs.docs, inputs.DOCS_HASH);
+      assert.equal(body.inputs.sha, inputs.GITHUB_SHA);
       assert.equal(body.ref, 'main');
       title = 'Package ' + body.inputs.tag + ' ' + body.inputs.binding;
       return { workflow_run_id: 9 };
@@ -26,7 +30,7 @@ async function request(inputs = env, change = {}) {
       head_branch: 'main',
       head_sha: env.GITHUB_SHA,
       event: 'workflow_dispatch',
-      path: '.github/workflows/mini-release.yml',
+      path: '.github/workflows/' + workflow,
       run_attempt: 1,
       status: 'completed',
       conclusion: 'success',
@@ -59,4 +63,12 @@ test('reject stale, failed and unrelated controllers', async () => {
     { conclusion: 'failure' },
   ])
     await assert.rejects(request(env, change));
+});
+test('both platforms require a bound controller result regardless of native availability', async () => {
+  const inputs = { ...env, RELEASE_PLATFORM: 'windows' };
+  const result = await request(inputs);
+  assert.equal(result.id, 9);
+  assert.notEqual(result.binding, (await request()).binding);
+  await assert.rejects(request(inputs, { path: '.github/workflows/macos-release.yml' }));
+  await assert.rejects(request({ ...inputs, DOCS_HASH: '' }));
 });

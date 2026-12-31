@@ -1,7 +1,7 @@
-use crate::{conflict, not_found, storage_error, Result};
+use crate::{Result, conflict, not_found, storage_error};
 use ossia_types::*;
-use rusqlite::{params, Connection, OptionalExtension};
-use serde::{de::DeserializeOwned, Serialize};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Serialize, de::DeserializeOwned};
 use std::str::FromStr;
 
 #[cfg(test)]
@@ -175,6 +175,24 @@ pub(crate) fn record_render(
 ) -> Result<()> {
     conn.execute("INSERT INTO renders(document_id,source_hash,engine_build_id,options_hash,body,created_at,last_used_at) VALUES (?1,?2,?3,?4,?5,?6,?6) ON CONFLICT(document_id,source_hash,engine_build_id,options_hash) DO UPDATE SET body=excluded.body,last_used_at=excluded.last_used_at",
         params![doc.to_string(),render.source_hash.to_string(),render.engine_build_id,render.options_hash.to_string(),encode(render)?,now_millis()]).map_err(storage_error)?;
+    // Package marks are source-bound until we know the receiver's render key.
+    // Seed once per render without overwriting later local edits.
+    let scope = format!("package:{}", render.source_hash);
+    let key = crate::render_key(doc, render);
+    // Render artifacts expire independently of version-bound score memory.
+    conn.execute(
+        "INSERT INTO score_memory VALUES (?1,?2,'lastRender',1,?3)
+         ON CONFLICT(document_id,scope,kind) DO UPDATE SET body=excluded.body WHERE body!=excluded.body",
+        params![doc.to_string(),scope,encode(&key)?],
+    ).map_err(storage_error)?;
+    conn.execute(
+        "INSERT OR IGNORE INTO score_memory(document_id,scope,kind,revision,body)
+         SELECT document_id,?1 || substr(scope,length(?2)+1),kind,revision,body FROM score_memory
+         WHERE document_id=?3 AND kind IN ('drawing','annotations','annotationRegions')
+           AND (scope=?2 OR scope GLOB ?2 || ':*')",
+        params![key.as_str(), scope, doc.to_string()],
+    )
+    .map_err(storage_error)?;
     Ok(())
 }
 

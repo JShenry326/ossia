@@ -32,7 +32,7 @@ test(
     assert.ok(names.has('ossia-models'));
     assert.ok(names.has('ossia-convert-ly'));
     assert.ok(names.has('ossia-musicxml2ly'));
-    assert.ok(!names.has('ossia-api'));
+    assert.ok(!names.has('ossia-benchmarks'));
   },
 );
 

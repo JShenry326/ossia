@@ -82,6 +82,50 @@ pub(super) fn moment_ticks(numerator: i128, denominator: u64, ppqn: u64) -> Opti
         .flatten()
 }
 
+/// A folded MIDI can follow the page once even when parallel staves disagree
+/// on volta endings. Verify that clock without inferring any repeat jumps.
+pub(super) fn follows_printed_time(
+    layout: &ScoreLayout,
+    midi: &MidiFile,
+    ppqn: u64,
+    origin: u64,
+) -> bool {
+    let mut attacks = HashSet::new();
+    let mut end = 0;
+    for object in layout.pages.iter().flat_map(|page| &page.objects) {
+        if object.hit_only {
+            continue;
+        }
+        if let Some(note) = &object.note {
+            if let Some(tick) = tick(note, ppqn, origin)
+                && note.pitch.fract() == 0.
+                && (0. ..=127.).contains(&note.pitch)
+            {
+                attacks.insert((tick, note.pitch as u8));
+            }
+            if note.grace_numerator != 0 {
+                continue;
+            }
+        } else if !matches!(object.kind.as_str(), "Rest" | "MultiMeasureRest") {
+            continue;
+        }
+        let Some(time) = object.timing else { continue };
+        let start = moment_ticks(time.numerator.into(), time.denominator, ppqn);
+        let duration = moment_ticks(
+            time.duration_numerator.into(),
+            time.duration_denominator,
+            ppqn,
+        );
+        if let Some((start, duration)) = start.zip(duration) {
+            end = end.max(start.saturating_add(duration));
+        }
+    }
+    let mut notes = midi.tracks.iter().flat_map(|track| &track.notes).peekable();
+    end.checked_add(origin) == Some(midi.end_tick)
+        && notes.peek().is_some()
+        && notes.all(|note| attacks.contains(&(note.time, note.note)))
+}
+
 fn rest_groups(
     layout: &ScoreLayout,
     pages: &[GeometryPage],
@@ -337,10 +381,10 @@ pub(super) fn note_groups(
     // Only override them when distinct onsets prove a unique interval.
     // A single simultaneous attack could belong to another voice.
     for (key, hints) in hinted_offsets {
-        if let Some(candidates) = offsets.get_mut(&key) {
-            if candidates.len() != 1 || !hints.multiple_onsets || hints.offset.is_none() {
-                candidates.retain(|candidate| Some(*candidate) == hints.offset);
-            }
+        if let Some(candidates) = offsets.get_mut(&key)
+            && (candidates.len() != 1 || !hints.multiple_onsets || hints.offset.is_none())
+        {
+            candidates.retain(|candidate| Some(*candidate) == hints.offset);
         }
     }
     let mut replacements = Vec::new();

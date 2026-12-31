@@ -41,10 +41,12 @@ fn diagnostics_map_original_unicode_and_redact_library_files() {
         original.find("c'1").unwrap()
     );
     assert_eq!(diagnostics[1].position, None);
-    assert!(diagnostics::redact(
-        "C:\\Users\\somebody\\file.ly /Users/person/private/file.ly",
-        Path::new("/scratch"),
-        Path::new("/engine")
-    )
-    .contains("<path>"));
+    assert!(
+        diagnostics::redact(
+            "C:\\Users\\somebody\\file.ly /Users/person/private/file.ly",
+            Path::new("/scratch"),
+            Path::new("/engine")
+        )
+        .contains("<path>")
+    );
 }

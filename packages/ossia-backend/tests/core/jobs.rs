@@ -41,10 +41,10 @@ fn midi_grid_options_validate_and_serialize() {
         let value: MidiNotation = serde_json::from_value(bad).unwrap();
         assert!(validate_midi_notation(Some(&value), InputFormat::Midi).is_err());
     }
-    assert!(serde_json::from_value::<MidiNotation>(
-        json!({"engine":"ossia", "beatSource":"guess"})
-    )
-    .is_err());
+    assert!(
+        serde_json::from_value::<MidiNotation>(json!({"engine":"ossia", "beatSource":"guess"}))
+            .is_err()
+    );
 }
 
 #[test]
@@ -97,28 +97,31 @@ fn instrument_options_are_canonical_and_model_specific() {
         options.instruments.as_deref().unwrap(),
         ["acoustic_piano", "violin"]
     );
-    assert!(validate_audio_options(
-        Some(&mut options),
-        InputFormat::Wav,
-        Some("muscriptor-medium-int4")
-    )
-    .is_ok());
+    assert!(
+        validate_audio_options(
+            Some(&mut options),
+            InputFormat::Wav,
+            Some("muscriptor-medium-int4")
+        )
+        .is_ok()
+    );
     assert!(validate_audio_options(Some(&mut options), InputFormat::Ly, None).is_err());
     options.instruments = Some(vec!["piano".into()]);
-    assert!(validate_audio_options(
-        Some(&mut options),
-        InputFormat::Wav,
-        Some("muscriptor-small-fp32")
-    )
-    .unwrap_err()
-    .message
-    .contains("unknown instrument"));
+    assert!(
+        validate_audio_options(
+            Some(&mut options),
+            InputFormat::Wav,
+            Some("muscriptor-small-fp32")
+        )
+        .unwrap_err()
+        .message
+        .contains("unknown instrument")
+    );
 }
 
 #[test]
 fn long_score_import_has_more_time_than_an_ordinary_check() {
     let work = Work::Import(ImportWork {
-        website: None,
         musicxml_converter: None,
         midi_notation: None,
         audio_options: None,
@@ -235,12 +238,14 @@ fn drum_selection_uses_muscriptor_and_preserves_input_conditioning() {
         conditioning.instruments.unwrap(),
         ["acoustic_piano", "drums"]
     );
-    assert!(MidiNotation {
-        engine: MidiNotationEngine::Duet,
-        ..options
-    }
-    .validate()
-    .is_err());
+    assert!(
+        MidiNotation {
+            engine: MidiNotationEngine::Duet,
+            ..options
+        }
+        .validate()
+        .is_err()
+    );
 }
 
 #[test]

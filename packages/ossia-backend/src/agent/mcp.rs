@@ -1,6 +1,6 @@
 use crate::*;
-use base64::{engine::general_purpose::STANDARD, Engine as _};
-use rmcp::{model::*, service::RequestContext, RoleServer, ServerHandler, ServiceExt};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use rmcp::{RoleServer, ServerHandler, ServiceExt, model::*, service::RequestContext};
 
 #[derive(Clone)]
 pub struct Mcp {
@@ -90,16 +90,36 @@ pub fn tools() -> Vec<Tool> {
             "ossia_status",
             "Inspect backend, library, active jobs, application update status and installed dependency updates. update is null when unknown; checkedAt is Unix seconds and stale marks an outdated result. Returns AgentStatus.",
         ),
-        read_tool::<crate::core::model_services::catalog::CatalogArgs>("ossia_model_services", "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. Remote readiness means configured, not verified online. See the import guide."),
-        read_tool::<crate::midi_notes::MidiNotesArgs>("ossia_midi_notes", "Read a bounded page of MIDI notes with pitches, instruments and timing in seconds. See the import guide."),
-        write_tool::<crate::utils::UtilsArgs>("ossia_utils", "Run a local utility selected by action. See the action schema for arguments and the Ossia guide for workflows.", false),
+        read_tool::<crate::core::model_services::catalog::CatalogArgs>(
+            "ossia_model_services",
+            "List enabled, ready model services. Pass all:true for the full catalog or id for any model's details. See the import guide.",
+        ),
+        read_tool::<crate::midi_notes::MidiNotesArgs>(
+            "ossia_midi_notes",
+            "Read a bounded page of MIDI notes with pitches, instruments and timing in seconds. See the import guide.",
+        ),
+        write_tool::<crate::utils::UtilsArgs>(
+            "ossia_utils",
+            "Run a local utility selected by action. See the action schema for arguments and the Ossia guide for workflows.",
+            false,
+        ),
         read_tool::<ListArgs>(
             "ossia_list",
             "List compact documents with limit/offset. Returns DocumentPage; does not load render or check history.",
         ),
-        read_tool::<AgentSkillsListArgs>("ossia_skills_list", "List skills without full content. Defaults to enabled; filter may be enabled, disabled (including unadded built-ins), or all."),
-        read_tool::<AgentSkillReadArgs>("ossia_skills_read", "Read a skill's SKILL.md and contentHash, including unadded built-in skills."),
-        write_tool::<AgentSkillChange>("ossia_skills_change", "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.", true),
+        read_tool::<AgentSkillsListArgs>(
+            "ossia_skills_list",
+            "List skills without full content. Defaults to enabled; filter may be enabled, disabled (including unadded built-ins), or all.",
+        ),
+        read_tool::<AgentSkillReadArgs>(
+            "ossia_skills_read",
+            "Read a skill's SKILL.md and contentHash, including unadded built-in skills.",
+        ),
+        write_tool::<AgentSkillChange>(
+            "ossia_skills_change",
+            "Add, create, update, enable, disable or delete an Ossia-managed skill. Update and delete require the contentHash from skills_read; deletion removes the whole managed directory and any attached files. Mutate only on user request.",
+            true,
+        ),
         tool::<UpdateMetadataArgs>(
             "ossia_update_metadata",
             "Update one active score's library metadata. Currently supports title only. Trims surrounding whitespace, rejects blank, control-character and over-200-character titles, and does not modify source, rendered output or version history. Returns DocumentSummary.",
@@ -115,7 +135,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write_tool::<ImportArgs>(
             "ossia_import",
-            "Import a local score file as a background job. Optional expect or reference verifies musical content before publication. See the import guide for formats and confirmation.",
+            "Import a local .ossia package with absolute path only. Ask for trust before retrying with confirmation. Other formats return a background job with optional expect or reference checks. See the import guide.",
             false,
         ),
         read_tool::<ContextArgs>(
@@ -203,7 +223,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write_tool::<OutputArgs>(
             "ossia_output",
-            "Write SVG, PNG, MIDI, PDF, WAV, MusicXML or LilyPond output from a completed job snapshot or immutable version. MusicXML writes one complete editable .musicxml file. WAV is a 44.1 kHz stereo PCM render of the score playback mix. MIDI and WAV accept audioRange {start,end} for inclusive one-based measures. Set includeDrawing to include the document's current freehand drawing in PDF, PNG or SVG; the job captures it at submission. For PDF, pages selects pages in the single PDF (all by default). For SVG/PNG, pages chooses which pages to write; one page may use outputPath, while multiple pages return OutputBatchOutcome. Crop writes one SVG/PNG per affected page; a one-item pages list filters it. Omitted outputPath or outputDirectory writes to the system temporary directory; set them for files to keep. Never overwrites.",
+            "Export a completed job snapshot or saved version. Format ossia also supports a current draft without compiling. Use a draft or version to include annotations, drawings or history. For PNG/SVG use a .zip outputPath for all or selected pages. See the output guide for defaults. Returns a Job. Files default to the system temporary directory. Existing files are never overwritten.",
             false,
         ),
     ]

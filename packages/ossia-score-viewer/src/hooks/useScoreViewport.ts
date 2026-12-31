@@ -59,7 +59,6 @@ interface ViewportOptions {
   viewKey: string | undefined;
   initialPan: ScoreViewPan;
   panEnabled: boolean;
-  twoFingerPanOnly?: boolean;
   drawingActive?: RefObject<unknown>;
 }
 
@@ -86,7 +85,6 @@ export function useScoreViewport({
   viewKey,
   initialPan,
   panEnabled,
-  twoFingerPanOnly,
   drawingActive,
 }: ViewportOptions) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -244,6 +242,10 @@ export function useScoreViewport({
   useEffect(() => {
     const node = viewport.current;
     if (!node) return;
+    const handleTouchMove = (event: TouchEvent) => {
+      // A native fling after a score drag can swallow the next toolbar tap in Chromium.
+      if (panEnabled && touchClickSuppressed.current && event.cancelable) event.preventDefault();
+    };
     const handleGestureStart = (raw: Event) => {
       if (drawingActive?.current) {
         raw.preventDefault();
@@ -289,10 +291,12 @@ export function useScoreViewport({
       event.preventDefault();
       safariGesture.current = null;
     };
+    node.addEventListener('touchmove', handleTouchMove, { passive: false });
     node.addEventListener('gesturestart', handleGestureStart);
     node.addEventListener('gesturechange', handleGestureChange);
     node.addEventListener('gestureend', handleGestureEnd);
     return () => {
+      node.removeEventListener('touchmove', handleTouchMove);
       node.removeEventListener('gesturestart', handleGestureStart);
       node.removeEventListener('gesturechange', handleGestureChange);
       node.removeEventListener('gestureend', handleGestureEnd);
@@ -310,7 +314,7 @@ export function useScoreViewport({
         const point = { x: event.clientX, y: event.clientY };
         touchPointers.current.set(event.pointerId, point);
         if (touchPointers.current.size === 1) {
-          if (drawingActive?.current || twoFingerPanOnly) return;
+          if (drawingActive?.current) return;
           drag.current = {
             pointerId: event.pointerId,
             ...point,
@@ -339,7 +343,7 @@ export function useScoreViewport({
       node.setPointerCapture(event.pointerId);
       setDragging(true);
     },
-    [drawingActive, panEnabled, startPinch, twoFingerPanOnly],
+    [drawingActive, panEnabled, startPinch],
   );
 
   const handlePointerMove = useCallback(
@@ -397,7 +401,7 @@ export function useScoreViewport({
         if (touchPointers.current.size === 1) {
           const [pointerId, point] = touchPointers.current.entries().next().value ?? [];
           pinch.current = null;
-          if (!twoFingerPanOnly && pointerId !== undefined && point) {
+          if (pointerId !== undefined && point) {
             drag.current = {
               pointerId,
               ...point,
@@ -421,7 +425,7 @@ export function useScoreViewport({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
     },
-    [startPinch, twoFingerPanOnly],
+    [startPinch],
   );
 
   const handlePointerUp = useCallback(

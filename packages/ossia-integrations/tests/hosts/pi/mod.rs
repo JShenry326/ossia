@@ -1,5 +1,5 @@
 use super::*;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs};
 
 fn skill_path(ctx: &AgentContext) -> PathBuf {
@@ -83,9 +83,11 @@ fn lifecycle_preserves_unrelated_configuration_and_checks_ownership() {
         Pi.status(&ctx, Some(&record)).unwrap().state,
         AgentState::Installed
     );
-    assert!(fs::read_to_string(skill_path(&ctx))
-        .unwrap()
-        .contains("ossia_guide"));
+    assert!(
+        fs::read_to_string(skill_path(&ctx))
+            .unwrap()
+            .contains("ossia_guide")
+    );
     record.entries = Pi.sync(&ctx, &record).unwrap().unwrap();
     let mut value = read(&ctx).unwrap();
     value["theme"] = json!("light");
@@ -203,11 +205,12 @@ fn failed_pi_command_reports_its_diagnostic() {
         .status(&ctx, None)
         .expect_err("startup failure must be reported");
     assert!(error.message.contains("node: No such file or directory"));
-    assert!(Pi
-        .install(&ctx, None, false)
-        .unwrap_err()
-        .message
-        .contains("node: No such file or directory"));
+    assert!(
+        Pi.install(&ctx, None, false)
+            .unwrap_err()
+            .message
+            .contains("node: No such file or directory")
+    );
 }
 
 #[cfg(unix)]
@@ -277,11 +280,13 @@ fn pi_keeps_original_environment_when_shell_path_does_not_help() {
     let resolver = command::AgentEnvironment::with_path_loader(move || {
         command::shell_path(&shell, &BTreeMap::new()).ok()
     });
-    assert!(resolver
-        .probe(&detected.command, env, &[], false)
-        .unwrap_err()
-        .message
-        .contains("original failure"));
+    assert!(
+        resolver
+            .probe(&detected.command, env, &[], false)
+            .unwrap_err()
+            .message
+            .contains("original failure")
+    );
 }
 
 #[test]

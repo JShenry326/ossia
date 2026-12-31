@@ -58,9 +58,11 @@ async fn update_checks_publish_status_and_configuration_changes_clear_it() {
     assert_eq!(status.state, UpdateState::Error);
     assert_eq!(status.source, UpdateSource::Github);
     service.set_channel(UpdateChannelPreference::Beta);
-    assert!(ossia_backend::update_status::read(home.path())
-        .unwrap()
-        .is_none());
+    assert!(
+        ossia_backend::update_status::read(home.path())
+            .unwrap()
+            .is_none()
+    );
 
     let mut source = UpdateService::for_build("http://127.0.0.1:9", "micooz/ossia", "0.1.0-5-gabc");
     source.status_home = Some(Arc::new(home.path().to_owned()));
@@ -75,9 +77,11 @@ async fn update_checks_publish_status_and_configuration_changes_clear_it() {
         UpdateState::Source
     );
     source.set_source(UpdateSource::Github);
-    assert!(ossia_backend::update_status::read(home.path())
-        .unwrap()
-        .is_none());
+    assert!(
+        ossia_backend::update_status::read(home.path())
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[tokio::test]

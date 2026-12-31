@@ -7,7 +7,7 @@ import { cancelDialog, closeDialog, registerDialogFallback } from '../lib/dialog
 import { Button } from './ui/button.tsx';
 import { TooltipHint } from './ui/tooltip.tsx';
 
-/** Native modal shell shared by the score page's settings and help dialogs. */
+/** Native modal shell shared by the score page's help and score information dialogs. */
 export function SharedDialog({
   title,
   triggerLabel,

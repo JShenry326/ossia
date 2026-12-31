@@ -1,9 +1,9 @@
 use super::events::{
-    ticks, Duration, Event, Fraction, Id, RawNote, RawSound, RawTuplet, Sound, Tick,
+    Context, Duration, Event, Fraction, Id, RawNote, RawSound, RawTuplet, Sound, Tick, ticks,
 };
-use super::tablature::{positions, TabPosition};
-use super::{invalid_events, Result};
-use crate::marks::{add_articulation, Mark, RawArticulation};
+use super::tablature::{TabPosition, positions};
+use super::{Result, invalid_events};
+use crate::marks::{Mark, RawArticulation, add_articulation};
 use crate::slurs::Slurs;
 use std::collections::{BTreeMap, HashMap};
 
@@ -168,12 +168,11 @@ pub(super) fn build_voice(
                     written_times.push(event.time);
                 }
                 "tuplet" => {
-                    if let Ok(RawTuplet(_, _, length, _)) = event.fields::<RawTuplet>() {
-                        if let Ok(len) = ticks(length, scale) {
-                            if let Some(end) = event.time.checked_add(len).filter(|_| len > 0) {
-                                tuplet_ranges.push((event.time, end));
-                            }
-                        }
+                    if let Ok(RawTuplet(_, _, length, _)) = event.fields::<RawTuplet>()
+                        && let Ok(len) = ticks(length, scale)
+                        && let Some(end) = event.time.checked_add(len).filter(|_| len > 0)
+                    {
+                        tuplet_ranges.push((event.time, end));
                     }
                 }
                 _ => {}
@@ -309,7 +308,7 @@ pub(super) fn build_voice(
                 if needs_grace_carrier {
                     for skip in skips {
                         let (written,): (Duration,) = skip.fields()?;
-                        if written.0 .0 <= 0 {
+                        if written.0.0 <= 0 {
                             continue;
                         }
                         if note.is_some() {
@@ -322,8 +321,8 @@ pub(super) fn build_voice(
                     }
                 } else if let (Some(skip), None) = (skips.next(), skips.next()) {
                     let (written,): (Duration,) = skip.fields()?;
-                    let non_dyadic = !crate::measures::is_dyadic(written.0 .0, written.0 .1);
-                    if written.0 .0 > 0
+                    let non_dyadic = !crate::measures::is_dyadic(written.0.0, written.0.1);
+                    if written.0.0 > 0
                         && (inside_tuplet || non_dyadic)
                         && (-3..=10).contains(&written.1)
                         && written.2 <= 8
@@ -482,16 +481,15 @@ pub(super) fn build_voice(
                 voice.graces.entry(time).or_default().push((grace, note));
                 continue;
             }
-            if let Some((start, previous)) = voice.notes.last_key_value() {
-                if start
+            if let Some((start, previous)) = voice.notes.last_key_value()
+                && start
                     .checked_add(previous.duration)
                     .ok_or_else(invalid_events)?
                     > time
-                {
-                    return Err(representative
-                        .ok_or_else(invalid_events)?
-                        .fail(source, "overlapping durations in a single voice"));
-                }
+            {
+                return Err(representative
+                    .ok_or_else(invalid_events)?
+                    .fail(source, "overlapping durations in a single voice"));
             }
             voice.notes.insert(time, note);
         }
@@ -514,19 +512,20 @@ struct Syllable<'a> {
 
 pub(super) fn attach_lyrics(
     streams: BTreeMap<Id, Vec<&Event>>,
+    contexts: &BTreeMap<Id, Context>,
     voices: &mut BTreeMap<Id, Voice>,
     source: &str,
 ) -> Result<()> {
     let mut verse_count = HashMap::<Id, usize>::new();
-    for events in streams.values() {
+    for (line, events) in streams {
         let mut syllables = BTreeMap::<Tick, Syllable<'_>>::new();
         let mut target = None;
-        for event in events {
+        for &event in &events {
             if event.grace != 0 {
                 return Err(event.fail(source, "lyrics attached to grace notes"));
             }
             let (voice, _): (Id, String) = event.fields()?;
-            if voice == 0 || target.is_some_and(|id| id != voice) {
+            if target.is_some_and(|id| id != voice) {
                 return Err(event.fail(source, "lyrics without one identifiable melody voice"));
             }
             target = Some(voice);
@@ -538,7 +537,34 @@ pub(super) fn attach_lyrics(
                 _ => return Err(event.fail(source, "multiple syllables at one note in one verse")),
             }
         }
-        let Some(id) = target else { continue };
+        let Some(mut id) = target else { continue };
+        if id == 0 {
+            // A timed Lyrics context has no linked voice. Require one consistent
+            // melody for the entire line, even where several parts share a beat.
+            let parent = contexts[&line].parent;
+            let mut candidates = voices.iter().filter_map(|(&key, voice)| {
+                let mut ctx = &contexts[&key];
+                if ctx.kind == "DrumVoice" {
+                    return None;
+                }
+                while ctx.parent != parent {
+                    ctx = contexts.get(&ctx.parent)?;
+                }
+                syllables
+                    .keys()
+                    .all(|time| {
+                        voice
+                            .notes
+                            .get(time)
+                            .is_some_and(|note| note.heads.iter().any(|h| !h.tie_stop))
+                    })
+                    .then_some(key)
+            });
+            id = match (candidates.next(), candidates.next()) {
+                (Some(key), None) => key,
+                _ => return Err(events[0].fail(source, "lyrics without one identifiable melody voice; associate the line with a named voice")),
+            };
+        }
         let voice = voices.get_mut(&id).ok_or_else(|| {
             events[0].fail(source, "lyrics associated with a nonexportable voice")
         })?;

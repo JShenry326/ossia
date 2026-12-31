@@ -1,6 +1,6 @@
 //! Beat This! frame activations used by the automatic notation pipeline.
 
-use anyhow::{anyhow, bail, Result};
+use anyhow::{Result, anyhow, bail};
 use ort::{session::Session, value::Tensor};
 use std::path::Path;
 
@@ -8,8 +8,8 @@ const BINS: usize = 128;
 const CHUNK: usize = 1500;
 const BORDER: usize = 6;
 use ossia_types::{
-    BeatThisActivations as Activations, BeatThisOutput, BEAT_THIS_FPS, BEAT_THIS_NORMAL_VIEW,
-    BEAT_THIS_SCALES,
+    BEAT_THIS_FPS, BEAT_THIS_NORMAL_VIEW, BEAT_THIS_SCALES, BeatThisActivations as Activations,
+    BeatThisOutput,
 };
 
 /// Run local beat detection using a WAV and two installed ONNX model files.
@@ -62,12 +62,12 @@ pub fn peaks(activations: &Activations) -> Result<Peaks> {
             {
                 continue;
             }
-            if let Some((mean, count)) = groups.last_mut() {
-                if index as f64 - *mean <= 1.0 {
-                    *count += 1;
-                    *mean += (index as f64 - *mean) / *count as f64;
-                    continue;
-                }
+            if let Some((mean, count)) = groups.last_mut()
+                && index as f64 - *mean <= 1.0
+            {
+                *count += 1;
+                *mean += (index as f64 - *mean) / *count as f64;
+                continue;
             }
             groups.push((index as f64, 1));
         }

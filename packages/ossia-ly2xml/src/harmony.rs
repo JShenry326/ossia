@@ -1,9 +1,9 @@
 use super::events::{Context, Event, Harmony, Id, Pitch, Tick};
-use super::tablature::{attach_frames, Frame};
-use super::{unsupported, Result};
-use crate::invalid_events;
-use crate::write::{emit_offset, Xml};
+use super::tablature::{Frame, attach_frames};
+use super::{Result, unsupported};
 use crate::Check;
+use crate::invalid_events;
+use crate::write::{Xml, emit_offset};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) type Harmonies = BTreeMap<Tick, Vec<(usize, Chord)>>;
@@ -303,7 +303,7 @@ pub(super) fn write_harmony(
     xml.start("root", &[])?;
     if let Some(root) = chord.root {
         xml.value("root-step", root.step()?)?;
-        if root.2 .0 != 0 {
+        if root.2.0 != 0 {
             xml.value("root-alter", root.2.integer().ok_or_else(invalid_events)?)?;
         }
     } else {
@@ -314,7 +314,7 @@ pub(super) fn write_harmony(
     if let Some(bass) = chord.bass {
         xml.start("bass", &[])?;
         xml.value("bass-step", bass.step()?)?;
-        if bass.2 .0 != 0 {
+        if bass.2.0 != 0 {
             xml.value("bass-alter", bass.2.integer().ok_or_else(invalid_events)?)?;
         }
         xml.end("bass")?;

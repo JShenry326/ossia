@@ -10,21 +10,21 @@ fn score_instrument(source: &str) -> Option<ossia_types::SampleInstrument> {
     let mut found = Vec::new();
     let mut unsupported_name = false;
     for (i, token) in tokens.iter().enumerate() {
-        if token.command() == Some("header") {
-            if let Some((open, end)) = syntax.expression(i + 1, tokens.len()) {
-                for j in open + 1..end.saturating_sub(2) {
-                    if syntax.depth[j] == syntax.depth[open] + 1
-                        && tokens[j].raw == "instrument"
-                        && tokens[j + 1].raw == "="
-                        && tokens[j + 2].kind == crate::TokenKind::String
+        if token.command() == Some("header")
+            && let Some((open, end)) = syntax.expression(i + 1, tokens.len())
+        {
+            for j in open + 1..end.saturating_sub(2) {
+                if syntax.depth[j] == syntax.depth[open] + 1
+                    && tokens[j].raw == "instrument"
+                    && tokens[j + 1].raw == "="
+                    && tokens[j + 2].kind == crate::TokenKind::String
+                {
+                    if let Some(instrument) =
+                        crate::named_sample_instrument(tokens[j + 2].raw.trim_matches('"'))
                     {
-                        if let Some(instrument) =
-                            crate::named_sample_instrument(tokens[j + 2].raw.trim_matches('"'))
-                        {
-                            found.push(instrument);
-                        } else {
-                            unsupported_name = true;
-                        }
+                        found.push(instrument);
+                    } else {
+                        unsupported_name = true;
                     }
                 }
             }
@@ -78,10 +78,10 @@ pub(super) fn assign_parts(
             if let Some(staff) = group.staff_index {
                 staves.insert(staff);
             }
-            if let Some(voice) = &group.voice {
-                if !voice.starts_with('@') {
-                    voices.insert(voice.clone());
-                }
+            if let Some(voice) = &group.voice
+                && !voice.starts_with('@')
+            {
+                voices.insert(voice.clone());
             }
         }
         let staff = (staves.len() == 1)

@@ -41,6 +41,14 @@ fn native_musicxml_refuses_unsupported_notation_and_respects_context() {
             r#"{ \repeat volta 2 { \repeat volta 2 { c'1 } } }"#,
             "nested volta",
         ),
+        // An unrelated staff length difference must not hide a nested repeat.
+        (
+            r#"\score { <<
+                \new Staff { \repeat volta 2 { \repeat volta 2 { c1 | } } d1 | }
+                \new Staff { e1 | f2. | }
+            >> }"#,
+            "nested volta",
+        ),
         (
             r#"{ \repeat volta 3 { c'1 } \alternative { \volta 1,3 { d'1 } \volta 2 { e'1 } } }"#,
             "alternative endings that do not cover consecutive repeat passes",
@@ -145,4 +153,110 @@ fn optional_slur_recovery_keeps_pairs_and_reports_omissions() {
             ["start", "stop"]
         );
     }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn staff_timing_export_locates_misaligned_repeat() {
+    let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let run = RunContext::default();
+    let engine = Engine::verify(&root, &work.path().join("scratch"), &run).unwrap();
+    let source = r#"\version "2.24.0"
+\score { << \new Staff = "Lead" { \repeat volta 2 { c1 | r2. | r2. | } c1 } \new Staff = "Bass" { \repeat volta 2 { c1 | c1 | c1 | } c1 } >> }"#;
+    let snapshot = SourceSnapshot::new(DocumentId::new(), source.as_bytes().to_vec()).unwrap();
+    let err = engine.export_musicxml(&snapshot, &run).unwrap_err();
+    assert_eq!(err.code, ErrorCode::UnsupportedSource);
+    assert!(err.message.contains("measures 2–3"), "{err:?}");
+    assert_eq!(err.detail.unwrap()["alignment"]["difference"], "2");
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn staff_timing_export_matches_failing_boundary_across_three_staves() {
+    let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let run = RunContext::default();
+    let engine = Engine::verify(&root, &work.path().join("scratch"), &run).unwrap();
+    let source = r#"\version "2.27.6"
+\score { <<
+    \new Staff { \repeat volta 2 { c1 | } \repeat volta 2 { c1 | } d1 | }
+    \new Staff { \repeat volta 2 { c1 | } \repeat volta 2 { c2. | } d1 | }
+    \new Staff { \repeat volta 2 { c2. | } \repeat volta 2 { c1 | } d1 | }
+>> }"#;
+    let snapshot = SourceSnapshot::new(DocumentId::new(), source.as_bytes().to_vec()).unwrap();
+    let err = engine.export_musicxml(&snapshot, &run).unwrap_err();
+    let detail = err.detail.unwrap();
+    // The first two closes each have a new start at the same tick.
+    // The unmatched close is at the second repeat, but the drift begins earlier.
+    assert_eq!(detail["alignment"]["repeatEnd"], 2);
+    assert_eq!(detail["alignment"]["staves"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn staff_timing_tracks_drift_at_partial_and_successive_repeats() {
+    let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let run = RunContext::default();
+    let engine = Engine::verify(&root, &work.path().join("scratch"), &run).unwrap();
+    for (music, boundary, number) in [
+        (
+            r"\new Staff { \repeat volta 2 { c1 | } d2. | }
+           \new Staff { \repeat volta 2 { e2. | } f1 | }
+           \new Staff { g1 | a2. | }",
+            "repeatEnd",
+            1,
+        ),
+        (
+            r"\new Staff { \repeat volta 2 { c1 | } \repeat volta 2 { d1 | } e1 | }
+           \new Staff { \repeat volta 2 { c2. | } \repeat volta 2 { d1 | } e1 | }",
+            "repeatEnd",
+            1,
+        ),
+        (
+            r"\new Staff { c1 | \repeat volta 2 { d1 | } e1 | }
+           \new Staff { c2. | \repeat volta 2 { d1 | } e1 | }",
+            "repeatStart",
+            2,
+        ),
+        (
+            r"\new Staff { c1 | \repeat volta 2 { d2. | } e1 | }
+           \new Staff { c2. | \repeat volta 2 { d1 | } e1 | }",
+            "repeatStart",
+            2,
+        ),
+    ] {
+        let source = format!(r#"\version "2.27.6" \score {{ << {music} >> }}"#);
+        let snapshot = SourceSnapshot::new(DocumentId::new(), source.into_bytes()).unwrap();
+        let err = engine.export_musicxml(&snapshot, &run).unwrap_err();
+        let issue = &err.detail.as_ref().unwrap()["alignment"];
+        assert_eq!(issue[boundary], number, "{music}: {err:?}");
+        assert_eq!(issue["difference"], "1");
+        assert_eq!(issue["start"], 1);
+        assert_eq!(issue["staves"].as_array().unwrap().len(), 2);
+    }
+}
+
+#[test]
+#[ignore = "requires OSSIA_TEST_LILYPOND_ROOT with the locked LilyPond distribution"]
+fn staff_timing_sums_different_lengths_across_the_affected_measures() {
+    let root = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let run = RunContext::default();
+    let engine = Engine::verify(&root, &work.path().join("scratch"), &run).unwrap();
+    let source = r#"\version "2.27.6"
+\score { <<
+    \new Staff { \repeat volta 2 { c1 | c1 | d2. | } e1 | }
+    \new Staff { \repeat volta 2 { c1 | c2. | d2 | } e1 | }
+>> }"#;
+    let snapshot = SourceSnapshot::new(DocumentId::new(), source.as_bytes().to_vec()).unwrap();
+    let err = engine.export_musicxml(&snapshot, &run).unwrap_err();
+    let issue = &err.detail.unwrap()["alignment"];
+    assert_eq!(issue["start"], 2);
+    assert_eq!(issue["end"], 3);
+    assert_eq!(issue["difference"], "2");
+    assert_eq!(issue["totals"], true);
+    assert_eq!(issue["staves"][0]["value"], "7");
+    assert_eq!(issue["staves"][1]["value"], "5");
 }

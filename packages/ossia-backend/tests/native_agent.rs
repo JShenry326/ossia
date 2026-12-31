@@ -1,11 +1,11 @@
 use ossia_backend::*;
 use rmcp::{
+    ServiceExt,
     model::{CallToolRequestParams, ClientConfig},
     service::{RoleClient, RunningService},
     transport::TokioChildProcess,
-    ServiceExt,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -244,13 +244,15 @@ async fn copisteria_reports_render_warnings_before_import() {
     let result = job.result.unwrap();
     assert!(result["document"].is_null());
     assert_eq!(result["report"]["status"], "needs-confirmation");
-    assert!(result["report"]["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["message"]
-            .as_str()
-            .is_some_and(|s| s.contains("discarding event"))));
+    assert!(
+        result["report"]["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["message"]
+                .as_str()
+                .is_some_and(|s| s.contains("discarding event")))
+    );
     let converted = cli(
         &bin,
         &home,
@@ -310,11 +312,13 @@ async fn skill_management_cli_and_mcp_share_a_custom_home() {
     assert_eq!(reread, updated);
     assert!(reread["content"].as_str().unwrap().contains("新内容"));
     let listed = call(&client, "ossia_skills_list", json!({})).await;
-    assert!(listed
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|item| item["id"] == id));
+    assert!(
+        listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["id"] == id)
+    );
     for filter in ["enabled", "disabled", "all"] {
         let args = json!({"filter":filter});
         let via_mcp = call(&client, "ossia_skills_list", args.clone()).await;
@@ -398,7 +402,11 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     )
     .await;
     assert!(chapter["text"].as_str().unwrap().contains("c'4"));
-    let source="\\version \"2.26.0\"\n\\header { title = \"Scale\" }\nMusic = { \\time 4/4 c4 d e f | g4 a b c' | }\n\\score { \\new Staff \\Music \\layout {} \\midi {} }";
+    let source = format!(
+        "\\version \"{}\"\n\\header {{ title = \"Scale\" }}\nMusic = {{ \\time 4/4 c4 d e f | g4 a b c' | }}\n\\score {{ \\new Staff \\Music \\layout {{}} \\midi {{}} }}",
+        ossia_engine::LILYPOND_VERSION
+    );
+    let source = source.as_str();
     let input = work.path().join("scale.ly");
     std::fs::write(&input, source).unwrap();
     let converted = wait(
@@ -499,10 +507,12 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
         json!({"documentId":doc.document_id}),
     )
     .await;
-    assert!(context["document"]["url"]
-        .as_str()
-        .unwrap()
-        .contains(&format!("/scores?documentId={}", doc.document_id)));
+    assert!(
+        context["document"]["url"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("/scores?documentId={}", doc.document_id))
+    );
     assert!(context.get("instanceId").is_none());
     let edit:EditSession=serde_json::from_value(call(&client,"ossia_edit",json!({"action":"begin","documentId":doc.document_id,"baseVersionId":doc.head_version_id,"expectedSourceHash":doc.source_hash})).await).unwrap();
     let page:ReadSourceOutcome=serde_json::from_value(cli(&bin,&home,&engine,&docs,"read-source",json!({"documentId":doc.document_id,"expectedSourceHash":doc.source_hash,"start":{"kind":"start"},"maxLines":200,"maxBytes":262144})).await).unwrap();
@@ -678,7 +688,7 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     assert_eq!(cli_evidence.items.len(), 1);
     assert_eq!(cli_evidence.summary.performed_notes, 8);
     wait(&client,cli(&bin,&home,&engine,&docs,"output",json!({"source":{"kind":"version","versionId":version["versionId"]},"format":"pdf","outputPath":work.path().join("scale-final.pdf")})).await).await;
-    let piano="\\version \"2.26.0\"\n\\score { \\new PianoStaff << \\new Staff { c'2 e'2 | } \\new Staff { \\clef bass c2 g2 | } >> \\layout {} \\midi {} }";
+    let piano = "\\version \"2.26.0\"\n\\score { \\new PianoStaff << \\new Staff { c'2 e'2 | } \\new Staff { \\clef bass c2 g2 | } >> \\layout {} \\midi {} }";
     std::fs::write(&input, piano).unwrap();
     let piano = wait(
         &client,
@@ -696,11 +706,13 @@ async fn offline_docs_cli_and_mcp_complete_the_agent_music_workflow() {
     let outcome: ImportOutcome = serde_json::from_value(piano.result.unwrap()).unwrap();
     let music = outcome.music.unwrap();
     assert_eq!(music.performance.notes.len(), 4);
-    assert!(music
-        .performance
-        .notes
-        .iter()
-        .all(|n| n.duration == Some(QuarterTime::new(2, 1).unwrap())));
+    assert!(
+        music
+            .performance
+            .notes
+            .iter()
+            .all(|n| n.duration == Some(QuarterTime::new(2, 1).unwrap()))
+    );
     assert!(
         music
             .performance
@@ -799,9 +811,11 @@ async fn mcp_agent_finds_added_skill_and_creates_score() {
         .parent()
         .unwrap()
         .join("../skills/create-score/SKILL.md");
-    assert!(std::fs::read_to_string(skill_path)
-        .unwrap()
-        .contains("name: create-score"));
+    assert!(
+        std::fs::read_to_string(skill_path)
+            .unwrap()
+            .contains("name: create-score")
+    );
     let source = work.path().join("scale.ly");
     std::fs::write(
         &source,
@@ -893,16 +907,135 @@ async fn model_catalog_matches_in_cli_and_mcp() {
     let catalog = call(&client, "ossia_model_services", json!({})).await;
     assert_eq!(catalog, json!([]));
     let catalog = call(&client, "ossia_model_services", json!({"all":true})).await;
-    assert!(catalog
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|entry| entry["id"] == "beat-this"));
+    assert!(
+        catalog
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["id"] == "beat-this")
+    );
     let mut cmd = command(&bin, &home, &engine, &docs);
     cmd.args(["model-services", "--all"]);
     let output = cmd.output().await.unwrap();
     assert!(output.status.success());
     let cli_catalog: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(cli_catalog, catalog);
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "requires native executable, LilyPond and prepared offline docs"]
+async fn ossia_packages_round_trip_through_cli_and_mcp() {
+    let bin = PathBuf::from(std::env::var_os("OSSIA_TEST_EXECUTABLE").unwrap());
+    let engine = PathBuf::from(std::env::var_os("OSSIA_TEST_LILYPOND_ROOT").unwrap());
+    let docs = PathBuf::from(std::env::var_os("OSSIA_TEST_DOCS_ROOT").unwrap());
+    let work = tempfile::tempdir().unwrap();
+    let home = work.path().join("library");
+    let mut process = command(&bin, &home, &engine, &docs);
+    process.arg("mcp");
+    let client = ClientConfig::default()
+        .serve(TokioChildProcess::new(process).unwrap())
+        .await
+        .unwrap();
+    let discovery = ipc::connect(&home.canonicalize().unwrap()).await.unwrap();
+    let _stop = Stop(discovery.endpoint.clone());
+    let input = work.path().join("scale.ly");
+    let source = format!(
+        "\\version \"{}\"\n\\score {{ \\new Staff {{ c'1 }} \\layout {{}} \\midi {{}} }}\n",
+        ossia_engine::LILYPOND_VERSION
+    );
+    std::fs::write(&input, &source).unwrap();
+    let imported = wait(
+        &client,
+        cli(
+            &bin,
+            &home,
+            &engine,
+            &docs,
+            "import",
+            json!({"path":input,"format":"ly","title":"Scale","author":"test"}),
+        )
+        .await,
+    )
+    .await;
+    let outcome: ImportOutcome = serde_json::from_value(imported.result.unwrap()).unwrap();
+    let doc = outcome
+        .document
+        .unwrap_or_else(|| panic!("{:?}", outcome.report));
+    let minimal = call(
+        &client,
+        "ossia_output",
+        json!({
+            "source":{"kind":"job", "jobId":imported.job_id},
+            "format":"ossia",
+            "outputPath": work.path().join("scale.ossia")
+        }),
+    )
+    .await;
+    wait(&client, minimal).await;
+    let package_path = work.path().join("scale-full.ossia");
+    let package_job = cli(
+        &bin,
+        &home,
+        &engine,
+        &docs,
+        "output",
+        json!({
+            "source": {"kind": "draft", "documentId": doc.document_id},
+            "format": "ossia",
+            "includeHistory": true,
+            "includeDrawing": true,
+            "includeAnnotations": true,
+            "outputPath": package_path
+        }),
+    )
+    .await;
+    wait(&client, package_job).await;
+    let draft =
+        ossia_library::ScorePackage::read(std::fs::File::open(&package_path).unwrap()).unwrap();
+    let checked = ossia_library::ScorePackage::read(
+        std::fs::File::open(work.path().join("scale.ossia")).unwrap(),
+    )
+    .unwrap();
+    assert!(checked.is_basic());
+    assert!(!draft.is_basic());
+    assert_eq!(checked.source(), draft.source());
+    assert_eq!(draft.source(), source.as_bytes());
+
+    let destination = work.path().join("destination");
+    let args = json!({"path":package_path});
+    let preview = cli(&bin, &destination, &engine, &docs, "import", args.clone()).await;
+    let discovery = ipc::connect(&destination.canonicalize().unwrap())
+        .await
+        .unwrap();
+    let _destination_stop = Stop(discovery.endpoint);
+    assert_eq!(preview["state"], "needs-confirmation");
+    let mut process = command(&bin, &destination, &engine, &docs);
+    process.arg("mcp");
+    let receiver = ClientConfig::default()
+        .serve(TokioChildProcess::new(process).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(call(&receiver, "ossia_import", args.clone()).await, preview);
+    let restored = call(
+        &receiver,
+        "ossia_import",
+        json!({"path":package_path,"confirmation":preview["confirmation"]}),
+    )
+    .await;
+    assert_eq!(restored["state"], "done");
+    assert!(restored["documentId"].is_string());
+    assert_eq!(
+        cli(&bin, &destination, &engine, &docs, "import", args).await,
+        restored
+    );
+    let context = call(
+        &receiver,
+        "ossia_context",
+        json!({"documentId":restored["documentId"]}),
+    )
+    .await;
+    assert!(context["render"].is_object(), "{context}");
+    receiver.cancel().await.unwrap();
     client.cancel().await.unwrap();
 }

@@ -1,8 +1,7 @@
 use crate::{
-    cache, failure, host_target, io_error,
-    process::{executable_path, tool_path, Scratch},
-    resources::{self, resource_files, Inventory, ResourceFile},
-    AppError, ContentHash, Engine, ErrorCode, RunContext,
+    AppError, ContentHash, Engine, ErrorCode, RunContext, cache, failure, host_target, io_error,
+    process::{Scratch, executable_path, tool_path},
+    resources::{self, Inventory, ResourceFile, resource_files},
 };
 use std::{
     collections::BTreeSet,

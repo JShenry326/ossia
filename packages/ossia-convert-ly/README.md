@@ -5,8 +5,8 @@ version (2.14.0 through [`TARGET`](src/lib.rs)) to `TARGET`. The library runs en
 not follow includes, execute Scheme or invoke LilyPond. Use
 `migrate_with_cancel` to check for cancellation between version steps.
 
-The source must contain a top-level three-part declaration such as
-`\version "2.14.2"`. All declarations must agree. The version check ignores
+The source must contain a top-level version declaration such as
+`\version "2.14.2"`. A missing patch number means zero. All declarations must agree. The version check ignores
 comments and strings. As in the upstream converter, individual rules can
 rewrite text inside comments and strings. Output uses LF line endings.
 

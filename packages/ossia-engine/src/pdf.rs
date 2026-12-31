@@ -7,6 +7,92 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use crate::*;
 
+// LastResort maps characters to placeholder boxes even with a valid ToUnicode map.
+pub(crate) fn validate_cairo_fonts(bytes: &[u8]) -> Result<(), AppError> {
+    let doc =
+        Document::load_mem(bytes).map_err(|_| failure("pdf-font", "cannot inspect PDF fonts"))?;
+    for object in doc.objects.values() {
+        if object.type_name().ok() != Some(b"Font") {
+            continue;
+        }
+        let font = object
+            .as_dict()
+            .map_err(|_| failure("pdf-font", "invalid PDF font"))?;
+        let name = font
+            .get(b"BaseFont")
+            .and_then(Object::as_name)
+            .unwrap_or_default();
+        if name.rsplit(|&b| b == b'+').next() == Some(b"LastResort") {
+            return Err(failure(
+                "pdf-font",
+                "PDF contains missing glyphs. Install a font covering the score text and export again.",
+            ));
+        }
+        if font.get(b"Subtype").and_then(Object::as_name).ok() == Some(b"Type0")
+            && !font.has(b"ToUnicode")
+        {
+            return Err(failure(
+                "pdf-font",
+                "PDF composite font has no Unicode mapping",
+            ));
+        }
+    }
+    Ok(())
+}
+
+impl Engine {
+    /// Outline the final unencrypted pages in a private directory using the bundled Ghostscript.
+    pub fn outline_pdf(&self, bytes: &[u8], context: &RunContext) -> Result<Vec<u8>, AppError> {
+        context.check()?;
+        let error = || failure("pdf-outline", "could not convert PDF text to outlines");
+        let pages = Document::load_mem(bytes)
+            .map_err(|_| error())?
+            .get_pages()
+            .len();
+        let scratch = Scratch::new(&self.scratch_root)?;
+        std::fs::write(scratch.path().join("input.pdf"), bytes).map_err(io_error)?;
+        let tool = if cfg!(windows) {
+            "libexec/gs.exe"
+        } else {
+            "libexec/gs"
+        };
+        let output = run(
+            &tool_path(&self.root, tool)?,
+            &[],
+            &[
+                "-q",
+                "-dSAFER",
+                "-dBATCH",
+                "-dNOPAUSE",
+                "-dPDFSTOPONERROR",
+                "-sDEVICE=pdfwrite",
+                "-dAutoRotatePages=/None",
+                "-dNoOutputFonts",
+                "-sOutputFile=outlined.pdf",
+                "input.pdf",
+            ],
+            &scratch,
+            self.log_root.as_deref(),
+            context,
+        )?;
+        if !output.success {
+            return Err(error());
+        }
+        let result = std::fs::read(scratch.path().join("outlined.pdf")).map_err(io_error)?;
+        let doc = Document::load_mem(&result).map_err(|_| error())?;
+        if pages == 0
+            || doc.get_pages().len() != pages
+            || doc
+                .objects
+                .values()
+                .any(|object| object.type_name().ok() == Some(b"Font"))
+        {
+            return Err(error());
+        }
+        Ok(result)
+    }
+}
+
 fn inherited<'a>(document: &'a Document, mut id: ObjectId, key: &[u8]) -> Option<&'a Object> {
     for _ in 0..100 {
         let dict = document.get_dictionary(id).ok()?;
@@ -21,7 +107,7 @@ fn inherited<'a>(document: &'a Document, mut id: ObjectId, key: &[u8]) -> Option
 fn pdf_number(value: &Object) -> Option<f64> {
     match value {
         Object::Integer(n) => Some(*n as f64),
-        Object::Real(n) => Some(*n as f64),
+        Object::Real(n) => Some(*n),
         _ => None,
     }
 }
@@ -167,6 +253,14 @@ pub fn protect_pdf(bytes: &[u8], password: &str) -> Result<Vec<u8>, AppError> {
             &format!("could not read generated PDF: {error}"),
         )
     })?;
+    // Cairo omits the optional file identifier. PDF encryption requires both ID entries.
+    if !document.trailer.has(b"ID") {
+        let id = Object::String(
+            uuid::Uuid::new_v4().as_bytes().to_vec(),
+            lopdf::StringFormat::Hexadecimal,
+        );
+        document.trailer.set("ID", vec![id.clone(), id]);
+    }
     let crypt_filter: Arc<dyn CryptFilter> = Arc::new(Aes128CryptFilter);
     let version = EncryptionVersion::V4 {
         document: &document,

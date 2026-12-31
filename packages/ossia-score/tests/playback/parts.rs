@@ -1,5 +1,5 @@
 use super::*;
-use crate::{build_index, MidiDivision, MidiNote, MidiProgram, MidiTrack};
+use crate::{MidiDivision, MidiNote, MidiProgram, MidiTrack, build_index};
 use ossia_types::SampleInstrument;
 
 #[test]
@@ -76,7 +76,6 @@ fn piano_staves_share_a_setting_without_merging_other_instruments() {
                     expression: None,
                     piano_delay_seconds: None,
                     piano_balance_gain: None,
-                    piano_sustain_seconds: None,
                     unpitched: None,
                     velocity: None,
                     tremolo: None,
@@ -173,7 +172,6 @@ fn program_change_is_applied_to_later_notes_even_with_a_named_staff() {
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
-                piano_sustain_seconds: None,
                 unpitched: None,
                 velocity: None,
                 tremolo: None,
@@ -194,7 +192,6 @@ fn program_change_is_applied_to_later_notes_even_with_a_named_staff() {
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
-                piano_sustain_seconds: None,
                 unpitched: None,
                 velocity: None,
                 tremolo: None,
@@ -268,7 +265,6 @@ fn context_identifier_does_not_override_explicit_midi_instrument() {
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
-            piano_sustain_seconds: None,
             unpitched: None,
             velocity: None,
             tremolo: None,
@@ -334,7 +330,6 @@ fn unique_staff_identity_survives_reordering_and_ambiguous_identity_does_not() {
                         expression: None,
                         piano_delay_seconds: None,
                         piano_balance_gain: None,
-                        piano_sustain_seconds: None,
                         unpitched: None,
                         velocity: None,
                         tremolo: None,
@@ -384,9 +379,11 @@ fn unique_staff_identity_survives_reordering_and_ambiguous_identity_does_not() {
         ids(r#"\score { << \new Staff = "same" { c'4 } \new Staff = "same" { d'4 } >> }"#);
     let changed =
         ids(r#"\score { << \new Staff = "same" { d'4 } \new Staff = "same" { c'4 } >> }"#);
-    assert!(ambiguous
-        .iter()
-        .all(|(_, id)| !changed.iter().any(|(_, other)| other == id)));
+    assert!(
+        ambiguous
+            .iter()
+            .all(|(_, id)| !changed.iter().any(|(_, other)| other == id))
+    );
 }
 
 #[test]
@@ -402,7 +399,6 @@ fn staff_label_cannot_replace_a_program_without_a_matching_bank() {
             expression: None,
             piano_delay_seconds: None,
             piano_balance_gain: None,
-            piano_sustain_seconds: None,
             unpitched: None,
             velocity: Some(80),
             tremolo: None,

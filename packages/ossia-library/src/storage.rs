@@ -1,5 +1,5 @@
-use crate::{conflict, storage_error, Result};
-use flate2::{read::GzDecoder, write::GzEncoder, Compression};
+use crate::{Result, conflict, storage_error};
+use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use ossia_types::{AppError, ContentHash, ErrorCode, SCHEMA_VERSION};
 use rusqlite::Connection;
 use std::{

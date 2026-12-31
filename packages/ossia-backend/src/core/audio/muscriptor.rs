@@ -101,10 +101,10 @@ fn confirmed_cache(
                     return Some((variant, current, *model));
                 }
             }
-            if let Some(old) = legacy_variant_cache(&root, &hash, variant, options) {
-                if old.join(&marker).is_file() {
-                    return Some((variant, old, crate::muscriptor::releases(variant)[0]));
-                }
+            if let Some(old) = legacy_variant_cache(&root, &hash, variant, options)
+                && old.join(&marker).is_file()
+            {
+                return Some((variant, old, crate::muscriptor::releases(variant)[0]));
             }
             if variant == MuscriptorVariant::MediumInt4
                 && options.and_then(|o| o.instruments.as_ref()).is_none()
@@ -202,7 +202,7 @@ pub(super) fn transcribe(
                 return Err(AppError::new(
                     ErrorCode::RuntimeUnavailable,
                     "Audio worker is unavailable",
-                ))
+                ));
             }
         }
     };

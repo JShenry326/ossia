@@ -1,8 +1,8 @@
 //! Decode contextual model heads to musical symbol readings.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{ModelMetadata, Symbol};
-use anyhow::{bail, Context, Result};
-use serde_json::{json, Value};
+use anyhow::{Context, Result, bail};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 /// A categorical model reading and its confidence.

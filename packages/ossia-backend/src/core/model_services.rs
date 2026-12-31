@@ -1,5 +1,5 @@
 use crate::{AppError, ErrorCode, Result};
-use ossia_types::{OssiaOmrProvider, UiPreferences};
+use ossia_types::UiPreferences;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
@@ -347,31 +347,6 @@ fn list_with_preferences(
             },
         });
     }
-    if score && preferences.ossia_omr_enabled() {
-        let (id, name) = match preferences.ossia_omr_provider {
-            OssiaOmrProvider::Ossia => ("ossia", "Ossia OMR"),
-            OssiaOmrProvider::Custom => ("custom", "Custom OMR"),
-        };
-        let configured = super::omr::config::OssiaOmrConfig::from_preferences(preferences).is_ok();
-        services.push(ModelService {
-            id,
-            name,
-            location: "remote",
-            capabilities: vec![ModelCapability {
-                id: "score_transcription",
-                formats: vec!["pdf", "png", "jpeg", "tiff"],
-                languages: None,
-                audio_options: None,
-                instruments: None,
-            }],
-            ready: configured,
-            status: if configured {
-                "configured"
-            } else {
-                "configuration-invalid"
-            },
-        });
-    }
     Ok(services)
 }
 
@@ -393,12 +368,12 @@ pub(crate) fn select(home: &Path, requested: Option<&str>) -> Result<String> {
             .ok_or_else(|| {
                 AppError::new(
                     ErrorCode::OmrConfigurationInvalid,
-                    format!("Model service '{id}' is not enabled for score transcription"),
+                    format!("Model service '{id}' is unsupported or disabled for local score transcription"),
                 )
             }),
         None if services.is_empty() => Err(AppError::new(
             ErrorCode::OmrNotConfigured,
-            "No score transcription service is enabled",
+            "Enable a local score recognition model in Model services settings",
         )),
         None if services.len() == 1 => Ok(services[0].id.to_string()),
         None => Err(AppError {
@@ -500,7 +475,7 @@ fn select_audio_from(
             return Err(AppError::new(
                 ErrorCode::RuntimeUnavailable,
                 "No audio transcription service is enabled for this format",
-            ))
+            ));
         }
         None if services.iter().filter(|service| service.ready).count() == 1 => {
             services.iter().find(|service| service.ready).unwrap()
@@ -509,7 +484,7 @@ fn select_audio_from(
             return Err(AppError::new(
                 ErrorCode::RuntimeUnavailable,
                 "No audio transcription service is ready for this format",
-            ))
+            ));
         }
         None => {
             return Err(AppError {
@@ -518,7 +493,7 @@ fn select_audio_from(
                 detail: Some(
                     serde_json::json!({"reason":"model-service-required", "services":services.iter().filter(|s| s.ready).map(|s| s.id).collect::<Vec<_>>() }),
                 ),
-            })
+            });
         }
     };
     if !selected.ready {
@@ -530,7 +505,7 @@ fn select_audio_from(
     Ok(selected.id.to_string())
 }
 
-/// Bind queued remote operations to the address and key selected at submission.
+/// Bind queued operations to the selected model revision.
 pub(crate) fn fingerprint(home: &Path, service: &str) -> Result<Option<ossia_types::ContentHash>> {
     if service == "homr" {
         return Ok(Some(ossia_types::ContentHash::of(
@@ -566,14 +541,10 @@ pub(crate) fn fingerprint(home: &Path, service: &str) -> Result<Option<ossia_typ
     if let Some(variant) = muscriptor_variant(service) {
         return Ok(Some(muscriptor_fingerprint(home, variant)));
     }
-    if list(home)?
-        .iter()
-        .any(|entry| entry.id == service && entry.location == "local")
-    {
+    if list(home)?.iter().any(|entry| entry.id == service) {
         return Ok(None);
     }
-    let preferences = crate::preferences::load(home)?;
-    fingerprint_preferences(&preferences, service)
+    Err(crate::invalid("unknown model service"))
 }
 
 pub(super) fn copisteria_fingerprint(home: &Path) -> ossia_types::ContentHash {
@@ -635,22 +606,6 @@ pub(super) fn muscriptor_release_fingerprint(
         )
         .as_bytes(),
     )
-}
-
-pub(super) fn fingerprint_preferences(
-    preferences: &UiPreferences,
-    service: &str,
-) -> Result<Option<ossia_types::ContentHash>> {
-    let (url, token) = match service {
-        "ossia" => (None, preferences.ossia_omr_token.as_deref()),
-        "custom" => (
-            preferences.ossia_omr_url.as_deref(),
-            preferences.ossia_omr_custom_token.as_deref(),
-        ),
-        _ => return Err(crate::invalid("unknown model service")),
-    };
-    let bytes = serde_json::to_vec(&(service, url, token)).map_err(crate::storage)?;
-    Ok(Some(ossia_types::ContentHash::of(&bytes)))
 }
 
 #[cfg(test)]

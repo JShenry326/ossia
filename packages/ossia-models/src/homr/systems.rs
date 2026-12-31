@@ -5,8 +5,8 @@
 //! homr tells staffs apart by object identity; here every staff carries an id, new
 //! for each staff made by a merge or a split.
 
-use crate::homr::braces::{median, merge_staffs, split_staff, unit_size, MultiStaff};
-use crate::homr::staff::{Staff, StaffPoint, LINES};
+use crate::homr::braces::{MultiStaff, median, merge_staffs, split_staff, unit_size};
+use crate::homr::staff::{LINES, Staff, StaffPoint};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -368,10 +368,10 @@ fn is_shown_by_mixed_systems(rows: &[System], layout: &Layout) -> bool {
 /// them.
 fn common_layout(rows: &[System], ids: &mut Ids) -> Result<Option<Layout>, String> {
     let mixed = mixed_layouts(rows);
-    if let Some(layout) = most_common(&mixed) {
-        if count_of(&mixed, &layout) > 1 {
-            return Ok(Some(layout));
-        }
+    if let Some(layout) = most_common(&mixed)
+        && count_of(&mixed, &layout) > 1
+    {
+        return Ok(Some(layout));
     }
     let counts = count(rows.iter().map(|r| r.layout()));
     let mut candidates: Vec<Layout> = counts.iter().chain(&mixed).map(|c| c.0.clone()).collect();

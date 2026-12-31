@@ -1,7 +1,7 @@
 use super::*;
 use crate::ErrorCode;
 use std::io::Write;
-use zip::{write::SimpleFileOptions, ZipWriter};
+use zip::{ZipWriter, write::SimpleFileOptions};
 
 const MUSICXML: &[u8] = include_bytes!("../../../tests/fixtures/inputs/xml-clean.musicxml");
 

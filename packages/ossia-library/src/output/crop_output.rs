@@ -104,10 +104,10 @@ impl Library {
         context: &RunContext,
         drawing: Option<&Drawing>,
     ) -> Result<OutputBatchOutcome> {
-        if let CropDestination::File(path) = &destination {
-            if !path.is_absolute() {
-                return Err(AppError::invalid("outputPath must be absolute"));
-            }
+        if let CropDestination::File(path) = &destination
+            && !path.is_absolute()
+        {
+            return Err(AppError::invalid("outputPath must be absolute"));
         }
         let crop = request
             .crop
@@ -117,6 +117,9 @@ impl Library {
             return Err(AppError::invalid("crop output supports only SVG and PNG"));
         }
         let (snapshot, engine_build_id, mut render) = match &request.source {
+            OutputSource::Draft { .. } => {
+                return Err(AppError::invalid("draft sources require format ossia"));
+            }
             OutputSource::Job { job_id } => {
                 let (job, result) = self.checked_job(*job_id)?;
                 let snapshot = self.job_snapshot(job.job_id)?.ok_or_else(not_found)?;
@@ -411,7 +414,7 @@ pub(crate) fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
             return Err(storage_error(format!(
                 "cannot create output {}: {error}",
                 path.display()
-            )))
+            )));
         }
     };
     if let Err(error) = file.write_all(bytes).and_then(|_| file.sync_all()) {

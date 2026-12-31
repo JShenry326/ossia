@@ -1,4 +1,5 @@
 import { describe } from '@ossia/viewer/errors.ts';
+import { packageLimits } from '@ossia/viewer/protocol';
 import { Copy, FileUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -14,7 +15,7 @@ import {
   scoreDragPreview,
   scoreDropKind,
 } from '../utils/scoreCopy.ts';
-import { dropScorePackage } from '../utils/scorePackage.ts';
+import { dropScorePackage, packageErrorReason } from '../utils/scorePackage.ts';
 
 export function useScoreCopy(
   native: boolean,
@@ -110,7 +111,11 @@ export function useScoreCopy(
       setDropTarget(null);
     }
     async function importFile(file: File) {
-      if (file.size > 57 * 1024 * 1024) {
+      if (!file.size) {
+        notify(t('packageInvalid'), 'error');
+        return;
+      }
+      if (file.size > packageLimits.archive) {
         notify(t('packageLimit'), 'error');
         return;
       }
@@ -127,6 +132,11 @@ export function useScoreCopy(
         }
       } catch (error) {
         if (!controller.signal.aborted) {
+          const reason = packageErrorReason(error);
+          if (reason) {
+            notify(t(reason), 'error');
+            return;
+          }
           const message = describe(error);
           notify(
             message === 'local-library-only' ? t('packageLocal') : t('packageFailed', { message }),
@@ -143,7 +153,13 @@ export function useScoreCopy(
       setDropTarget(null);
       if (!event.dataTransfer) return;
       // Even an unrecognized drop can navigate the WebView to an image or URL.
-      const offer = readScoreOffer(event.dataTransfer);
+      let offer;
+      try {
+        offer = readScoreOffer(event.dataTransfer);
+      } catch (error) {
+        failure(error);
+        return;
+      }
       if (!offer && scoreDropKind(event.dataTransfer, event.target) === 'text') return;
       event.preventDefault();
       if (active.current) return;
@@ -152,7 +168,7 @@ export function useScoreCopy(
         const file = event.dataTransfer.files[0];
         if (file && scoreDropKind(event.dataTransfer, event.target) === 'package')
           void importFile(file);
-        else notify(t('packageInvalid'), 'error');
+        else notify(t('packageInvalidDrop'), 'error');
         return;
       }
       if (!offer || !instance) return;

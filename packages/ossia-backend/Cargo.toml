@@ -21,10 +21,10 @@ ossia-engine = { path = "../ossia-engine" }
 ossia-library = { path = "../ossia-library" }
 ossia-integrations = { path = "../ossia-integrations" }
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
-hayro = "=0.9.0"
+hayro = "=0.10.0"
 serde.workspace = true
 serde_json.workspace = true
-serde-saphyr = { version = "2", default-features = false, features = ["deserialize", "serialize"] }
+serde-saphyr = { version = "3", default-features = false, features = ["deserialize", "serialize"] }
 toml = "1.2.3"
 sha2.workspace = true
 uuid.workspace = true
@@ -34,11 +34,13 @@ tokio = { version = "1", features = [
   "net",
   "io-util",
   "io-std",
+  "fs",
   "process",
   "sync",
   "time",
   "signal",
 ] }
+tokio-util = { version = "0.7", features = ["io"] }
 axum = { version = "0.8", features = ["multipart"] }
 hyper = "1"
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
@@ -56,15 +58,10 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["registry"] }
 include_dir = "0.7"
-if-addrs = "0.15"
+if-addrs = "0.16"
 percent-encoding = "2"
 tempfile = "3"
-reqwest = { version = "0.13", default-features = false, features = [
-  "blocking",
-  "json",
-  "multipart",
-  "rustls",
-] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -88,8 +85,8 @@ windows-sys = { version = "0.101", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
-lopdf = { version = "=0.47.0", default-features = false }
-rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
+lopdf = { version = "=0.48.0", default-features = false }
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "stream"] }
 rmcp = { version = "3.10", features = ["client", "transport-child-process"] }
 

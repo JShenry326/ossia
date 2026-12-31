@@ -4,19 +4,21 @@ use axum::{
     extract::{FromRequest, Multipart, Request},
     http::StatusCode,
     response::{
-        sse::{Event, KeepAlive, Sse},
         IntoResponse, Response,
+        sse::{Event, KeepAlive, Sse},
     },
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{convert::Infallible, sync::Arc, time::Duration};
 
 // LAN access to a library does not authorize compilation of arbitrary source.
 // Check the transport peer as well as the HTTP boundary's Host and Origin.
 pub(super) async fn score_package(runtime: Arc<Runtime>, request: Request) -> Result<Response> {
-    use crate::score_package::{Package, MAX_COMPRESSED_BYTES, MAX_FILE_BYTES};
+    use crate::score_package::MAX_PACKAGE_BYTES;
     use axum::{extract::ConnectInfo, http::header};
+    use hyper::body::Body;
     use std::net::{IpAddr, SocketAddr};
+    use tokio::io::AsyncWriteExt;
 
     let denied = || {
         AppError::new(
@@ -43,27 +45,34 @@ pub(super) async fn score_package(runtime: Arc<Runtime>, request: Request) -> Re
     {
         return Err(denied());
     }
-    let confirmation = request.uri().query().map(str::to_owned);
-    let bytes = axum::body::to_bytes(request.into_body(), MAX_COMPRESSED_BYTES)
+    let confirmation = request
+        .uri()
+        .query()
+        .map(|q| {
+            ContentHash::try_from(
+                q.strip_prefix("confirm=")
+                    .ok_or_else(|| invalid("invalid confirmation"))?
+                    .to_owned(),
+            )
+        })
+        .transpose()?;
+    let mut file = tokio::fs::File::from_std(tempfile::tempfile().map_err(storage)?);
+    let mut body = Box::pin(request.into_body());
+    let mut length = 0u64;
+    while let Some(frame) = std::future::poll_fn(|cx| body.as_mut().poll_frame(cx)).await {
+        if let Ok(data) = frame.map_err(|_| invalid("invalid upload"))?.into_data() {
+            length += data.len() as u64;
+            if length > MAX_PACKAGE_BYTES {
+                return Err(invalid("oversized score package"));
+            }
+            file.write_all(&data).await.map_err(storage)?;
+        }
+    }
+    file.flush().await.map_err(storage)?;
+    let file = file.into_std().await;
+    let result = tokio::task::spawn_blocking(move || runtime.open_package(file, confirmation))
         .await
-        .map_err(|_| invalid("invalid or oversized score package"))?;
-    let result = tokio::task::spawn_blocking(move || -> Result<Value> {
-        let package = Package::decode_file(&bytes, MAX_FILE_BYTES)?;
-        let lookup = runtime.website_lookup(decode(json!({"slug":package.slug}))?)?;
-        if !lookup["documentId"].is_null() {
-            return Ok(lookup);
-        }
-        // Bind the user's confirmation to the exact file without storing a pending upload.
-        let digest = ContentHash::of(&bytes);
-        match confirmation {
-            None => return Ok(json!({"slug":package.slug,"digest":digest})),
-            Some(query) if query == format!("confirm={digest}") => (),
-            _ => return Err(invalid("score package changed before confirmation")),
-        }
-        runtime.website_import(decode(package.into_request())?)
-    })
-    .await
-    .map_err(storage)??;
+        .map_err(storage)??;
     Ok(axum::Json(result).into_response())
 }
 

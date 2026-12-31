@@ -117,3 +117,39 @@ fn detached_dynamics_do_not_reclassify_unrelated_lyrics() {
         "identifiable part",
     );
 }
+
+#[test]
+fn independent_lyrics_require_one_voice_covering_the_whole_line() {
+    let mut rows = quarters();
+    rows.extend([
+        json!(["context", 4, 1, "Lyrics", ""]),
+        json!(["context", 5, 2, "Voice", ""]),
+        note(5, [0, 1], 4, [1, 2], 1),
+        event("lyric-event", 4, [0, 1], json!([0, "春"])),
+        event("lyric-event", 4, [1, 4], json!([0, "风"])),
+    ]);
+    let data = xml(rows.clone(), [1, 1]);
+    let doc = Document::parse(&data).unwrap();
+    assert_eq!(texts(doc.root(), "text"), ["春", "风"]);
+    rows.pop();
+    rejected(rows, "identifiable melody");
+}
+
+#[test]
+fn timed_lyrics_stay_in_their_staff_and_cannot_switch_voices() {
+    let mut rows = quarters();
+    rows.extend([
+        json!(["context", 4, 1, "Staff", ""]),
+        json!(["context", 5, 4, "Voice", ""]),
+        json!(["context", 6, 4, "Lyrics", ""]),
+        note(5, [0, 1], 4, [1, 2], 1),
+        event("lyric-event", 6, [0, 1], json!([0, "la"])),
+    ]);
+    let data = xml(rows.clone(), [1, 1]);
+    let doc = Document::parse(&data).unwrap();
+    let parts = nodes(doc.root(), "part");
+    assert!(texts(parts[0], "text").is_empty());
+    assert_eq!(texts(parts[1], "text"), ["la"]);
+    rows.push(event("lyric-event", 6, [1, 4], json!([0, "da"])));
+    rejected(rows, "identifiable melody");
+}

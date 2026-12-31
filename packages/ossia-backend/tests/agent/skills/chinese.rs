@@ -1,5 +1,5 @@
 use super::*;
-use crate::{InputFormat, Runtime, SampleInstrument, DEFAULT_AUTHOR};
+use crate::{DEFAULT_AUTHOR, InputFormat, Runtime, SampleInstrument};
 use ossia_engine::{Engine, RunContext};
 use ossia_library::{ImportRequest, Library};
 use std::sync::Arc;

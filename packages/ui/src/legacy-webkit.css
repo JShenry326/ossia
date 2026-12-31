@@ -92,6 +92,7 @@ button {
     box-shadow: 0 0 0 2px rgba(242, 185, 30, 0.24);
   }
 
+  .score-settings-panel :is(button, select):focus-visible,
   :is(.app-shell, .library-shell, .service-dialog)
     :is(button, a, select, summary, [tabindex]:not([tabindex='-1'])):not(
       .ui-input,
@@ -460,8 +461,7 @@ button {
     }
 
     .github-token-form,
-    .github-token-configured,
-    .omr-settings-actions {
+    .github-token-configured {
       justify-content: flex-start;
     }
 

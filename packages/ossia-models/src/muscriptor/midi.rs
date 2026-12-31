@@ -2,8 +2,8 @@
 //! reference `note_event2midi` (mido-based) byte for byte: same event
 //! ordering, channel assignment, running status and end-of-track handling.
 
-use super::tokenizer::{Note, DRUM_PROGRAM};
-use ossia_types::{is_percussion_channel, GM_PERCUSSION_CHANNEL};
+use super::tokenizer::{DRUM_PROGRAM, Note};
+use ossia_types::{GM_PERCUSSION_CHANNEL, is_percussion_channel};
 
 const TICKS_PER_BEAT: u32 = 480;
 const TEMPO_US: f64 = 500_000.; // 120 bpm

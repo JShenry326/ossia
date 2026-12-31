@@ -8,68 +8,69 @@ see [Evidence and checks](evidence.md). For job polling, see [Operations](operat
 Locations use UTF-8 byte spans, one-based pages/measures, zero-based staves and
 SVG user units.
 
-## Rendered structure
+## Inspect a passage
 
-Rendering hides LilyPond's default tagline. A source that explicitly sets
-`tagline` keeps that value.
+Use `ossia_layout` on the relevant import or check job to locate the passage.
+Match printed numbers to source measures before cropping. A pickup may count
+as the first source measure. Check the visible staves in each system because
+empty staves can disappear.
 
-Use `ossia_layout` instead of counting measures in a PNG. Inspect the page reason
-when measure mapping is incomplete. Read the source and docs for clefs, keys and
+Use `ossia_output` to crop the corresponding measures as PNG or SVG from
+the same score state. A staff crop may include nearby notation. Include
+neighboring measures for ties, slurs and hairpins that cross the boundary.
+If measure mapping is incomplete, read the page reason and inspect the
+system or page instead. Use full pages to check breaks and overall spacing.
+
+A range crossing pages merges matches on each page. Crops clip freehand
+drawings to the selected area. Read the source and docs for clefs, keys and
 time signatures.
 
 ## Output files
 
-Use `ossia_output` to export a completed job or version. Read the returned file
-with the host's file/image tool. Job outputs use the captured import/check
-snapshot; version outputs use the immutable version snapshot. Generate missing
-formats with the same engine build or re-check first.
+Inspect the returned files. Generating missing formats requires the same
+engine build as the snapshot. Recheck the source if the build has changed.
+Rendering hides LilyPond's default tagline. An explicit `tagline` keeps its value.
 
-### LilyPond (`ly`)
+Unless the user specifies otherwise, export the whole score, include saved
+drawings in PDF, PNG and SVG, and use PNG quality 90. Deliver multi-page
+PNG or SVG exports as a single ZIP by default.
 
-Use the exported source to continue editing in LilyPond or create a separate
-Ossia score.
+### Ossia packages
 
-### MusicXML (`musicxml`)
+Use an Ossia package to share editable source, including a draft that fails to
+compile. Export captures the source at submission without saving a version.
+A job exports the checked source with the score title and instruments only.
+To include annotations, drawings or history, choose a draft or a saved version.
 
-MusicXML is editable in notation software and includes common pitched notation,
-lyrics, chord symbols, tablature, matching chord diagrams and cross-staff voices
-within a piano or grand staff part. The receiving editor reflows the score.
-Unsupported notation returns an error naming the feature, such as a second
-movement, after-grace notes or a voice moving between separate parts.
+History ends at the selected version. A draft includes the full saved history
+when requested. Each included version carries its own selected annotations
+and drawings. History can expose earlier edits, author names and summaries.
+The original imported file and practice settings stay in the source library.
+
+### MusicXML
+
+Omit unpaired slur endpoints unless the user requests strict conversion.
+Report any omissions listed in `diagnostics`.
+
+Receiving editors reflow the score. Check lyrics, chord symbols, tablature
+and cross-staff voices after interchange. Unsupported notation can block
+export, including multiple movements, after-grace notes and voices moving
+between separate parts.
 
 For unpitched parts, verify sounds and rhythms as well as noteheads, stems and
 display positions. MusicXML `midi-unpitched` counts from one, so a kick on MIDI
 key 36 has value 37. Check the mapping in the receiving editor when possible.
 
-### PDF (`pdf`)
-
-An open password can restrict access to the exported document.
-
-### SVG (`svg`)
-
-Use SVG for scalable visual output; crops can isolate a system or measures.
-
-### PNG (`png`)
-
-PNG defaults to a white 1600-pixel-wide page. Width is 1..4096 and output is
-limited to 16 million pixels. PNG quality uses lossy color quantization; omit it
-to encode without quantization.
-
-### Visual output options
-
-Cropped SVG/PNG outputs include only the part of the drawing inside the crop.
-A measure range crossing pages merges matches on each page.
-
-### MIDI (`midi`)
+### MIDI
 
 MIDI preserves channel, controller, program, SysEx, tempo and time-signature events.
 Check the exported programs against the intended instruments. A part may
 receive a different channel after extraction. Verify percussion keys and
 onsets on General MIDI channel 10 separately from pitched notes.
 
-### WAV (`wav`)
+### WAV
 
-Uses the score page's playback mix. Its release tail may extend beyond the range end.
+The release tail may extend beyond the range end.
 Check each part’s playback sound. Piano is built in. If an assigned sound is
 unavailable, tell the user which sounds to enable or download in **Library →
 Sounds** in the desktop window. Keep their part assignments unless they request a
@@ -79,7 +80,7 @@ State whether the audio was actually heard.
 
 ### Audio range
 
-Notes overlapping an audio range are retained, including notes that
-began before it and continue into it; notes are clipped at the range end.
-Pickup/partial measures, SMPTE timing, format-2 MIDI and unreliable
-time-signature boundaries reject range export.
+Range exports include notes already sounding at the start. Notes extending
+past the end are clipped.
+SMPTE timing, format-2 MIDI and unreliable time signatures prevent range
+export.

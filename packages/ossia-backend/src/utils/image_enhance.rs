@@ -1,7 +1,7 @@
-use crate::{invalid, storage, AppError, ErrorCode, Result};
+use crate::{AppError, ErrorCode, Result, invalid, storage};
 use ossia_engine::RunContext;
 use ossia_types::{OmrSourceFormat, RealEsrganVariant};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
@@ -40,7 +40,7 @@ pub(crate) fn validate(
         image::ImageFormat::Jpeg => OmrSourceFormat::Jpeg,
         _ => return Err(invalid("enhance-image supports PNG and JPEG images")),
     };
-    ossia_models::formats::validate(format, None, None, bytes)?;
+    ossia_models::formats::validate(format, bytes)?;
     let preferences = crate::preferences::load(home)?;
     if !crate::audio_models::supported()
         || !preferences.realesrgan_enabled
@@ -169,7 +169,7 @@ pub(crate) fn run(
     if data.len() > 128 * 1024 * 1024 {
         return Err(invalid("enhanced PNG exceeds 128 MiB"));
     }
-    ossia_models::formats::validate(OmrSourceFormat::Png, None, None, &data)?;
+    ossia_models::formats::validate(OmrSourceFormat::Png, &data)?;
     let output = Path::new(output_path);
     let mut staged = tempfile::NamedTempFile::new_in(
         output
@@ -210,21 +210,21 @@ fn wait_worker(
             child.terminate();
             return Err(invalid("image enhancement worker log exceeds its limit"));
         }
-        if let Ok(text) = fs::read_to_string(log) {
-            if let Some(line) = text.lines().last() {
-                let fields: Vec<_> = line.split_whitespace().collect();
-                if fields.len() == 2 {
-                    if let (Some(done), Some(total)) = (
-                        fields[0]
-                            .strip_prefix("tile=")
-                            .and_then(|v| v.parse::<u32>().ok()),
-                        fields[1]
-                            .strip_prefix("total=")
-                            .and_then(|v| v.parse::<u32>().ok()),
-                    ) {
-                        context.report_progress("image-enhancement", Some((done, total)));
-                    }
-                }
+        if let Ok(text) = fs::read_to_string(log)
+            && let Some(line) = text.lines().last()
+        {
+            let fields: Vec<_> = line.split_whitespace().collect();
+            if fields.len() == 2
+                && let (Some(done), Some(total)) = (
+                    fields[0]
+                        .strip_prefix("tile=")
+                        .and_then(|v| v.parse::<u32>().ok()),
+                    fields[1]
+                        .strip_prefix("total=")
+                        .and_then(|v| v.parse::<u32>().ok()),
+                )
+            {
+                context.report_progress("image-enhancement", Some((done, total)));
             }
         }
         match child.try_wait() {

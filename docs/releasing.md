@@ -14,22 +14,122 @@ and pushes to `main`. Avoid `[skip ci]` on a release commit. The release
 requires the latest `Check` run triggered by a push to `main` for that exact
 commit to pass. A pull request check alone cannot satisfy this requirement.
 
-The [Warm release cache workflow](../.github/workflows/cache-release.yml)
-runs independently on `main` when a Cargo lockfile or the workflow changes.
-Run it manually on `main` to refresh missing caches. Releases can proceed
-without waiting for it and build dependencies on a cache miss.
+## Native Check workers
+
+The [native controller](../.github/actions/native-controller/action.yml) routes protected
+main pushes. Use [Native runner diagnostics](../.github/workflows/native-controller.yml)
+to probe either platform without running project code. Both workers share the
+`native-controller` GitHub environment and its `NATIVE_REVISION` pin to the private
+repository. The public settings `OSSIA_MACOS_MODE` and `OSSIA_WINDOWS_MODE` control
+macOS and Windows independently. Leave a mode unset for hosted runs, set it to
+`shadow` to observe a private run alongside hosted checks, or select `prefer`
+to use verified native results. Each platform has one hosted fallback job
+and one final status check. The self-hosted job waits for a result in
+`preferred` mode and only dispatches in `shadow` mode. GitHub-hosted jobs
+keep a static name so skipped jobs remain readable. The first step and job
+summary show `fallback` or `required`. Keep `check-macos` and `check-windows`
+stable for consumers. The private workflows validate the self-hosted display
+names when checking parent jobs. Windows runs script tests, browser keyboard
+regression, Clippy and workspace tests in the same checkout. Release routing
+is independent of Check routing.
+
+## Packaging controllers
+
+Both platform workflows run on protected `main`. They require a passing
+Check on the requested SHA, validate the documentation hash and call
+[Hosted package](../.github/workflows/hosted-package.yml) for each missing
+target. Only the native routing job can access the controller environment.
+Windows shadow builds never supply release assets. The tag job verifies
+the dispatch receipt and each returned candidate. If main moves, dispatch
+fails or a candidate is rejected, the tag job uses the same hosted builder
+at the tag SHA for any missing targets. Tag builds never save shared Rust
+or documentation caches.
+
+For a nonpublishing fallback test, dispatch each packaging workflow on
+`main` with the checked tip in `sha`, a test version in `tag`, the offline
+content hash in `docs`, a unique 64-character lowercase hexadecimal request
+digest in `binding` and `fallback=true`. This skips native dispatch for the
+run. Repeat with another version and binding to check reuse.
+
+## Packaging caches
+
+[Release documentation](../.github/workflows/release-docs.yml) builds or
+verifies the offline pack on Ubuntu. The tag and main controllers use the
+same key. Hosted builders validate the downloaded pack before packaging.
+On protected main, hosted jobs save one dependency cache per target after
+candidate verification. It includes Cargo registry and Git downloads.
+The key excludes the requested version. Each machine keeps its own build
+outputs, and no private runner snapshot is uploaded to Actions Cache.
+
+The single-slot workers keep one Release dependency snapshot and one offline
+documentation pack under `~/cache/release` on the mini and `D:\oci\cache\release`
+on Windows. Both start from a clean checkout. Only a verified build can save
+a snapshot. The mini requires both architectures to pass.
+
+The [cache helper](../scripts/ci/release-cache.mjs) keys Rust dependencies
+by target, compiler, platform tools, build settings and Cargo inputs. It
+restores Cargo fingerprints, build scripts and dependencies, excluding
+Ossia crates. Application code, version resources, bundles and installer
+checks run on every build. Check snapshots stay separate.
+
+The documentation key includes the generator, lockfiles and Node, SQLite
+and ICU versions. A hit requires the saved manifest digest and a fresh
+hash of the pack contents. The release controller also checks the candidate
+documentation hash against the request. To force a cold build, remove
+only the worker's `release/rust` or `release/docs` directory while idle.
+
+## Windows packaging
+
+Leave `OSSIA_WINDOWS_RELEASE_MODE` unset for hosted builds. Set it to `shadow`
+to validate a private installer while the hosted job supplies the release,
+or `prefer` to use a verified private installer with hosted fallback.
+The private repository requires both `ALLOW_WINDOWS_SOURCE=true` and
+`ALLOW_WINDOWS_RELEASE=true`.
+
+The tag workflow requests `windows-release.yml` on protected main. The
+controller requires a passing Check for the requested main tip. The worker
+starts with a fresh checkout, prepares offline documentation, builds the
+NSIS installer and verifies the installed payload and uninstall. Release
+builds never restore or save Check target snapshots.
+
+Windows packaging uses [VCREDIST.lock](../vendor/VCREDIST.lock) for the
+x64 runtime. On a cache miss it downloads the pinned Microsoft VSIX and
+verifies its SHA-256 before extraction. Offline builds can prepopulate
+`vendor/dist/<archive-sha256>.vsix`. Each DLL must match its locked hash.
+The package places four DLLs beside `ossia.exe` and a second copy of
+`vcruntime140.dll` beside the engine's Python executable. Only the staged
+engine inventory includes this extra file.
+
+The lock supplies the `windowsRuntime` entry in `SOURCE-MANIFEST.json` and
+contributes to the Windows Release dependency cache key. Installer checks
+verify the manifest and both installed locations against the lock. They
+also use `dumpbin` to reject startup imports of DirectML. The CLI launcher
+in the temporary data directory must pass `doctor` and have no imports
+from the VC++ redistributable.
+
+If the default MSVC tools are newer than the locked DLLs, packaging stops.
+To upgrade, select the x64 CRT Redist base VSIX from the Visual Studio
+catalog, update the archive URL, digest and directory, and verify the
+Redist directory version, file versions and hashes together. Repeat the
+Windows installer and CPU inference checks before release.
+
+The controller verifies the private archive digest, build identity, engine
+ID, documentation hash, installer name and checksum. In `prefer` the tag
+workflow verifies the returned files again against its own request before
+promoting them. If no package is accepted, hosted Windows builds the installer.
+Only the tag workflow publishes releases.
 
 ## Mac mini packaging
 
-Set OSSIA_MINI_RELEASE_MODE to `prefer` on the public repository and
+Set OSSIA_MACOS_RELEASE_MODE to `prefer` on the public repository and
 enable ALLOW_SOURCE and ALLOW_RELEASE in the private controller repository.
-Set OSSIA_MINI_RELEASE_MODE to `off` to use only hosted release builds.
-These settings are independent of OSSIA_MINI_MODE for Check.
+Set OSSIA_MACOS_RELEASE_MODE to `off` to use only hosted release builds.
+These settings are independent of OSSIA_MACOS_MODE for Check.
 
 The tag workflow waits for Check and offline documentation before it
-requests a [packaging run](../.github/workflows/mini-release.yml) on
-protected main. Only main can use the mini-controller environment and
-its App key. Keep MINI_REVISION pinned to the reviewed private main
+requests a [packaging run](../.github/workflows/macos-release.yml) on
+protected main. Only main can use the native-controller environment and
+its App key. Keep NATIVE_REVISION pinned to the reviewed private main
 commit. The worker accepts only the checked public main tip. The tag
 supplies the version. If main has advanced, use hosted builders.
 
@@ -42,15 +142,15 @@ packaging). Unconfirmed cancellations and missing dispatch receipts
 select hosted macOS. The controller never retries a failed check or build.
 
 The dedicated account needs the Xcode command line tools, Python 3.9 or
-later, Node 24.22.2, pnpm 12.4.1, Rust 1.92.0 and Rosetta for Intel.
+later, Node 24.22.2, pnpm 12.31.0, Rust 1.92.0 and Rosetta for Intel.
 Keep the Node version used to generate release documentation in sync with
 the worker so the bundled SQLite versions match. The worker writes the
 DMG layout directly without requiring Finder automation permission.
 
 The mini packages ARM64 and Intel serially, running the installed app,
 DMG and ZIP checks for each. It uploads candidate files to the private
-run. The controller checks the artifact digest and transfers the unopened
-archive. The tag workflow checks the release run and attempt, tag object,
+run. The controller checks the artifact digest and validates each pair
+before deciding which hosted jobs to run. The tag workflow checks the release run and attempt, tag object,
 commit, documentation hash, engine IDs, filenames and checksums before
 accepting each pair. A busy or unavailable worker, failed dispatch, timeout
 or missing archive selects hosted macOS. An incomplete or invalid pair
@@ -141,26 +241,6 @@ See [build eligibility](self-update.md#channels-and-build-eligibility) for how
 the stamp affects updates.
 
 The release targets are macOS arm64, macOS x86_64 and Windows x86_64.
-
-Windows packaging places the x64 Visual C++ runtime beside `ossia.exe` so a
-clean machine can start Ossia. Use a licensed Visual Studio toolchain with
-[redistribution rights](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
-The packager uses `VCToolsRedistDir` from the developer prompt or locates the
-latest installed v14 release CRT with `vswhere`. Keep that toolchain updated
-and rebuild installers to deliver app-local runtime security fixes.
-
-The Windows Agent CLI needs the same DLLs beside its copy of `ossia.exe`.
-Packaging and the launcher share [the runtime file list](../packages/ossia-integrations/resources/windows-crt.txt).
-Test the copy from outside the installation directory with no installation
-folder on `PATH`. Check that `--version`, `guide` and `doctor` succeed.
-
-The bundled Python runs from the engine's `bin` directory when Ossia checks `musicxml2ly`.
-Its child process also needs to find `vcruntime140.dll` beside `ossia.exe`.
-Keep the engine inventory intact. Verify the installed app on a clean Windows
-client without the system-wide Visual C++ redistributable. For an offline
-test, install the [WebView2 Evergreen Standalone Installer](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
-first if WebView2 is missing. The default NSIS bootstrapper needs a network
-connection to install it.
 
 ## Release notes
 
@@ -304,10 +384,29 @@ payload. They run the packaged executable with an isolated temporary `--home`.
 Intel checks run under Rosetta on the mini or natively on the hosted Intel runner.
 
 - macOS verifies the copied `.app`, the app inside the mounted DMG and the ZIP.
-- Windows silently installs the NSIS package into a temporary directory, checks
-  for the runtime DLLs beside the executable and then uninstalls it.
+- Windows silently installs the NSIS package into a temporary directory, then
+  uninstalls it.
 
 The smoke check does not launch the GUI.
+
+## Platform compatibility checks
+
+- Check the [platform targets](coding.md#platform-compatibility) when
+  upgrading native dependencies. Verify the packaged app on macOS 15
+  (Apple Silicon) and macOS 12 (Intel) and exercise the management UI
+  and score page in a current browser.
+- Test the candidate installer on a clean Windows 10 version 1809 x64
+  client (build 17763) with WebView2 and no system VC++ redistributable.
+  Verify startup with the original DirectML DLL, including when it lacks the
+  entry points used by newer runtimes. A separate run on 1803 without DirectML can check for regressions.
+- Check desktop startup, starter score previews, the data directory CLI
+  (`doctor`, `guide`, cold start and shutdown) and MCP initialization.
+  Confirm that the application loads the pinned VC++ DLLs from its install
+  directory and that the CLI launcher works without adjacent DLLs.
+- When raising a minimum, document it in the release notes and update both
+  READMEs, the bilingual download page and installation guide, the
+  [Agent setup instructions](../skills/ossia-setup/SKILL.md) and the
+  platform targets together.
 
 ## Release assets
 

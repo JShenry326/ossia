@@ -1,9 +1,9 @@
 use fs2::FileExt;
 use interprocess::local_socket::{
-    tokio::{prelude::*, Listener, Stream},
     GenericFilePath,
+    tokio::{Listener, Stream, prelude::*},
 };
-use ossia_backend::{ipc, AppError, ErrorCode, Result};
+use ossia_backend::{AppError, ErrorCode, Result, ipc};
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},

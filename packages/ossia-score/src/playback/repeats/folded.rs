@@ -1,7 +1,37 @@
 use super::{order, sections};
-use crate::playback::{Clock, MeasureTime};
+use crate::playback::{MeasureTime, PerformanceTiming, engraved, seconds_at, timing};
 use crate::{ScoreIndex, ScoreLayout};
 use ossia_types::ScorePlayback;
+
+/// Split only the playback timeline at verified jumps. Each interval keeps
+/// its metrical measure even when there is no separate printed column.
+struct Route {
+    order: Vec<order::Visit>,
+    starts: Vec<u64>,
+    measures: Vec<usize>,
+}
+
+impl Route {
+    fn split(plan: super::Plan, times: &[MeasureTime], end: u64) -> Option<Self> {
+        let mut starts = times.iter().map(|t| t.start_tick).collect::<Vec<_>>();
+        starts.extend(plan.printed.iter().map(|r| r.start));
+        starts.sort_unstable();
+        starts.dedup();
+        if *starts.last()? >= end || times.first()?.start_tick != 0 {
+            return None;
+        }
+        let measures = starts
+            .iter()
+            .map(|tick| times.partition_point(|t| t.start_tick <= *tick) - 1)
+            .collect::<Vec<_>>();
+        let order = plan.bar_order(&starts)?;
+        Some(Self {
+            order,
+            starts,
+            measures,
+        })
+    }
+}
 
 fn sequence(
     index: &ScoreIndex,
@@ -10,7 +40,8 @@ fn sequence(
     ppqn: u64,
     systems: &[ossia_types::PlaybackSystemSpan],
     irregular: bool,
-) -> Option<Vec<order::Visit>> {
+    end: u64,
+) -> Option<Route> {
     if systems.len() != times.len()
         || systems
             .iter()
@@ -19,19 +50,48 @@ fn sequence(
     {
         return None;
     }
-    if irregular {
-        let plan = sections::plan(
+    let starts = times.iter().map(|t| t.start_tick).collect::<Vec<_>>();
+    let order = if irregular {
+        sections::plan(
             index,
             layout,
             ppqn,
             times.last()?.end_tick,
             order::MidiOrder::Folded,
-        )?;
-        let starts = times.iter().map(|time| time.start_tick).collect::<Vec<_>>();
-        return plan.bar_order(&starts);
+        )?
+        .bar_order(&starts)?
+    } else if index.voices.iter().any(|v| !v.music_fragments.is_empty()) {
+        sections::segmented(index, layout, times, ppqn)?
+    } else {
+        let onsets = super::printed_onsets(index, layout, times, ppqn)?;
+        let Some(order) = order::parse(index, times.len(), order::MidiOrder::Folded, Some(&onsets))
+        else {
+            return Route::split(sections::timed(index, layout, ppqn, end)?, times, end);
+        };
+        order
+    };
+    Some(Route {
+        order,
+        starts,
+        measures: (0..times.len()).collect(),
+    })
+}
+
+fn grace_prefix(index: &ScoreIndex, layout: &ScoreLayout, ppqn: u64) -> u64 {
+    if timing::lead_in_ticks(index.source(), ppqn) != 0 {
+        return 0;
     }
-    let onsets = super::printed_onsets(index, layout, times, ppqn)?;
-    order::parse(index, times.len(), order::MidiOrder::Folded, Some(&onsets))
+    engraved::midi_origin(index, layout, ppqn)
+}
+
+/// Reserve time for the returning grace before each jump to the opening.
+/// The initial offset is part of the MIDI clock only once.
+fn runs(order: &[order::Visit]) -> impl Iterator<Item = (&[order::Visit], bool)> {
+    let mut chunks = order.chunk_by(|a, b| a.bar + 1 == b.bar).peekable();
+    std::iter::from_fn(move || {
+        let run = chunks.next()?;
+        Some((run, chunks.peek().is_some_and(|next| next[0].bar == 0)))
+    })
 }
 
 /// Use MIDI ticks directly, preserving the original performance tempo map.
@@ -44,18 +104,24 @@ pub(in crate::playback) fn tick_runs(
     end_tick: u64,
     irregular: bool,
 ) -> Option<Vec<std::ops::Range<u64>>> {
-    let order = sequence(index, layout, times, ppqn, spans, irregular)?;
-    let runs = order
-        .chunk_by(|a, b| a.bar + 1 == b.bar)
-        .map(|run| {
+    let route = sequence(index, layout, times, ppqn, spans, irregular, end_tick)?;
+    let origin = grace_prefix(index, layout, ppqn);
+    runs(&route.order)
+        .map(|(run, returns)| {
             let first = run[0].bar;
-            let end = times
+            let end = route
+                .starts
                 .get(first + run.len())
-                .map_or(end_tick, |bar| bar.start_tick);
-            times[first].start_tick..end
+                .copied()
+                .unwrap_or(end_tick);
+            let stop = if returns {
+                end.checked_sub(origin)?
+            } else {
+                end
+            };
+            (stop > route.starts[first]).then_some(route.starts[first]..stop)
         })
-        .collect::<Vec<_>>();
-    Some(runs)
+        .collect()
 }
 
 /// Repeat the finished performance so that ornaments, pedal releases, holds
@@ -64,39 +130,80 @@ pub(in crate::playback) fn expand(
     index: &ScoreIndex,
     layout: &ScoreLayout,
     times: &[MeasureTime],
-    ppqn: u64,
-    clock: &Clock,
+    pages: &[ossia_types::GeometryPage],
+    timeline: &PerformanceTiming,
     playback: &mut ScorePlayback,
-    irregular: bool,
+    midi: &crate::MidiFile,
 ) {
-    let Some(order) = sequence(index, layout, times, ppqn, &playback.systems, irregular) else {
+    let ppqn = timeline.ppqn;
+    let irregular = timeline.times.is_empty();
+    let clock = &timeline.clock;
+    let Some(route) = sequence(
+        index,
+        layout,
+        times,
+        ppqn,
+        &playback.systems,
+        irregular,
+        midi.end_tick,
+    ) else {
         return;
     };
-    let mut systems = Vec::with_capacity(order.len());
+    // A mid-bar repeat can have its own printed column. Use those columns
+    // only when their actual onsets agree with every slice of the route.
+    let printed = (route.starts.len() != times.len())
+        .then(|| {
+            super::practice::printed_bars(
+                index,
+                layout,
+                pages,
+                ppqn,
+                engraved::midi_origin(index, layout, ppqn),
+                false,
+            )
+        })
+        .flatten()
+        .filter(|bars| bars.iter().map(|b| b.0).eq(route.starts.iter().copied()));
+    let span_at = |bar: usize| match &printed {
+        Some(bars) => &bars[bar].1,
+        None => &playback.systems[route.measures[bar]],
+    };
+    let mut systems = Vec::with_capacity(route.order.len());
     let mut notes = Vec::new();
     let mut groups = Vec::new();
     let mut columns = Vec::new();
     let mut beats = Vec::new();
     let mut cursor = 0.;
+    let mut tempo = timing::tempo_cursor(ppqn, midi);
+    let boundaries = route
+        .starts
+        .iter()
+        .map(|&tick| clock.time(tempo(tick).0))
+        .collect::<Vec<_>>();
     let boundary = |bar: usize| {
-        times.get(bar).map_or(playback.duration_seconds, |time| {
-            clock.time(time.start_seconds)
-        })
+        boundaries
+            .get(bar)
+            .copied()
+            .unwrap_or(playback.duration_seconds)
     };
     // Keep ties and sustained notes intact within each continuous run. A jump
     // ends any sound still ringing at the right edge.
-    for run in order.chunk_by(|a, b| a.bar + 1 == b.bar) {
+    let prefix = clock.time(seconds_at(grace_prefix(index, layout, ppqn), ppqn, midi));
+    for (run, returns) in runs(&route.order) {
         let start = boundary(run[0].bar);
-        let end = boundary(run[0].bar + run.len());
+        let end = boundary(run[0].bar + run.len()) - if returns { prefix } else { 0. };
         if end <= start {
             return;
         }
         let shift = |time: f64| cursor + (time - start);
         for visit in run {
-            let mut span = playback.systems[visit.bar].clone();
+            let mut span = span_at(visit.bar).clone();
             span.start_seconds = shift(boundary(visit.bar));
-            span.end_seconds = shift(boundary(visit.bar + 1));
+            span.end_seconds = shift(boundary(visit.bar + 1).min(end));
             span.repeat_passes = (!visit.passes.is_empty()).then(|| visit.passes.clone());
+            for pass in span.repeat_passes.iter_mut().flatten() {
+                pass.start_measure = span_at(pass.start_measure as usize - 1).measure_start;
+            }
             systems.push(span);
         }
         let source = &playback.notes;
@@ -148,3 +255,7 @@ pub(in crate::playback) fn expand(
     playback.columns = (!columns.is_empty()).then_some(columns);
     playback.beats = (!beats.is_empty()).then_some(beats);
 }
+
+#[cfg(test)]
+#[path = "../../../tests/playback/repeats/folded.rs"]
+mod tests;

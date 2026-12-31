@@ -1,7 +1,7 @@
 use super::events::{Clef, Fraction, Sound};
 use super::notes::{Head, Note};
 use super::write::Xml;
-use super::{invalid_events, Result};
+use super::{Result, invalid_events};
 use ossia_types::AppError;
 use std::collections::BTreeSet;
 
@@ -64,7 +64,7 @@ fn write_note(
         Some(Sound::Pitch(pitch)) => {
             xml.start("pitch", &[])?;
             xml.value("step", pitch.step()?)?;
-            if pitch.2 .0 != 0 {
+            if pitch.2.0 != 0 {
                 match pitch.2 {
                     Fraction(n, 1) => xml.value("alter", n)?,
                     Fraction(n, 2) => xml.value("alter", n as f64 / 2.0)?,
@@ -126,7 +126,7 @@ fn write_note(
             _ => {
                 return Err(AppError::unsupported(
                     "MusicXML export does not support this explicit accidental",
-                ))
+                ));
             }
         };
         let attrs: &[(&str, &str)] = if head.cautionary {

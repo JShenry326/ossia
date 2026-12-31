@@ -9,7 +9,6 @@ rust-version.workspace = true
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-version = "0.1.7"
 windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Security",

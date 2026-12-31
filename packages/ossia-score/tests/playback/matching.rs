@@ -1,4 +1,4 @@
-use crate::{build_index, build_layout, build_playback, parse_midi, SvgPage};
+use crate::{SvgPage, build_index, build_layout, build_playback, parse_midi};
 use ossia_types::ContentHash;
 
 thread_local! {
@@ -81,7 +81,6 @@ fn a_shared_anchor_requires_matching_piano_pitches_and_a_unique_attack() {
                 expression: None,
                 piano_delay_seconds: None,
                 piano_balance_gain: None,
-                piano_sustain_seconds: None,
                 part_id: part.into(),
                 pitch,
                 instrument,

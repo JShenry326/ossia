@@ -46,8 +46,8 @@
     "en": "Hollow Knight: Silksong"
   },
   "import": {
-    "source": "score.ly",
-    "sourceHash": "dc25f71b228ef639834e800e798584e80c33e74a2bbad0f1ac49987dcd316d03",
-    "instruments": {}
+    "package": "score.ossia",
+    "sha256": "9bfd4bf5659f37f4561c81951e59c28d0dc8be2b6582b04867254e32bd11de8d",
+    "bytes": 1235
   }
 }

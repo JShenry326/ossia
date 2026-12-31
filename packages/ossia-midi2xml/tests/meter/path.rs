@@ -1,4 +1,4 @@
-use super::{solve_meter_path, MeterEvidence};
+use super::{MeterEvidence, solve_meter_path};
 #[test]
 fn stable_four_pulse_bars_follow_strong_pulses() {
     let times: Vec<_> = (0..21).map(|i| i as f64 * 0.5).collect();
@@ -77,10 +77,11 @@ fn required_change_switches_to_the_requested_pulse_count() {
     };
     let (bars, _) = solve_meter_path(&evidence).unwrap();
     assert!(bars.iter().any(|bar| bar.pulse == 12 && bar.template == 1));
-    assert!(bars
-        .iter()
-        .filter(|bar| bar.pulse < 12)
-        .all(|bar| bar.template == 0));
+    assert!(
+        bars.iter()
+            .filter(|bar| bar.pulse < 12)
+            .all(|bar| bar.template == 0)
+    );
 }
 
 #[test]

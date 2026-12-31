@@ -1,7 +1,7 @@
 //! Context windows for Copisteria's evidence model.
 //! Copisteria: Copyright 2026 KobiMusic, Apache-2.0; MusicOCR: MIT.
 use super::{Evidence, EvidenceInput, TokenBatch};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
 fn window(source: &EvidenceInput, selected: &[usize], first_system: i16) -> Result<EvidenceInput> {

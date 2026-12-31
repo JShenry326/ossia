@@ -2,10 +2,9 @@
 //! preview with the live pointer and leave drop handling to WebKit.
 use block2::StackBlock;
 use objc2::{
-    define_class, msg_send,
+    AnyThread, ClassType, DeclaredClass, MainThreadOnly, Message, define_class, msg_send,
     rc::Retained,
     runtime::{Bool, ProtocolObject},
-    AnyThread, ClassType, DeclaredClass, MainThreadOnly, Message,
 };
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSDragOperation, NSDraggingDestination, NSDraggingInfo,
@@ -219,7 +218,7 @@ fn is_score(info: &DragInfo) -> bool {
     let text_type = unsafe { NSPasteboardTypeString };
     board
         .stringForType(text_type)
-        .is_some_and(|s| s.length() <= 512 && s.to_string().starts_with("ossia-score-v1 "))
+        .is_some_and(|s| s.length() <= 512 && s.to_string().starts_with("ossia-score-v2 "))
 }
 
 pub(super) fn install(window: &tauri::WebviewWindow) -> tauri::Result<()> {

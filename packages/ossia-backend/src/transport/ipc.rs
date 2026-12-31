@@ -1,9 +1,9 @@
 use crate::*;
 use interprocess::local_socket::{
-    tokio::{prelude::*, Listener, Stream},
     GenericFilePath, ListenerOptions,
+    tokio::{Listener, Stream, prelude::*},
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -109,7 +109,7 @@ pub(crate) fn current_user_descriptor() -> Result<widestring::U16CString> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, LocalFree},
         Security::Authorization::ConvertSidToStringSidW,
-        Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER},
+        Security::{GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser},
         System::Threading::{GetCurrentProcess, OpenProcessToken},
     };
     unsafe {
@@ -169,6 +169,14 @@ async fn write_frame(stream: &mut Stream, data: &impl serde::Serialize) -> Resul
     stream.flush().await.map_err(storage)
 }
 
+fn is_package_import(params: &Value) -> bool {
+    params
+        .get("path")
+        .and_then(Value::as_str)
+        .and_then(|path| Path::new(path).extension())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("ossia"))
+}
+
 pub async fn call(endpoint: &str, method: &str, params: Value) -> Result<Value> {
     let name = Path::new(endpoint)
         .to_fs_name::<GenericFilePath>()
@@ -177,6 +185,7 @@ pub async fn call(endpoint: &str, method: &str, params: Value) -> Result<Value> 
         .await
         .map_err(|_| AppError::new(ErrorCode::RuntimeUnavailable, "IPC connection timed out"))?
         .map_err(|e| AppError::new(ErrorCode::RuntimeUnavailable, e.to_string()))?;
+    let package_import = method == "import" && is_package_import(&params);
     write_frame(
         &mut stream,
         &RpcRequest {
@@ -188,7 +197,8 @@ pub async fn call(endpoint: &str, method: &str, params: Value) -> Result<Value> 
     )
     .await?;
     let response_timeout = match method {
-        "website.import" | "website.lookup" => Duration::from_secs(200),
+        "import" if package_import => Duration::from_secs(200),
+        "score-package.open" | "website.import" | "website.lookup" => Duration::from_secs(200),
         "docs" => Duration::from_secs(60),
         "utils" => Duration::from_secs(120),
         "convert"
@@ -313,6 +323,7 @@ pub fn dispatch(runtime: &Runtime, method: &str, params: Value) -> Result<Value>
             let _: EmptyArgs = decode(params)?;
             value(runtime.storage_cleanup()?)
         }
+        "score-package.open" => runtime.open_local_package(decode(params)?),
         "website.lookup" => runtime.website_lookup(decode(params)?),
         "website.import" => runtime.website_import(decode(params)?),
         "management-score-copy" => value(runtime.score_copy(decode(params)?)?),
@@ -366,6 +377,7 @@ pub fn dispatch(runtime: &Runtime, method: &str, params: Value) -> Result<Value>
             let bytes = read_input_file(&args.path, "convert")?;
             value(crate::agent::summarize_job(runtime.convert(args, bytes)?))
         }
+        "import" if is_package_import(&params) => runtime.import_local_package(decode(params)?),
         "import" => {
             let args: ImportArgs = decode(params)?;
             let bytes = read_input_file(&args.path, "import")?;

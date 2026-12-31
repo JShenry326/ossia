@@ -5,14 +5,19 @@ import path from 'node:path';
 
 export function rustcDevEnvironment(root) {
   const source = path.join(root, 'packages/desktop/scripts/rustc-dev.rs');
-  const hash = createHash('sha256').update(fs.readFileSync(source)).digest('hex').slice(0, 16);
+  const edition = '2024';
+  const hash = createHash('sha256')
+    .update(edition)
+    .update(fs.readFileSync(source))
+    .digest('hex')
+    .slice(0, 16);
   const directory = path.join(root, 'target/ossia-dev-tools');
   const executable = path.join(directory, `rustc-wrapper-${hash}.exe`);
   fs.mkdirSync(directory, { recursive: true });
   if (!fs.existsSync(executable)) {
     const temporary = path.join(directory, `rustc-wrapper-${hash}-${process.pid}.exe`);
     try {
-      const result = spawnSync('rustc', ['--edition', '2021', source, '-o', temporary], {
+      const result = spawnSync('rustc', ['--edition', edition, source, '-o', temporary], {
         stdio: 'inherit',
       });
       if (result.error) throw result.error;

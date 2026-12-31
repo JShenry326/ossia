@@ -1,7 +1,7 @@
 //! Compact MCP and CLI responses without changing backend or browser contracts.
 
-use crate::{storage, Result};
-use serde_json::{json, Map, Value};
+use crate::{Result, storage};
+use serde_json::{Map, Value, json};
 
 const DIAGNOSTIC_BUDGET: usize = 8 * 1024;
 const DIAGNOSTIC_STRING_LIMIT: usize = 512;
@@ -67,10 +67,10 @@ pub(crate) fn diagnostic_page(items: &[Value], offset: usize, limit: usize) -> V
     let mut page = Vec::new();
     for item in items.iter().skip(offset).take(limit) {
         let mut item = item.clone();
-        if shorten_strings(&mut item) {
-            if let Some(object) = item.as_object_mut() {
-                object.insert("truncated".into(), json!(true));
-            }
+        if shorten_strings(&mut item)
+            && let Some(object) = item.as_object_mut()
+        {
+            object.insert("truncated".into(), json!(true));
         }
         let size = serde_json::to_vec(&item).map_or(usize::MAX, |bytes| bytes.len() + 1);
         if size > remaining {

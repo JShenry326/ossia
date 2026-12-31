@@ -127,11 +127,13 @@ function copyIfFile(source, destination) {
   fs.copyFileSync(source, destination);
 }
 
-function fileIdentity(stage) {
+export function fileIdentity(stage) {
   const files = [];
   const visit = (directory) => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) throw new Error('Unexpected link in documentation');
+      if (directory === stage && entry.name === 'manifest.json') continue;
       if (entry.isDirectory()) visit(absolute);
       if (!entry.isFile()) continue;
       files.push({

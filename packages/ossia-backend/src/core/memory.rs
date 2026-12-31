@@ -199,9 +199,14 @@ impl Runtime {
         let mut fields = self.library.score_memory(document, &scope, PREFERENCES)?;
         let active = self.library.score_memory(document, "", &["active"])?;
         if !query.is_empty() || active["active"].as_str() != Some(key.as_str()) {
-            let old = self
+            let mut old = self
                 .library
-                .score_memory(document, key.as_str(), &["annotations"])?;
+                .score_memory(document, &scope, &["annotations"])?;
+            if !query.is_empty() && old.get("annotations").is_none() {
+                old = self
+                    .library
+                    .score_memory(document, key.as_str(), &["annotations"])?;
+            }
             fields["annotations"] = old["annotations"].clone();
             if !query.is_empty() && active["active"].as_str() != Some(key.as_str()) {
                 let saved = self

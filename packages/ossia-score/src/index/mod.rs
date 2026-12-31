@@ -5,13 +5,15 @@ use std::collections::{HashMap, HashSet};
 
 mod locator;
 mod rhythm;
+pub use rhythm::StaffMismatch;
+pub(crate) use rhythm::printed_durations;
 mod segmented;
 mod staccato;
 mod syntax;
 pub use locator::resolve_locator;
 pub use staccato::automatic_staccatos;
 pub(crate) use staccato::staccato_suffix;
-pub(crate) use syntax::{region, unsupported_token, Assignment, Syntax};
+pub(crate) use syntax::{Assignment, Syntax, region, unsupported_token};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -114,6 +116,8 @@ pub struct ScoreIndex {
     #[serde(skip)]
     source: String,
     #[serde(skip)]
+    staff_declarations: Vec<usize>,
+    #[serde(skip)]
     rendered_measures: Vec<RenderedMeasure>,
     #[serde(skip)]
     display: segmented::DisplaySpans,
@@ -214,10 +218,10 @@ impl ScoreIndex {
             }
             let global = index as u32 + 1;
             first.get_or_insert(global);
-            if let Some(hint) = hint {
-                if closest.is_none_or(|best: u32| global.abs_diff(hint) < best.abs_diff(hint)) {
-                    closest = Some(global);
-                }
+            if let Some(hint) = hint
+                && closest.is_none_or(|best: u32| global.abs_diff(hint) < best.abs_diff(hint))
+            {
+                closest = Some(global);
             }
         }
         closest.or(first)
@@ -257,22 +261,10 @@ pub fn build_index(source: &str) -> ScoreIndex {
 fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
     let t = &syntax.tokens;
     let mut assignments = HashMap::<String, Assignment>::new();
-    let mut ordered = Vec::new();
+    let ordered = syntax.assignments();
     let mut duplicate = false;
-    for i in 0..t.len().saturating_sub(2) {
-        if syntax.depth[i] == 0 && t[i].kind == TokenKind::Ident && t[i + 1].raw == "=" {
-            if let Some((open, end)) = syntax.expression(i + 2, t.len()) {
-                let a = Assignment {
-                    name: t[i].raw.clone(),
-                    start: i,
-                    rhs: i + 2,
-                    open,
-                    end,
-                };
-                ordered.push(a.clone());
-                duplicate |= assignments.insert(a.name.clone(), a).is_some();
-            }
-        }
+    for a in &ordered {
+        duplicate |= assignments.insert(a.name.clone(), a.clone()).is_some();
     }
     let decorations = decoration_assignments(&assignments, t);
     let mut voices = Vec::new();
@@ -316,6 +308,7 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
             ));
         }
     }
+    let mut staff_declarations = Vec::new();
     let mut staves: Vec<StaffVoices> = Vec::new();
     // LilyPond resolves named contexts within their enclosing group. Two
     // instruments can both call their staves "1" and "2".
@@ -341,24 +334,25 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
     }
     let mut score_blocks = Vec::new();
     for (i, token) in t.iter().enumerate() {
-        if syntax.depth[i] == 0 && token.command() == Some("score") {
-            if let Some((open, end)) = syntax.expression(i + 1, t.len()) {
-                let mut depth = 0usize;
-                let mut layout = false;
-                let mut midi = false;
-                for item in &t[open..end] {
-                    match item.raw.as_str() {
-                        "{" => depth += 1,
-                        "}" => depth = depth.saturating_sub(1),
-                        _ if depth == 1 => {
-                            layout |= item.command() == Some("layout");
-                            midi |= item.command() == Some("midi");
-                        }
-                        _ => {}
+        if syntax.depth[i] == 0
+            && token.command() == Some("score")
+            && let Some((open, end)) = syntax.expression(i + 1, t.len())
+        {
+            let mut depth = 0usize;
+            let mut layout = false;
+            let mut midi = false;
+            for item in &t[open..end] {
+                match item.raw.as_str() {
+                    "{" => depth += 1,
+                    "}" => depth = depth.saturating_sub(1),
+                    _ if depth == 1 => {
+                        layout |= item.command() == Some("layout");
+                        midi |= item.command() == Some("midi");
                     }
+                    _ => {}
                 }
-                score_blocks.push((open, end, layout, midi));
             }
+            score_blocks.push((open, end, layout, midi));
         }
     }
     let engraving: Vec<_> = score_blocks
@@ -405,20 +399,21 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
             }
             budget -= 1;
             let cmd = t[i].command();
-            if syntax.depth[i] == 0 && i + 1 < t.len() && t[i + 1].raw == "=" {
-                if let Some(a) = assignments.get(&t[i].raw) {
-                    i = a.end;
-                    continue;
-                }
+            if syntax.depth[i] == 0
+                && i + 1 < t.len()
+                && t[i + 1].raw == "="
+                && let Some(a) = assignments.get(&t[i].raw)
+            {
+                i = a.end;
+                continue;
             }
             if matches!(
                 cmd,
                 Some("layout" | "midi" | "paper" | "header" | "with" | "markup")
-            ) {
-                if let Some((_, end)) = syntax.expression(i + 1, task.end) {
-                    i = end;
-                    continue;
-                }
+            ) && let Some((_, end)) = syntax.expression(i + 1, task.end)
+            {
+                i = end;
+                continue;
             }
             if matches!(cmd, Some("new" | "context" | "drums")) && i + 1 < task.end {
                 let (what, mut body) = if cmd == Some("drums") {
@@ -433,13 +428,23 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
                     None
                 };
                 let mut with_range = None;
-                if t.get(body).and_then(Token::command) == Some("with") {
-                    if let Some((_, end)) = syntax.expression(body + 1, task.end) {
-                        with_range = Some(body + 1..end);
-                        body = end;
-                    }
+                if t.get(body).and_then(Token::command) == Some("with")
+                    && let Some((_, end)) = syntax.expression(body + 1, task.end)
+                {
+                    with_range = Some(body + 1..end);
+                    body = end;
                 }
                 if let Some((open, end)) = syntax.expression(body, task.end) {
+                    // A slur or tie can reopen a grouped staff from outside its scope.
+                    // Its silent anchor voice adds no staff or measures of its own.
+                    if cmd == Some("context")
+                        && what == "Staff"
+                        && label.is_some()
+                        && syntax.silent_anchor_end(body) == Some(end - 1)
+                    {
+                        i = end;
+                        continue;
+                    }
                     // NullVoice supplies timing or lyric anchors without printed notation.
                     if what == "NullVoice" {
                         i = end;
@@ -475,6 +480,7 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
                             Some(*found)
                         } else {
                             let n = staves.len();
+                            staff_declarations.push(i);
                             staves.push(StaffVoices {
                                 staff_index: n,
                                 kind: if what == "DrumStaff" {
@@ -609,10 +615,10 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
                 continue;
             }
             if (t[i].raw == "{" || t[i].raw == "<<") && syntax.close[i].is_some() {
-                if t[i].raw == "<<" {
-                    if let Some(staff) = task.staff {
-                        parallel_staves.insert(staff);
-                    }
+                if t[i].raw == "<<"
+                    && let Some(staff) = task.staff
+                {
+                    parallel_staves.insert(staff);
                 }
                 let end = syntax.close[i].unwrap() + 1;
                 tasks.push(Task {
@@ -633,17 +639,17 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
         }
     }
     for v in &mut voices {
-        if let Some(a) = assignments.get(&v.name) {
-            if t[a.open + 1..a.end - 1].iter().any(|token| {
+        if let Some(a) = assignments.get(&v.name)
+            && t[a.open + 1..a.end - 1].iter().any(|token| {
                 token
                     .command()
                     .is_some_and(|c| assignments.contains_key(c) && !decorations.contains(c))
-            }) {
-                v.capability = LocationCapability::AnchorOnly;
-                v.reason = Some("composed music variable requires expansion".into());
-                v.measures.clear();
-                v.measure_groups.clear();
-            }
+            })
+        {
+            v.capability = LocationCapability::AnchorOnly;
+            v.reason = Some("composed music variable requires expansion".into());
+            v.measures.clear();
+            v.measure_groups.clear();
         }
     }
     let display = segmented::display_spans(source, syntax, &voices, &staves, &timing_only)
@@ -696,6 +702,7 @@ fn index_with_syntax(source: &str, syntax: &Syntax) -> ScoreIndex {
         capability,
         reason,
         source: source.into(),
+        staff_declarations,
         rendered_measures,
         display,
     }

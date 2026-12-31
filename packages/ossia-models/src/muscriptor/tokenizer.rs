@@ -209,10 +209,10 @@ impl TokenDecoder {
         if self.observed_programs.len() == 1 {
             let instrument = instrument_for_program(*self.observed_programs.iter().next().unwrap());
             for event in events {
-                if let NoteEvent::Start(note) = event {
-                    if note.instrument == UNKNOWN_INSTRUMENT {
-                        note.instrument.clone_from(&instrument);
-                    }
+                if let NoteEvent::Start(note) = event
+                    && note.instrument == UNKNOWN_INSTRUMENT
+                {
+                    note.instrument.clone_from(&instrument);
                 }
             }
             return Ok(0);
@@ -229,7 +229,9 @@ impl TokenDecoder {
             _ => true,
         });
         if events.is_empty() {
-            anyhow::bail!("MuScriptor omitted the instrument for some notes; select a single instrument and transcribe again");
+            anyhow::bail!(
+                "MuScriptor omitted the instrument for some notes; select a single instrument and transcribe again"
+            );
         }
         Ok(unknown.len())
     }
@@ -366,10 +368,11 @@ impl TokenDecoder {
                 Event::Pitch(pitch) => {
                     let program = self.program_state.unwrap_or(UNKNOWN_PROGRAM);
                     let key = (program, pitch);
-                    if program != UNKNOWN_PROGRAM && !self.open_notes.contains_key(&key) {
-                        if let Some(open) = self.open_notes.remove(&(UNKNOWN_PROGRAM, pitch)) {
-                            self.open_notes.insert(key, open);
-                        }
+                    if program != UNKNOWN_PROGRAM
+                        && !self.open_notes.contains_key(&key)
+                        && let Some(open) = self.open_notes.remove(&(UNKNOWN_PROGRAM, pitch))
+                    {
+                        self.open_notes.insert(key, open);
                     }
                     if self.tie_set.insert(key) && !self.open_notes.contains_key(&key) {
                         let instrument = if program == UNKNOWN_PROGRAM {

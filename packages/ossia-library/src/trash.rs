@@ -73,12 +73,12 @@ impl Library {
             let mut statement = tx
                 .prepare("SELECT body FROM edits WHERE document_id=?1 AND status IN ('active','interrupted')")
                 .map_err(storage_error)?;
-            let values = statement
+
+            statement
                 .query_map([document.to_string()], |row| row.get(0))
                 .map_err(storage_error)?
                 .collect::<std::result::Result<_, _>>()
-                .map_err(storage_error)?;
-            values
+                .map_err(storage_error)?
         };
         for body in edits {
             let mut edit: EditSession = db::decode(body)?;
@@ -245,12 +245,12 @@ impl Library {
             let mut statement = tx
                 .prepare("SELECT version_id FROM versions WHERE document_id=?1 ORDER BY seq DESC")
                 .map_err(storage_error)?;
-            let values = statement
+
+            statement
                 .query_map([document.to_string()], |row| row.get(0))
                 .map_err(storage_error)?
                 .collect::<std::result::Result<_, _>>()
-                .map_err(storage_error)?;
-            values
+                .map_err(storage_error)?
         };
         for version in versions {
             tx.execute("DELETE FROM versions WHERE version_id=?1", [version])
@@ -275,12 +275,12 @@ impl Library {
             let mut statement = conn
                 .prepare("SELECT document_id,source_path FROM purge_intents ORDER BY created_at")
                 .map_err(storage_error)?;
-            let values = statement
+
+            statement
                 .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
                 .map_err(storage_error)?
                 .collect::<std::result::Result<_, _>>()
-                .map_err(storage_error)?;
-            values
+                .map_err(storage_error)?
         };
         for (document, source_path) in intents {
             self.finish_purge(db::parse(document)?, &source_path)?;
@@ -311,12 +311,12 @@ fn redact_import_requests(conn: &Connection, document: DocumentId) -> Result<()>
                 "SELECT job_id,body FROM jobs WHERE kind='import-request' AND instr(body,?1)>0",
             )
             .map_err(storage_error)?;
-        let values = statement
+
+        statement
             .query_map([document.to_string()], |row| Ok((row.get(0)?, row.get(1)?)))
             .map_err(storage_error)?
             .collect::<std::result::Result<_, _>>()
-            .map_err(storage_error)?;
-        values
+            .map_err(storage_error)?
     };
     for (_job_id, body) in rows {
         let mut job: Job = db::decode(body)?;

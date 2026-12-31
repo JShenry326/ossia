@@ -10,15 +10,14 @@ impl Library {
         checked: Option<&RenderManifest>,
         context: &RunContext,
     ) -> Result<RenderManifest> {
-        if let Some(render) = checked {
-            if !render.pages.is_empty()
-                && render.midi.is_some()
-                && render.engine_build_id == engine.build_id()
-                && render.source_hash == *snapshot.source_hash()
-                && render.options_hash == ossia_engine::render_options_hash(true)
-            {
-                return Ok(render.clone());
-            }
+        if let Some(render) = checked
+            && !render.pages.is_empty()
+            && render.midi.is_some()
+            && render.engine_build_id == engine.build_id()
+            && render.source_hash == *snapshot.source_hash()
+            && render.options_hash == ossia_engine::render_options_hash(true)
+        {
+            return Ok(render.clone());
         }
         let render = engine.compile(
             snapshot,
@@ -58,13 +57,19 @@ impl Library {
         engine: &dyn EngineBackend,
         snapshot: &SourceSnapshot,
         render: &RenderManifest,
-        range: Option<MeasureRange>,
+        request: &OutputArgs,
         settings: Option<&ScoreSettings>,
         context: &RunContext,
     ) -> Result<Vec<u8>> {
+        let range = request.audio_range;
         let playback = self.audio_playback(snapshot, render, range, settings)?;
         let mut context = context.clone();
         context.audio_excerpt = range.is_some();
+        context.reverb = match request.reverb {
+            None => settings.and_then(|s| s.reverb),
+            Some(WavReverb::Off) => None,
+            Some(WavReverb::Preset(room)) => Some(room),
+        };
         engine.render_wav(&playback, &context)
     }
 
@@ -113,11 +118,8 @@ impl Library {
             &midi,
             render_key(snapshot.document_id(), render),
         )?;
-        // The selected bank determines whether an inferred pedal tail
-        // reaches into the excerpt. Resolve it before dropping earlier notes.
-        if let Some(settings) = settings {
-            apply_instruments(&mut playback.notes, settings);
-        }
+        // Resolve slur overlap before clipping notes at the excerpt boundaries.
+        apply_settings(&mut playback.notes, settings);
         let Some(range) = range else {
             return Ok(playback);
         };
@@ -161,7 +163,6 @@ fn clip_playback(
                     expression.legato = false;
                     expression
                 }),
-                piano_sustain_seconds: None,
                 ..note
             })
         })
@@ -179,13 +180,13 @@ fn clip_playback(
     })
 }
 
-fn apply_instruments(notes: &mut [PlaybackNote], settings: &ScoreSettings) {
+fn apply_settings(notes: &mut [PlaybackNote], settings: Option<&ScoreSettings>) {
     // Part IDs can be reused after edits. Preserve the meaning of each key.
     for note in notes {
-        if let Some(&instrument) = settings.instruments.get(&note.part_id) {
-            if note.instrument.compatible_with(instrument) {
-                note.instrument = instrument;
-            }
+        if let Some(&instrument) = settings.and_then(|s| s.instruments.get(&note.part_id))
+            && note.instrument.compatible_with(instrument)
+        {
+            note.instrument = instrument;
         }
     }
 }

@@ -1,10 +1,10 @@
 //! One prepared asset download.
 
 use super::{
-    download,
+    Error, Result, download,
     feed::{Asset, Release},
     target::Target,
-    verify, Error, Result,
+    verify,
 };
 use ossia_types::UpdateSnapshot;
 use std::{
@@ -51,10 +51,10 @@ impl Download {
     ) -> Result<PathBuf> {
         let path = self.path.clone();
         let fetched = self.fetch(progress, home).await;
-        if fetched.is_err() {
-            if let Some(dir) = path.parent() {
-                let _ = std::fs::remove_dir_all(dir);
-            }
+        if fetched.is_err()
+            && let Some(dir) = path.parent()
+        {
+            let _ = std::fs::remove_dir_all(dir);
         }
         fetched
     }

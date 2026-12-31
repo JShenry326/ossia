@@ -636,7 +636,9 @@
    (let ((parts (map component (if (list? meter) meter (list meter)))))
      (and (pair? parts) (every identity parts) parts)))
 
+#(define ossia-xml-score-id 0)
 #(define (ossia-xml-score ctx)
+   (set! ossia-xml-score-id (ossia-xml-context ctx))
    (let ((grid #f) (tempo #f))
      (make-engraver
       (listeners
@@ -694,11 +696,35 @@
                   (else (ossia-xml-emit 'grid ctx #f (ossia-xml-fraction pos) (ossia-xml-fraction len) parts))))))))
       ((finalize e) (ossia-xml-emit 'end ctx #f)))))
 
+% Keep explicit credit columns intact through size and override wrappers.
+#(define (ossia-xml-credit value)
+   (cond
+    ((and (pair? value) (memq (car value) (list right-column-markup column-markup center-column-markup)))
+     (string-join (map ossia-xml-text (cadr value)) "\n"))
+    ((and (pair? value) (memq (car value) (list small-markup override-markup fontsize-markup bold-markup)))
+     (ossia-xml-credit (last value)))
+    (else (ossia-xml-text value))))
+
+#(define (ossia-xml-title-page paper score book)
+   (define (dim key)
+     (let ((n (ly:output-def-lookup paper key #f)))
+       (if (number? n) n
+           (ly:output-def-lookup paper
+             (string->symbol (string-append (symbol->string key) "-default")) 0))))
+   (let* ((footer (ly:output-def-lookup paper 'oddFooterMarkup))
+          (first (and (pair? footer) (eq? (car footer) if-markup)
+                      (procedure? (cadr footer)) (eq? (procedure-name (cadr footer)) 'on-first-page))))
+     (list (ossia-xml-header 'subtitle score book)
+           (ossia-xml-header 'copyright score book)
+           (if first (ossia-xml-text (caddr footer)) "")
+           (map (lambda (key) (inexact->exact (round (* 1000 (dim key)))))
+                '(staff-height paper-width paper-height left-margin right-margin top-margin bottom-margin)))))
+
 #(define (ossia-xml-header key score book)
    (or (any (lambda (scope)
               (and (module? scope)
                    (let ((var (module-variable scope key)))
-                     (and var (variable-bound? var) (ossia-xml-text (variable-ref var))))))
+                     (and var (variable-bound? var) (ossia-xml-credit (variable-ref var))))))
             (list (ly:score-header score) (ly:book-header book) (ly:parser-lookup '$defaultheader)))
        ""))
 
@@ -734,6 +760,22 @@ afterGrace =
                 (or (walk (ly:music-property music 'element #f))
                     (any walk (ly:music-property music 'elements '()))))))))
 
+% A page-specific footer needs a page boundary in reflowing editors.
+#(define (ossia-xml-paginate book paper)
+   (let ((break-pages (ly:output-def-lookup paper 'page-breaking)))
+     (ly:output-def-set-variable! paper 'page-breaking
+       (lambda (paper-book)
+         (let ((pages (break-pages paper-book)))
+           (when (and (pair? pages) (pair? (cdr pages)))
+             (let ((system (find ly:grob? (map (lambda (line) (ly:prob-property line 'system-grob))
+                                              (ly:prob-property (cadr pages) 'lines)))))
+               (when system
+                 (let ((moment (ly:grob-property (ly:spanner-bound system LEFT) 'when)))
+                   (ossia-xml-line 'page-break ossia-xml-score-id
+                     (list (ossia-xml-fraction (ly:moment-main moment)) '(0 1)) '() '())))))
+           pages)))
+     (print-book-with-defaults book)))
+
 #(define (ossia-xml-kind d) (ly:output-def-lookup d 'output-def-kind))
 #(define (ossia-xml-book book)
    (set! ossia-xml-books (+ ossia-xml-books 1))
@@ -752,6 +794,8 @@ afterGrace =
                                    (ly:score-output-defs score))
                              (ly:parser-lookup '$defaultlayout))))
                 (paper (ly:parser-lookup '$defaultpaper))
+                (book-paper (or (ly:book-paper book) paper))
+                (title-page (ossia-xml-title-page book-paper score book))
                 (music (ly:score-music score))
                 (unsupported (ossia-xml-unsupported-music music 0)))
            (when unsupported
@@ -760,7 +804,8 @@ afterGrace =
            (ossia-xml-line 'metadata
                            (ossia-xml-header 'title score book)
                            (ossia-xml-header 'composer score book)
-                           (ossia-xml-header 'poet score book))
+                           (ossia-xml-header 'poet score book)
+                           title-page)
            ;; The translation API does not attach the book paper scope to the layout like printing does.
            (module-for-each
             (lambda (sym var)
@@ -768,7 +813,9 @@ afterGrace =
                 (ly:output-def-set-variable! layout sym (variable-ref var))))
             (ly:output-def-scope paper))
            (unless unsupported
-             (ly:run-translator music layout)
+             (if (string-null? (caddr title-page))
+                 (ly:run-translator music layout)
+                 (ossia-xml-paginate book book-paper))
              (ossia-xml-write-glissandi)
              (ossia-xml-write-beams)
              (ossia-xml-write-ties)

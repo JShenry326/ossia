@@ -1,16 +1,16 @@
-use crate::{config, storage, Management};
+use crate::{Management, config, storage};
 use ossia_backend::{
-    cli::integrator, server, AgentManualIntegration, AgentsChange, AgentsMutation, AgentsSnapshot,
-    Result, SkillsChange, SkillsSnapshot,
+    AgentManualIntegration, AgentsChange, AgentsMutation, AgentsSnapshot, Result, SkillsChange,
+    SkillsSnapshot, cli::integrator, server,
 };
 use tauri::Emitter;
 
 pub(crate) fn sync_managed(handle: tauri::AppHandle, config: Result<server::Config>) {
     std::thread::spawn(move || {
-        if let Ok(config) = config {
-            if let Ok(integrator) = integrator(&config) {
-                let _ = integrator.sync_managed();
-            }
+        if let Ok(config) = config
+            && let Ok(integrator) = integrator(&config)
+        {
+            let _ = integrator.sync_managed();
         }
         let _ = handle.emit("agents-updated", ());
     });

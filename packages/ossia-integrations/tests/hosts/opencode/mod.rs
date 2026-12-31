@@ -229,19 +229,23 @@ fn incompatible_clients_and_duplicate_commands_do_not_modify_configuration() {
     let ctx = AgentContext::new(&integrator, &detected);
     let config = root.join("opencode.json");
     fs::write(&config, r#"{"mcp":{"servers":{}}}"#).unwrap();
-    assert!(adapter
-        .install(&ctx, None, true)
-        .unwrap_err()
-        .message
-        .contains("V1"));
+    assert!(
+        adapter
+            .install(&ctx, None, true)
+            .unwrap_err()
+            .message
+            .contains("V1")
+    );
     fs::write(&config, r#"{"command":{"ossia":{"template":"first"}}}"#).unwrap();
     fs::create_dir(root.join("commands")).unwrap();
     fs::write(root.join("commands/ossia.md"), "second").unwrap();
-    assert!(adapter
-        .install(&ctx, None, true)
-        .unwrap_err()
-        .message
-        .contains("multiple"));
+    assert!(
+        adapter
+            .install(&ctx, None, true)
+            .unwrap_err()
+            .message
+            .contains("multiple")
+    );
     assert!(!root.join("skills").exists());
     assert_eq!(
         fs::read_to_string(root.join("commands/ossia.md")).unwrap(),

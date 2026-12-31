@@ -1,4 +1,4 @@
-use super::{PedalPart, PEDAL_TICKS_PER_QUARTER};
+use super::{PEDAL_TICKS_PER_QUARTER, PedalPart};
 use crate::AppError;
 use ossia_types::{NotationInstrument, NotationStaff};
 

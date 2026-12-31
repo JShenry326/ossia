@@ -1,5 +1,10 @@
 use super::*;
+use ossia_backend::score_package::MAX_FILE_BYTES;
 use serde_json::Value;
+
+fn read_package(path: std::path::PathBuf) -> Result<Package> {
+    Package::decode_file(&std::fs::read(path).unwrap(), MAX_FILE_BYTES)
+}
 
 #[test]
 fn an_os_open_is_exactly_one_argument() {
@@ -87,4 +92,33 @@ fn gzip_offline_score_preserves_data_and_rejects_invalid_streams() {
     assert!(read(&corrupt).is_err());
     assert!(read(&[compressed.as_slice(), b"extra"].concat()).is_err());
     assert!(read(&[compressed.as_slice(), compressed.as_slice()].concat()).is_err());
+}
+
+#[test]
+fn local_package_guidance_distinguishes_versions_and_corruption() {
+    for (reason, zh, en) in [
+        ("packageTooNew", "请更新 Ossia", "Update Ossia"),
+        ("packageTooOld", "旧版 Ossia", "older version"),
+        ("packageInvalid", "损坏", "damaged"),
+    ] {
+        let mut error = if reason == "packageInvalid" {
+            AppError::invalid("diagnostic")
+        } else {
+            AppError::unsupported("diagnostic")
+        };
+        error.detail = Some(json!({"reason":reason}));
+        for (lang, expected) in [(UiLanguage::ZhCn, zh), (UiLanguage::EnUs, en)] {
+            let local = guidance(&error, lang, true);
+            assert!(local.contains(expected), "{local}");
+            assert_ne!(local, guidance(&error, lang, false));
+        }
+    }
+}
+
+#[test]
+fn local_confirmation_errors_do_not_blame_the_file_format_or_website() {
+    let error = AppError::invalid("score package changed before confirmation");
+    let local = guidance(&error, UiLanguage::ZhCn, true);
+    assert!(local.contains(".ossia"));
+    assert!(!local.contains("官网") && !local.contains("损坏"));
 }

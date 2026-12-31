@@ -7,8 +7,8 @@ mod scheduler;
 pub(crate) use scheduler::DOWNLOADS;
 use scheduler::{Slot, Task};
 
-use futures_util::{stream, StreamExt, TryStreamExt};
-use reqwest::{header, RequestBuilder, Response, StatusCode};
+use futures_util::{StreamExt, TryStreamExt, stream};
+use reqwest::{RequestBuilder, Response, StatusCode, header};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
@@ -427,7 +427,7 @@ impl Part {
                     Ok(None) if self.complete() => return Ok(()),
                     Err(e) if self.retries == RETRIES || self.complete() => return Err(network(e)),
                     Ok(None) if self.retries == RETRIES => {
-                        return Err(io::Error::other("Incomplete download"))
+                        return Err(io::Error::other("Incomplete download"));
                     }
                     other => {
                         reason = if other.is_err() {
@@ -485,7 +485,7 @@ where
             Err(error)
                 if *retries == RETRIES || error.kind() != io::ErrorKind::ConnectionAborted =>
             {
-                return Err(error)
+                return Err(error);
             }
             Err(_) => counters.retry(index, *retries + 1, "network", None),
         }

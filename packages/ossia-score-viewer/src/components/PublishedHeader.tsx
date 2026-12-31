@@ -2,19 +2,18 @@ import { useState, type ReactNode } from 'react';
 
 import type {
   DrawingStroke,
+  SelectionAnnotation,
   PlaybackPart,
   ScorePlayback,
   UiLanguage,
 } from '../generated/protocol.ts';
+import { lastExportMeasure } from '../hooks/useExportPreview.ts';
+import type { PublishedReverb } from '../hooks/usePublishedReverb.ts';
 import { useI18n } from '../i18n.tsx';
 import type { ViewerScore } from '../source.ts';
-import { ExportPreview } from './ExportPreview.tsx';
-import { ScoreExportButton } from './ScoreExportButton.tsx';
-import { ScoreHeaderActions } from './ScoreHeaderActions.tsx';
-import { ScoreHelpDialog } from './ScoreHelpDialog.tsx';
+import { PublishedExport } from './PublishedExport.tsx';
+import { ScoreHeader } from './ScoreHeader.tsx';
 import { ScoreInfoDialog } from './ScoreInfoDialog.tsx';
-import { ScoreQrCode } from './ScoreQrCode.tsx';
-import { ScoreSettingsDialog } from './ScoreSettingsDialog.tsx';
 import { ScoreTitleSelector } from './ScoreTitleSelector.tsx';
 import { ScoreVersionSelector } from './ScoreVersionSelector.tsx';
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from './ui/dropdown-menu.tsx';
@@ -34,6 +33,8 @@ export function PublishedHeader({
   downloadHref = 'https://ossia.apporz.com/download/',
   onLanguageChange,
   parts,
+  reverb,
+  annotations,
   strokes,
   systems,
   onError,
@@ -41,6 +42,8 @@ export function PublishedHeader({
   score: ViewerScore;
   children: ReactNode;
   parts: PlaybackPart[] | null;
+  reverb: PublishedReverb;
+  annotations: SelectionAnnotation[];
   strokes: DrawingStroke[];
   systems?: ScorePlayback['systems'];
   onError: (error: unknown) => void;
@@ -51,9 +54,6 @@ export function PublishedHeader({
   const title = score.title[lang];
   const [versionOpen, setVersionOpen] = useState(false);
   const [selectorOpen, setSelectorOpen] = useState(false);
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
   const versionControl = (
     <div className="score-version-control">
       <ScoreVersionSelector
@@ -70,27 +70,11 @@ export function PublishedHeader({
       </ScoreVersionSelector>
     </div>
   );
-  const actions = [
-    <ScoreExportButton key="export" onClick={() => setExportOpen(true)} />,
-    <ScoreQrCode
-      key="qr"
-      url={location.origin + location.pathname}
-      publicLink
-      open={qrOpen}
-      onOpenChange={setQrOpen}
-    />,
-    <ScoreSettingsDialog
-      key="settings"
-      onLanguageChange={onLanguageChange}
-      parts={parts}
-      onError={onError}
-    />,
-    <ScoreHelpDialog key="help" localAnnotations />,
-  ];
   return (
-    <>
-      <header className="bar score-topbar" data-score-info={score.rights ? true : undefined}>
-        <div className="score-document-controls">
+    <ScoreHeader
+      mode="published"
+      documentControls={
+        <>
           {navigation}
           <ScoreTitleSelector
             title={title}
@@ -106,30 +90,28 @@ export function PublishedHeader({
             )}
             onSelect={(item) => window.location.assign(item.href)}
           />
-          {score.rights && <ScoreInfoDialog score={score} rights={score.rights} />}
-        </div>
-        <div className="score-feature-slot">{children}</div>
-        <ScoreHeaderActions
-          versionControl={versionControl}
-          preferCompactVersion={!!score.rights}
-          actions={actions}
-          qrOpen={qrOpen}
-          overflowOpen={overflowOpen}
-          setOverflowOpen={setOverflowOpen}
-        />
-      </header>
-      <ExportPreview
-        score={score}
-        open={exportOpen}
-        strokes={strokes}
-        maxMeasure={
-          exportOpen
-            ? systems?.reduce((last, system) => Math.max(last, system.measureEnd), 0)
-            : undefined
-        }
-        onClose={() => setExportOpen(false)}
-        downloadHref={downloadHref}
-      />
-    </>
+        </>
+      }
+      scoreInfo={score.rights && <ScoreInfoDialog score={score} rights={score.rights} />}
+      versionControl={versionControl}
+      actions={{
+        qrUrl: location.origin + location.pathname,
+        settings: { onLanguageChange, publishedReverb: reverb, parts, onError },
+        renderExport: ({ open, onClose }) => (
+          <PublishedExport
+            scoreReverb={reverb.value}
+            score={score}
+            open={open}
+            annotations={annotations}
+            strokes={strokes}
+            maxMeasure={open && systems ? lastExportMeasure(systems) : undefined}
+            onClose={onClose}
+            downloadHref={downloadHref}
+          />
+        ),
+      }}
+    >
+      {children}
+    </ScoreHeader>
   );
 }

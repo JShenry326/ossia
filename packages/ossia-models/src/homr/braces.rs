@@ -3,8 +3,8 @@
 
 use crate::homr::npmath::{np_mean, py_round};
 use crate::homr::raster::{ellipse_kernel, fill_poly, morph, subtract};
-use crate::homr::staff::{Staff, StaffPoint, LINES};
-use crate::homr::symbols::{rotated_boxes, Shape};
+use crate::homr::staff::{LINES, Staff, StaffPoint};
+use crate::homr::symbols::{Shape, rotated_boxes};
 
 /// np.median of floats (the mean of the two middle ones for an even count).
 pub(crate) fn median(mut v: Vec<f64>) -> f64 {
@@ -305,15 +305,15 @@ fn score(
     let y_thr = 0.5 * sym.h;
     let smin = sym.cy - sym.h / 2.0;
     let smax = sym.cy + sym.h / 2.0;
-    if let Some(a) = above {
-        if smin < (a.max_y + upper.min_y) / 2.0 {
-            return 0.0;
-        }
+    if let Some(a) = above
+        && smin < (a.max_y + upper.min_y) / 2.0
+    {
+        return 0.0;
     }
-    if let Some(b) = below {
-        if smax > (lower.max_y + b.min_y) / 2.0 {
-            return 0.0;
-        }
+    if let Some(b) = below
+        && smax > (lower.max_y + b.min_y) / 2.0
+    {
+        return 0.0;
     }
     let x_distance = (upper.min_x - sym.cx)
         .abs()

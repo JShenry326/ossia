@@ -1,7 +1,9 @@
 import {
   AlertCircle,
   AudioLines,
+  CircleHelp,
   FileMusic,
+  FileArchive,
   FileText,
   Image,
   Music2,
@@ -10,16 +12,23 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { DrawingStroke } from '../generated/protocol.ts';
+import {
+  reverbPresets,
+  type DrawingStroke,
+  type Reverb,
+  type WavReverb,
+} from '../generated/protocol.ts';
 import { useI18n } from '../i18n.tsx';
 import { DrawingLayer } from './DrawingLayer.tsx';
 import { Button } from './ui/button.tsx';
 import { Slider } from './ui/slider.tsx';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip.tsx';
 
 export const PNG_QUALITY_MIN = 30;
 export const PNG_QUALITY_MAX = 100;
 
 const FORMATS = [
+  { value: 'ossia', label: 'Ossia', icon: FileArchive, description: 'ossiaDescription' },
   { value: 'pdf', label: 'PDF', icon: FileText, description: 'pdfDescription' },
   { value: 'png', label: 'PNG', icon: Image, description: 'pngDescription' },
   { value: 'svg', label: 'SVG', icon: Shapes, description: 'svgDescription' },
@@ -30,18 +39,97 @@ const FORMATS = [
 
 export type ExportFormat = (typeof FORMATS)[number]['value'];
 
+/** Check saved preferences against the formats offered by the dialog. */
+export function isExportFormat(value: unknown): value is ExportFormat {
+  return FORMATS.some((format) => format.value === value);
+}
+
+/** Display a setting's help inside the active modal. */
+export function ExportOptionHelp({
+  label,
+  hint,
+  container,
+}: {
+  label: string;
+  hint: string;
+  container: HTMLDialogElement | null;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <TooltipProvider delayDuration={300} disableHoverableContent>
+      <Tooltip open={open} onOpenChange={setOpen}>
+        <TooltipTrigger
+          type="button"
+          className="export-repeat-help"
+          aria-label={label}
+          onFocus={() => setOpen(true)}
+        >
+          <CircleHelp aria-hidden="true" size={15} />
+        </TooltipTrigger>
+        <TooltipContent container={container} side="top">
+          {hint}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+/** The empty choice follows the room captured when the export is submitted. */
+export function ExportReverb({
+  room,
+  value,
+  onChange,
+  disabled,
+}: {
+  room: Reverb | undefined | null;
+  value: WavReverb | undefined;
+  onChange: (value: WavReverb | undefined) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <label className="export-field">
+      <span>{t('reverb')}</span>
+      <select
+        className="settings-select"
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(event) => {
+          const choice = event.currentTarget.value;
+          onChange(choice === 'off' ? 'off' : reverbPresets.find(([id]) => id === choice)?.[0]);
+        }}
+      >
+        <option value="">
+          {room === null
+            ? t('exportFollowScore')
+            : t('exportScoreReverb', { room: t(room ?? 'reverbOff') })}
+        </option>
+        <option value="off">{t('reverbOff')}</option>
+        {reverbPresets.map(([id]) => (
+          <option key={id} value={id}>
+            {t(id)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Common format selector for the exporter and the read-only preview. */
 export function ExportFormats({
   format,
+  packages,
   chooseFormat,
 }: {
   format: ExportFormat;
+  packages: boolean;
   chooseFormat: (next: ExportFormat) => void;
 }) {
   const { t } = useI18n();
   return (
     <nav className="export-formats" aria-label={t('exportFormatHeading')}>
       {FORMATS.map((option) => {
+        if (!packages && option.value === 'ossia') return null;
         const Icon = option.icon;
         return (
           <button

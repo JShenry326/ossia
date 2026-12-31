@@ -4,16 +4,13 @@ For the edit workflow, see [Create and edit](editing.md). For rendered structure
 
 ## Immutable evidence and reference checks
 
-The first `ossia_evidence` request may create a durable evidence job; later
-requests reuse the report.
+The first `ossia_evidence` request may start a job. Later requests reuse the
+report. Simultaneous source branches use stable names such as `left[1]` and
+`left[2]` in source order.
 
-`measureRange` filters source and performance notes by their own measure number.
-Simultaneous source branches use stable names such as
-`left[1]` and `left[2]` in source order.
-
-Source measure numbers come from explicit bar boundaries (`|` or `\bar`) and
-the end of a simultaneous branch. Performance measure numbers come from MIDI
-time-signature events. A source score with repeats, a pickup, an unsupported
+Measure filters use each section's own numbering. Source measures follow
+explicit bar boundaries (`|` or `\bar`) and the end of a simultaneous branch.
+Performance measures follow MIDI time signatures. A source score with repeats, a pickup, an unsupported
 meter map or ambiguous timing may expose `measure: null`; never treat a missing
 number as measure one.
 
@@ -37,19 +34,27 @@ assignments are ignored. Chord mode, repeats with unresolved expansion, semantic
 includes and opaque Scheme remain conservative. A partial source report does
 not make performed-note evidence unavailable.
 
-`performance` compares the multiset of performed notes by pitch, quarter-note
-start and duration; track order, channel and MIDI file order are ignored.
-`tracks` also includes track and channel. Differences report missing and extra
-notes without index-based cascades. Missing start or duration makes the result
-`unavailable`; it never silently passes. A reference comparison proves performed
-equivalence, not identical notation, staff assignment or engraving.
+When coverage is partial, inspect the affected source and check the available
+performance events separately. If measure numbers are missing, locate the
+passage by voice or track, timing and neighboring events. Follow `nextOffset`
+until the requested range is covered. Preserve musical details even when
+the analyzer cannot interpret them.
 
-`reference` is an optional oracle, not a default verification step. Use it only
-when the user names a reference edition, supplies a reference file, or an
-existing library version is the intended base. Do not search for or import a
-public-domain reference merely to validate an ordinary new score. If the user
-does provide a reference file, import it once as a normal document and use its
-`versionId`; there is no direct external-file reference API.
+## Choose a comparison
+
+Use `performance` to preserve pitches, starts and durations across edits
+such as adding fingerings. Use `tracks` when track and channel assignments
+must also match. Both count duplicates and measure time in quarter notes.
+Missing start or duration makes a comparison unavailable.
+
+A match leaves tempo, velocity, instrument sound and pedal use unchecked.
+Verify those separately when relevant. Check spelling in the source and
+[inspect the passage](output.md) for staff assignment and engraving.
+
+Use a reference only when the user supplies or identifies one, or an existing
+version is the intended baseline. Do not obtain a reference just to validate
+a new score. Import a supplied reference file once and use that version for
+comparisons.
 
 ## Musical checks
 
@@ -60,30 +65,16 @@ MIDI note-ons are different counts: repeats, ties and unused definitions matter.
 are null, not a verified zero. MIDI time uses `{numerator, denominator}` fractions
 of a quarter note; duration is key-release time and excludes pedal acoustics.
 
-Use the requested pitches and timing for expectations, and read actual track and
-channel identifiers from the report. Simultaneous notes
-sort by pitch. Missing timing, SMPTE and format-2 cannot pass timing conditions.
-Empty expectations and zero denominators are invalid.
+Omit empty expectations. Read track and channel identifiers from the report.
+Missing timing, SMPTE and format-2 MIDI cannot pass timing conditions.
 
-Compilation success and intent verification are independent. A failed or
-unavailable expectation keeps preview evidence but authorizes no commit. The latest explicit check supersedes
-older checks; automatic previews never authorize a commit. Do not drop an
-expectation just to make a check pass. For an older job without recorded evidence,
-call `ossia_evidence` with its `jobId`; do not treat missing evidence as success.
+The latest explicit check supersedes earlier ones. Failed or unavailable
+verification preserves preview evidence but blocks commit. Never remove an
+expectation to obtain a pass. For older jobs without stored analysis, request
+evidence before drawing conclusions.
 
 ## Reviewing an existing version
 
-1. Use `ossia_history` to choose an immutable `versionId`.
-2. Call `ossia_evidence` with `section:"summary"` to inspect source and performance
-   coverage and counts.
-3. Read `source` or `performance` pages when pitches, spelling, timing or measure
-   placement matter. Use `measureRange` and page with `offset` and `nextOffset`.
-4. If the user explicitly wants to match this version, compare a draft or import
-   by passing it as `reference` to `ossia_check` or `ossia_import`. Do not compare
-   to it merely because it exists.
-5. If the version should become the current editing base, restore it using
-   [History and deletion](library.md), then follow the edit workflow. Restoration
-   creates a new version. If it already matches the request, report the result.
-
-Use image inspection for readability, collisions, spacing and visual structure.
-It is not authoritative evidence for pitch or octave.
+Choose a version from `ossia_history` and check coverage before interpreting
+counts. Read source events for spelling and performance events for playback.
+[Restore](library.md) only if the version should become the editing base.

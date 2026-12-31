@@ -11,7 +11,6 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 import mido
@@ -171,16 +170,7 @@ def run(args):
         if len(cases) != len(set(args.case)):
             raise ValueError("unknown or duplicate case ID")
     model_files = MODEL_FILES.get(args.service)
-    if args.service == "custom":
-        if args.models or not args.remote_url or not os.environ.get("OSSIA_QUALITY_REMOTE_TOKEN"):
-            raise ValueError("custom requires --remote-url and OSSIA_QUALITY_REMOTE_TOKEN, without --models")
-        parsed = urlsplit(args.remote_url)
-        if parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost", "::1") or parsed.username or parsed.password or parsed.query or parsed.fragment:
-            raise ValueError("custom benchmark endpoint must be an unauthenticated loopback HTTP URL")
-        model_files = ()
-    elif not args.models:
-        raise ValueError("local services require --models")
-    elif model_files is None:
+    if model_files is None:
         model_files = tuple(str(p.relative_to(args.models)) for p in sorted(args.models.rglob("*")) if p.is_file())
         if not model_files:
             raise ValueError("Audiveris installation directory contains no files")
@@ -213,7 +203,7 @@ def run(args):
         "pitch_scorer_sha256": digest(ROOT / "benchmarks/cases/omr/copisteria/compare-reference.py"),
         "input_deriver_sha256": digest(OMR / "derive.py"),
         "midi_reader_sha256": digest(ROOT / "benchmarks/pipeline/metrics.py"),
-        "model_revision_directory": args.models.name if args.models else "remote-unreported", "model_sha256": model_hashes,
+        "model_revision_directory": args.models.name, "model_sha256": model_hashes,
         "tessdata_sha256": tessdata_hashes,
         "enhancement_revision": args.enhance_dir.name if args.enhance_dir else None,
         "enhancement_sha256": enhancement_hashes,
@@ -240,21 +230,15 @@ def run(args):
         home = Path(temporary)
         binary = home / ("ossia-benchmark.exe" if os.name == "nt" else "ossia-benchmark")
         shutil.copy2(args.cli, binary)
-        if args.models:
-            model_parent = home / "models/omr" / args.service
-            model_parent.mkdir(parents=True)
-            shutil.copytree(args.models, model_parent / args.models.name, symlinks=True)
+        model_parent = home / "models/omr" / args.service
+        model_parent.mkdir(parents=True)
+        shutil.copytree(args.models, model_parent / args.models.name, symlinks=True)
         if args.tessdata:
             target = home / "models/omr/tessdata"
             target.mkdir(parents=True)
             shutil.copyfile(args.tessdata / "eng.traineddata", target / "eng.traineddata")
-        preferences = {"schemaVersion": 1, "theme": "system", "trayClickAction": "window"}
-        if args.service == "custom":
-            preferences.update({"ossiaOmrEnabled": True, "ossiaOmrProvider": "custom",
-                                "ossiaOmrUrl": args.remote_url,
-                                "ossiaOmrCustomToken": os.environ["OSSIA_QUALITY_REMOTE_TOKEN"]})
-        else:
-            preferences[f"{args.service}Enabled"] = True
+        preferences = {"schemaVersion": 2, "theme": "system", "trayClickAction": "window",
+                       f"{args.service}Enabled": True}
         if args.tessdata:
             preferences["audiverisLanguages"] = ["eng"]
         if args.enhance_dir:
@@ -494,9 +478,8 @@ def main():
     parser.add_argument("--cli", type=Path, default=ROOT / "target/debug/ossia-desktop")
     parser.add_argument("--engine", type=Path, default=default_engine())
     parser.add_argument("--static", type=Path, default=ROOT / "packages/ui/dist")
-    parser.add_argument("--models", type=Path, help="installed model or Audiveris revision directory")
-    parser.add_argument("--service", choices=("copisteria", "homr", "audiveris", "custom"), default="copisteria")
-    parser.add_argument("--remote-url", help="loopback HTTP endpoint for the custom remote service")
+    parser.add_argument("--models", type=Path, required=True, help="installed model or Audiveris revision directory")
+    parser.add_argument("--service", choices=("copisteria", "homr", "audiveris"), default="copisteria")
     parser.add_argument("--converter", choices=("lilypond", "ossia"), default="ossia")
     parser.add_argument("--tessdata", type=Path, help="Audiveris OCR directory containing eng.traineddata")
     parser.add_argument("--input-mode", choices=("original", "low-resolution", "resize-2x", "pdf", "pdf-two-page"), default="original")
@@ -507,10 +490,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=900, help="maximum seconds per job")
     parser.add_argument("--case", action="append", help="run a selected case ID")
     args = parser.parse_args()
-    for name in ("data", "catalog", "cases_manifest", "cli", "engine", "static", "output"):
+    for name in ("data", "catalog", "cases_manifest", "cli", "engine", "static", "models", "output"):
         setattr(args, name, getattr(args, name).resolve())
-    if args.models:
-        args.models = args.models.resolve()
     if args.tessdata:
         args.tessdata = args.tessdata.resolve()
     if args.enhance_dir:

@@ -35,16 +35,22 @@ fn switching_renders_cannot_discard_a_concurrent_edit() {
     let id = fixture.doc.document_id;
     let library = &fixture.library;
     let blank = library.drawing(id).unwrap();
-    assert!(library
-        .activate_score_memory(id, None, "a", 0, blank.clone(), &json!({}))
-        .unwrap());
+    assert!(
+        library
+            .activate_score_memory(id, None, "a", 0, blank.clone(), &json!({}))
+            .unwrap()
+    );
     let saved = library.save_drawing(id, blank.clone()).unwrap();
-    assert!(!library
-        .activate_score_memory(id, Some("a"), "b", 0, blank.clone(), &json!({}))
-        .unwrap());
-    assert!(library
-        .activate_score_memory(id, Some("a"), "b", saved.revision, blank, &json!({}))
-        .unwrap());
+    assert!(
+        !library
+            .activate_score_memory(id, Some("a"), "b", 0, blank.clone(), &json!({}))
+            .unwrap()
+    );
+    assert!(
+        library
+            .activate_score_memory(id, Some("a"), "b", saved.revision, blank, &json!({}))
+            .unwrap()
+    );
     assert_eq!(
         library.score_memory(id, "a", &["drawing"]).unwrap()["drawing"],
         json!(saved)
@@ -104,16 +110,18 @@ fn export_uses_the_drawing_of_the_requested_render() {
     };
     let saved = library.save_drawing(id, ink).unwrap();
     let next = ContentHash::of(b"different layout");
-    assert!(library
-        .activate_score_memory(
-            id,
-            Some(previous.as_str()),
-            next.as_str(),
-            saved.revision,
-            blank,
-            &json!({})
-        )
-        .unwrap());
+    assert!(
+        library
+            .activate_score_memory(
+                id,
+                Some(previous.as_str()),
+                next.as_str(),
+                saved.revision,
+                blank,
+                &json!({})
+            )
+            .unwrap()
+    );
     assert!(library.drawing(id).unwrap().strokes.is_empty());
     assert_eq!(
         library.drawing_for_snapshot(&f.engine, &source).unwrap(),
@@ -152,4 +160,37 @@ fn delayed_render_write_targets_the_archive_after_recompilation() {
     let archived = lib.drawing_for_render(id, &a, Some(retry)).unwrap();
     assert_eq!(lib.drawing_for_render(id, &a, None).unwrap(), archived);
     assert_eq!(lib.drawing(id).unwrap(), saved);
+}
+
+#[test]
+fn activation_preserves_newer_archived_revisions_even_with_identical_strokes() {
+    let f = Fixture::new();
+    let lib = &f.library;
+    let id = f.doc.document_id;
+    let key = ContentHash::of(b"archive");
+    let blank = lib.drawing(id).unwrap();
+    let saved = lib
+        .drawing_for_render(id, &key, Some(blank.clone()))
+        .unwrap();
+    let latest = lib
+        .drawing_for_render(id, &key, Some(saved.clone()))
+        .unwrap();
+    assert!(
+        lib.activate_score_memory(
+            id,
+            None,
+            key.as_str(),
+            blank.revision,
+            latest.clone(),
+            &json!({})
+        )
+        .unwrap()
+    );
+    assert_eq!(lib.drawing(id).unwrap(), latest);
+    assert_eq!(
+        lib.drawing_for_render(id, &key, Some(saved))
+            .unwrap_err()
+            .code,
+        ErrorCode::Conflict
+    );
 }

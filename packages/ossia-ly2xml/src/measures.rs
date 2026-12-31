@@ -1,8 +1,8 @@
-use super::events::{ticks, Duration, Event, Fraction, Meter, Repeat, Tick};
+use super::events::{Duration, Event, Fraction, Meter, Repeat, Tick, ticks};
 use super::notes::{Beam, Note, Voice};
-use super::{invalid_events, unsupported, Result};
+use super::{Result, invalid_events, unsupported};
 use crate::Check;
-use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::ops::Bound::Excluded;
 
 const MAX_MEASURES: usize = 100_000;
@@ -257,25 +257,23 @@ fn complete_tuplet_stops(notes: &mut BTreeMap<Tick, Note>, measures: &[Measure],
             if starts_zero {
                 open = tuplet.map(|ratio| (time, ratio));
             }
-            if stops_zero {
-                if let Some((start_time, ratio)) = open.take() {
-                    let mut cursor = time + dur;
-                    if !is_dyadic(cursor - start_time, scale) {
-                        for &(next_time, next_dur, next_tuplet, hidden, _, _, any_bracket) in
-                            &items[i + 1..]
+            if stops_zero && let Some((start_time, ratio)) = open.take() {
+                let mut cursor = time + dur;
+                if !is_dyadic(cursor - start_time, scale) {
+                    for &(next_time, next_dur, next_tuplet, hidden, _, _, any_bracket) in
+                        &items[i + 1..]
+                    {
+                        if !hidden
+                            || next_time != cursor
+                            || next_tuplet != Some(ratio)
+                            || any_bracket
                         {
-                            if !hidden
-                                || next_time != cursor
-                                || next_tuplet != Some(ratio)
-                                || any_bracket
-                            {
-                                break;
-                            }
-                            cursor = next_time + next_dur;
-                            if is_dyadic(cursor - start_time, scale) {
-                                moves.push((time, next_time));
-                                break;
-                            }
+                            break;
+                        }
+                        cursor = next_time + next_dur;
+                        if is_dyadic(cursor - start_time, scale) {
+                            moves.push((time, next_time));
+                            break;
                         }
                     }
                 }
@@ -283,16 +281,15 @@ fn complete_tuplet_stops(notes: &mut BTreeMap<Tick, Note>, measures: &[Measure],
         }
     }
     for (from, to) in moves {
-        if let Some(note) = notes.get_mut(&from) {
-            if let Some(pos) = note
+        if let Some(note) = notes.get_mut(&from)
+            && let Some(pos) = note
                 .tuplet_stop
                 .iter()
                 .position(|b| matches!(b, Bracket::Stop(0)))
-            {
-                let bracket = note.tuplet_stop.remove(pos);
-                if let Some(target) = notes.get_mut(&to) {
-                    target.tuplet_stop.push(bracket);
-                }
+        {
+            let bracket = note.tuplet_stop.remove(pos);
+            if let Some(target) = notes.get_mut(&to) {
+                target.tuplet_stop.push(bracket);
             }
         }
     }
@@ -327,27 +324,23 @@ fn wrap_implicit_scaled_groups(
         while i < items.len() {
             let (time, dur, tuplet, starts, stops) = items[i];
             explicit_depth += starts;
-            if explicit_depth == 0 {
-                if let Some((actual, normal)) = tuplet.filter(|(a, n)| a != n) {
-                    let mut end = time + dur;
-                    let mut j = i + 1;
-                    while j < items.len() {
-                        let (nt, nd, ntuplet, nstarts, nstops) = items[j];
-                        if nt != end
-                            || ntuplet != Some((actual, normal))
-                            || nstarts > 0
-                            || nstops > 0
-                        {
-                            break;
-                        }
-                        end = nt + nd;
-                        if is_dyadic(end - time, scale) {
-                            groups.push((time, nt, actual, normal));
-                            i = j;
-                            break;
-                        }
-                        j += 1;
+            if explicit_depth == 0
+                && let Some((actual, normal)) = tuplet.filter(|(a, n)| a != n)
+            {
+                let mut end = time + dur;
+                let mut j = i + 1;
+                while j < items.len() {
+                    let (nt, nd, ntuplet, nstarts, nstops) = items[j];
+                    if nt != end || ntuplet != Some((actual, normal)) || nstarts > 0 || nstops > 0 {
+                        break;
                     }
+                    end = nt + nd;
+                    if is_dyadic(end - time, scale) {
+                        groups.push((time, nt, actual, normal));
+                        i = j;
+                        break;
+                    }
+                    j += 1;
                 }
             }
             explicit_depth = explicit_depth.saturating_sub(stops);
@@ -495,6 +488,7 @@ pub(super) fn apply_repeats(
     measures: &mut Vec<Measure>,
     events: &[Event],
     source: &str,
+    scale: i64,
 ) -> Result<()> {
     // Parallel staves may spell the same inner repeat at different source
     // locations. Match the full set of origins at both ends of each span.
@@ -529,7 +523,7 @@ pub(super) fn apply_repeats(
             }
             Entry::Occupied(entry)
                 if entry.get().1.kind != event.kind
-                    || (event.kind.starts_with("nested-volta") && entry.get().0 .2 != fields.2) =>
+                    || (event.kind.starts_with("nested-volta") && entry.get().0.2 != fields.2) =>
             {
                 return Err(event.fail(source, "nested volta repeats sharing a barline"));
             }
@@ -578,7 +572,17 @@ pub(super) fn apply_repeats(
     let mut boundaries = boundaries.into_iter().peekable();
     while let Some(((time, kind), ((count, passes, _), event))) = boundaries.next() {
         let index = measures.partition_point(|m| m.from < time);
-        let fail = || event.fail(source, "nested, overlapping, or unaligned repeats");
+        let simple_repeat = nested.is_empty()
+            && matches!(
+                event.kind.as_str(),
+                "volta-repeat-start-event" | "volta-repeat-end-event"
+            );
+        let fail = || {
+            if simple_repeat && let Some(error) = repeat_timing_error(source, event, scale) {
+                return error;
+            }
+            event.fail(source, "nested, overlapping, or unaligned repeats")
+        };
         // A simple inner repeat must have a distinct barline at each
         // endpoint and close the very same source expression.
         match event.kind.as_str() {
@@ -608,7 +612,7 @@ pub(super) fn apply_repeats(
                 continue;
             }
             "nested-volta-start" => {
-                return Err(event.fail(source, "nested volta repeats without distinct boundaries"))
+                return Err(event.fail(source, "nested volta repeats without distinct boundaries"));
             }
             _ if !nested.is_empty() => return Err(fail()),
             _ => {}
@@ -699,4 +703,27 @@ pub(super) fn apply_repeats(
         ));
     }
     Ok(())
+}
+
+// Adjacent repeats may close and reopen at different times on each staff.
+// Require both the source expression and its exact boundary tick to match.
+fn repeat_timing_error(source: &str, event: &Event, scale: i64) -> Option<ossia_types::AppError> {
+    let [line, column] = event.position.as_slice() else {
+        return None;
+    };
+    let byte = ossia_score::SourceMap::new(source).display_byte(*line, column.checked_add(1)?)?;
+    let issues = ossia_score::build_index(source).staff_mismatches();
+    let issue = issues.iter().find(|issue| {
+        issue.matches_repeat(
+            event.kind == "volta-repeat-start-event",
+            byte,
+            event.time,
+            scale,
+        )
+    })?;
+    Some(ossia_types::AppError {
+        code: ossia_types::ErrorCode::UnsupportedSource,
+        message: format!("MusicXML repeat boundaries do not align in {issue}"),
+        detail: Some(serde_json::json!({ "position": issue.span.start, "alignment": issue })),
+    })
 }

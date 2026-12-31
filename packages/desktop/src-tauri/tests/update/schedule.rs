@@ -1,4 +1,4 @@
-use super::{next_check, retry_delay, NextCheck};
+use super::{NextCheck, next_check, retry_delay};
 use ossia_types::{UpdateChannel, UpdateState};
 use std::time::Duration;
 

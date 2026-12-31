@@ -1,7 +1,9 @@
 use super::*;
 
 fn page(name: &str, note: &str) -> String {
-    format!("<score-partwise><part-list><score-part id=\"P1\"><part-name>{name}</part-name></score-part></part-list><part id=\"P1\"><measure number=\"1\"><note><pitch><step>{note}</step></pitch></note></measure></part></score-partwise>")
+    format!(
+        "<score-partwise><part-list><score-part id=\"P1\"><part-name>{name}</part-name></score-part></part-list><part id=\"P1\"><measure number=\"1\"><note><pitch><step>{note}</step></pitch></note></measure></part></score-partwise>"
+    )
 }
 
 #[test]

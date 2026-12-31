@@ -5,57 +5,13 @@ use std::collections::HashSet;
 const MAX_IMAGE_PIXELS: u64 = 100_000_000;
 const MAX_IMAGE_EDGE: u32 = 20_000;
 
-pub fn validate(
-    format: OmrSourceFormat,
-    filename: Option<&str>,
-    content_type: Option<&str>,
-    bytes: &[u8],
-) -> Result<()> {
-    if let Some(filename) = filename.filter(|name| !name.is_empty()) {
-        if let Some(extension) = filename.rsplit_once('.').map(|(_, extension)| extension) {
-            let actual = source_from_extension(extension)
-                .ok_or_else(|| invalid("unsupported OMR file extension"))?;
-            if actual != format {
-                return Err(invalid("OMR file extension does not match sourceFormat"));
-            }
-        }
-    }
-    if let Some(content_type) = content_type {
-        let mime = content_type
-            .split(';')
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase();
-        let expected = mime_for(format);
-        if mime != expected && !(format == OmrSourceFormat::Jpeg && mime == "image/jpg") {
-            return Err(invalid("OMR MIME type does not match sourceFormat"));
-        }
-    }
+/// Check local score input against its format and image size limits.
+pub fn validate(format: OmrSourceFormat, bytes: &[u8]) -> Result<()> {
     match format {
         OmrSourceFormat::Pdf => validate_pdf(bytes),
         OmrSourceFormat::Png => validate_png(bytes),
         OmrSourceFormat::Jpeg => validate_jpeg(bytes),
         OmrSourceFormat::Tiff => validate_tiff(bytes),
-    }
-}
-
-pub fn mime_for(format: OmrSourceFormat) -> &'static str {
-    match format {
-        OmrSourceFormat::Pdf => "application/pdf",
-        OmrSourceFormat::Png => "image/png",
-        OmrSourceFormat::Jpeg => "image/jpeg",
-        OmrSourceFormat::Tiff => "image/tiff",
-    }
-}
-
-fn source_from_extension(extension: &str) -> Option<OmrSourceFormat> {
-    match extension.to_ascii_lowercase().as_str() {
-        "pdf" => Some(OmrSourceFormat::Pdf),
-        "png" => Some(OmrSourceFormat::Png),
-        "jpg" | "jpeg" => Some(OmrSourceFormat::Jpeg),
-        "tif" | "tiff" => Some(OmrSourceFormat::Tiff),
-        _ => None,
     }
 }
 

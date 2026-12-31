@@ -3,7 +3,11 @@ import { useEffect, useState } from 'react';
 
 import type { RenderReference } from '../../generated/protocol.ts';
 import type { Api } from '../utils/api.ts';
-import { loadVersionRender, peekVersionRender } from '../utils/versionCache.ts';
+import {
+  forgetVersionRender,
+  loadVersionRender,
+  peekVersionRender,
+} from '../utils/versionCache.ts';
 
 interface VersionRenderState {
   key: string | null;
@@ -56,7 +60,13 @@ export function useVersionRender(api: Api, documentId: string | null, versionId:
   }, [api, documentId, key, versionId, attempt]);
 
   return {
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => {
+      if (documentId && versionId && current.render) {
+        forgetVersionRender(documentId, versionId, current.render);
+      }
+      setState(EMPTY_STATE);
+      setAttempt((n) => n + 1);
+    },
     render: current.render,
     error: current.error,
     loading: current.loading,

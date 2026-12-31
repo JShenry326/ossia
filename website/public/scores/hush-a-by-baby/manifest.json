@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "revision": "880d09fcd17b757facf14d15ba64bf30fb39711511c03f025da515d1ab506b34",
+  "instruments": [
+    "guitar"
+  ],
+  "render": {
+    "renderKey": "8f7846d7aedad6ab4cbec31bd7c04322a6b0f004c0fb5963f960fdb155eb0f95",
+    "manifest": {
+      "sourceHash": "7da3bc7235719062e74ee9a3e60dbbbbf8ed92dcdebd3e9af3642a773c66a0a5",
+      "optionsHash": "8d1bb5e24274b57c7c3fef62b2edd7f579b7bd980d61c6f16fab72a2c3b658be",
+      "engineBuildId": "",
+      "pages": [
+        {
+          "page": 1,
+          "path": "pages/1.svg",
+          "sha256": "df5a76ba5c39f8aba996dc70044982348594299788665f1326f1a72f87c6edce",
+          "bytes": 166047
+        }
+      ],
+      "pdf": null,
+      "midi": null,
+      "diagnostics": [],
+      "formatErrors": []
+    }
+  },
+  "import": {
+    "package": "score.ossia",
+    "sha256": "368171448702fa1939a871297bff2eb9d8e53a3b15dc268697400bb6dced6833",
+    "bytes": 1056
+  },
+  "slug": "hush-a-by-baby",
+  "title": {
+    "zh": "摇篮曲",
+    "en": "Hush-a-by Baby"
+  },
+  "order": 23,
+  "subtitle": {
+    "zh": "指弹吉他 · 六线谱",
+    "en": "Fingerstyle guitar · TAB"
+  },
+  "author": {
+    "zh": "传统曲调",
+    "en": "Traditional"
+  },
+  "source": {
+    "zh": "《宝宝的歌剧》· 1877",
+    "en": "The Baby’s Opera (1877)"
+  },
+  "categories": [
+    "guitar"
+  ],
+  "rights": {
+    "composition": "public-domain",
+    "edition": "The Baby’s Opera (1877), Hush-a-by Baby",
+    "sourceUrl": "https://www.gutenberg.org/files/25418/25418-h/images/hushaby.jpg",
+    "adaptation": {
+      "zh": "将旋律降低一个八度，加入开放弦低音和分解和弦，五线谱与六线谱对照。",
+      "en": "The tune is lowered an octave and paired with open bass strings and broken chords in standard notation and TAB."
+    }
+  }
+}
