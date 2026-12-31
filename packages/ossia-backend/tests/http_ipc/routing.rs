@@ -267,6 +267,51 @@ async fn scores_route_serves_the_spa_and_old_score_route_is_absent() {
         .unwrap();
     assert_eq!(scores.status(), 200);
     assert!(scores.text().await.unwrap().contains("scores-entry"));
+
+    let legacy = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 Chrome/64.0.3282.140 Safari/537.36 Edge/18.17763")
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    for route in [
+        "/",
+        "/index.html",
+        "/scores?documentId=missing",
+        "/scores.html",
+    ] {
+        let response = legacy.get(format!("{base}{route}")).send().await.unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(
+            response.headers()["content-type"],
+            "text/html; charset=utf-8"
+        );
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        let notice = response.text().await.unwrap();
+        assert!(notice.contains("Microsoft Edge"));
+        assert!(notice.contains("Chrome") && notice.contains("Firefox"));
+        assert!(!notice.contains("<script"));
+        assert!(!notice.contains("-entry"));
+    }
+    let chromium = client
+        .get(format!("{base}/scores?documentId=missing"))
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 Chrome/131.0 Safari/537.36 Edg/131.0",
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(chromium.headers()["vary"], "User-Agent");
+    assert!(chromium.text().await.unwrap().contains("scores-entry"));
+    let blocked = legacy
+        .get(&base)
+        .header("Origin", "https://untrusted.example")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(blocked.status(), 403);
+    let health = legacy.get(format!("{base}/health")).send().await.unwrap();
+    assert_eq!(health.json::<Value>().await.unwrap()["alive"], true);
     assert_eq!(
         client
             .get(format!("{base}/score.html"))

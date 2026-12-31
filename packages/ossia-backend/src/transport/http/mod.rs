@@ -3,9 +3,9 @@ use axum::{
     Router,
     body::to_bytes,
     extract::{DefaultBodyLimit, Request, State},
-    http::{HeaderValue, StatusCode, Uri, header},
+    http::{HeaderValue, Method, StatusCode, Uri, header},
     middleware::{self, Next},
-    response::{IntoResponse, Response},
+    response::{Html, IntoResponse, Response},
     routing::{any, get},
 };
 use serde_json::{Value, json};
@@ -89,9 +89,45 @@ pub fn router(
                 vite::serve,
             ));
         }
+        app = app.layer(middleware::from_fn(browser_entry));
     }
     app.layer(middleware::from_fn_with_state(state.clone(), boundary))
         .with_state(state)
+}
+
+async fn browser_entry(request: Request, next: Next) -> Response {
+    if request.method() != Method::GET
+        || !matches!(
+            request.uri().path(),
+            "/" | "/index.html" | "/scores" | "/scores.html"
+        )
+        || request.headers().contains_key(header::UPGRADE)
+    {
+        return next.run(request).await;
+    }
+
+    // EdgeHTML cannot parse the app bundle. Chromium Edge uses Edg/ instead.
+    let legacy_edge = request
+        .headers()
+        .get(header::USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|ua| {
+            ua.split_ascii_whitespace()
+                .any(|part| part.starts_with("Edge/"))
+        });
+    let mut response = if legacy_edge {
+        (
+            [(header::CACHE_CONTROL, "no-store")],
+            Html(include_str!("../../../resources/legacy-edge.html")),
+        )
+            .into_response()
+    } else {
+        next.run(request).await
+    };
+    response
+        .headers_mut()
+        .append(header::VARY, HeaderValue::from_static("User-Agent"));
+    response
 }
 
 async fn sound_file(
@@ -171,7 +207,7 @@ async fn boundary(State(state): State<WebState>, mut request: Request, next: Nex
             return rejected_request(&request_id, "origin");
         }
     }
-    let mut response = if request.method() == axum::http::Method::OPTIONS {
+    let mut response = if request.method() == Method::OPTIONS {
         (
             StatusCode::NO_CONTENT,
             [
@@ -192,7 +228,7 @@ async fn boundary(State(state): State<WebState>, mut request: Request, next: Nex
             .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
         response
             .headers_mut()
-            .insert(header::VARY, HeaderValue::from_static("Origin"));
+            .append(header::VARY, HeaderValue::from_static("Origin"));
     }
     response.headers_mut().insert(
         header::REFERRER_POLICY,
